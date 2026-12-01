@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+python-multipart
+pytest
+# Required by starlette.testclient, which the endpoint tests use.
+httpx
