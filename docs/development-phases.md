@@ -1,0 +1,45 @@
+# Rescheduler: development phases
+
+Build order is strict: each phase must be solid before the next starts. The calendar engine and the CPM pass (Phases 2-3) are the actual hard problem; if they are a few hours out against P6, nothing built on top of them matters.
+
+## Phase 1: Parsing
+
+- Generic `%T`/`%F`/`%R` tokenizer (pattern ported from Gantt-Viewer - reads each table's `%F` header, never assumes column order; UTF-8 first, cp1252 fallback)
+- Tables needed: PROJECT, SCHEDOPTIONS, CALENDAR, PROJWBS, TASK, TASKPRED (RSRC/TASKRSRC later)
+- Keep P6's stored scheduled results (early/late dates, total/free float) - they are the test oracle
+
+## Phase 2: Calendar engine
+
+- Parse `clndr_data` (work week shifts, non-working and working exceptions, Excel serial dates)
+- Global / project / resource calendars, `TASK.clndr_id`
+- `add_work_hours(t, n)` forwards and backwards, `work_hours_between(a, b)`
+- Tested in isolation before CPM touches it
+
+## Phase 3: CPM core
+
+- FS / SS / FF / SF with lags; lag calendar from `sched_calendar_on_relationship_lag`
+- Forward and backward pass, total and free float
+- Activity types: task dependent, start/finish milestones, LOE, WBS summary
+- Constraints: soft (SNET, SNLT, FNET, FNLT, Start On, Finish On, ALAP) and hard (mandatory start/finish), primary + secondary, expected finish
+- Progress: data date, actuals, remaining duration, out-of-sequence handling (retained logic / progress override / actual dates)
+- Schedule options read from the XER (critical definition, float type, open ends, project end for float)
+
+## Phase 4: Validation against P6
+
+- Re-schedule each fixture XER unchanged; compare early/late dates and float per activity against P6's stored values
+- Pass = match to the hour. Every mismatch is investigated, not tolerated
+
+## Phase 5: The move action and diff
+
+- A move = a temporary constraint, duration change or logic change, then a full re-run
+- Diff: completion date delta, critical path changes, float lost per activity, new negative float
+
+## Phase 6: UI
+
+- Import, pick an activity, move it, read the diff
+
+## Later (v2)
+
+- Resource dependent activities and resource levelling
+- Longest path / multiple float paths
+- XER write-back (undecided)
