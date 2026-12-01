@@ -4,9 +4,13 @@
 
 `backend/tests/fixtures/private/programme-a.xer` - gitignored, never committed.
 
-P6 v22.12, exported 2026-11-30. Project `Programme A`. Data date (`last_recalc_date`) 2026-12-01 00:00, scheduled finish 2027-11-19 16:00.
+P6 v22.12, exported 2026-11-30. Project `Programme A`. Data date (`last_recalc_date`) 2026-12-01 00:00, scheduled finish (`scd_end_date`) 2027-11-19 16:00.
 
-**Tables present:** CURRTYPE, FINTMPL, NONWORK, OBS, UDFTYPE, PROJECT, CALENDAR, SCHEDOPTIONS, PROJWBS (73), TASK (432), TASKPRED (569), UDFVALUE.
+Every figure below was read back off the file itself, not taken from the export notes.
+
+**Encoding: cp1252.** This file is not valid UTF-8, so it exercises the fallback path described in [xer-format.md](xer-format.md) on every parse. A parser hardcoded to UTF-8 fails on it immediately.
+
+**Tables present:** CURRTYPE (17), FINTMPL (1), NONWORK (7), OBS (1), UDFTYPE (4), PROJECT (1), CALENDAR (1), SCHEDOPTIONS (1), PROJWBS (73), TASK (432), TASKPRED (569), UDFVALUE (62).
 
 **Activities (432):** 314 `TT_Task`, 105 `TT_FinMile`, 13 `TT_Mile`. 189 complete, 20 active, 223 not started.
 
@@ -14,11 +18,39 @@ P6 v22.12, exported 2026-11-30. Project `Programme A`. Data date (`last_recalc_d
 
 **Constraints:** 16 `CS_MSOA`, 13 `CS_MEOA` (both soft), 1 secondary `CS_MEOB`. No mandatory constraints.
 
-**Calendar:** one only - "Works Calendar" (id 1184, `CA_Base`). Mon-Fri 08:00-16:00, 8h/day, 40h/week, 172h/month, 303 non-working exceptions.
+**Calendar:** one only - "Works Calendar" (id 1184, `CA_Base`), which is also the PROJECT default. Mon-Fri 08:00-16:00. `day_hr_cnt` 8, `week_hr_cnt` 40, `month_hr_cnt` 172, `year_hr_cnt` 2000. 303 exception days. Its `clndr_data` is 7837 characters on a single line - this file does not exercise the multi-line case, so a tokenizer that mishandles it will still pass here and fail on someone else's export.
 
-**Edge cases it does contain:** 3 out-of-sequence FS links (successor started while the predecessor is incomplete), 6 open activities with no successor, 2 activities at total float <= 0.
+**Other:** `duration_type` is `DT_FixedDUR2` (272) / `DT_FixedDrtn` (160). `complete_pct_type` is `CP_Drtn` (402) / `CP_Phys` (30). No resources. No external links - every TASKPRED row has `pred_proj_id` equal to `proj_id`.
 
-**Other:** `duration_type` is `DT_FixedDUR2` / `DT_FixedDrtn`. `complete_pct_type` is `CP_Drtn` (402) / `CP_Phys` (30). No resources, no external links, no negative float.
+### Open ends
+
+Worth stating precisely, because the loose version of this number is misleading:
+
+- **88 activities have no successor.** 82 of them are complete, 6 are not. All 88 are open ends for the backward pass, and with `sched_use_project_end_date_for_float=Y` all 88 take their late dates from the project end.
+- **90 activities have no predecessor**, all of them complete.
+- 79 activities have neither.
+
+The 6 incomplete activities with no successor - the ones that matter for the forward pass - are PA-3340, PA-3350, PA-3430, PA-1730 ("Planned Completion"), PA-3800 and PA-3530.
+
+`plan_end_date` is empty, so there is no must-finish-by date. Open-end late dates therefore come from `scd_end_date`, not from a project constraint.
+
+### Out-of-sequence progress
+
+3 FS links where the successor has started and the predecessor has not finished:
+
+| Predecessor | Successor | Successor status |
+|-------------|-----------|------------------|
+| PA-1870 (not started) | PA-2550 | active |
+| PA-1870 (not started) | PA-450  | active |
+| PA-370 (not started)  | PA-450  | active |
+
+With `sched_retained_logic=Y` the remaining work on PA-2550 and PA-450 still waits on its logic. These three links are the whole of the retained-logic evidence in this fixture.
+
+### Float
+
+`total_float_hr_cnt` is populated on **243 of 432** activities - the 189 complete ones carry none. Phase 4 can therefore validate float against P6 on 243 activities, not on the full set.
+
+Range is 0 to 1912 hours. No negative float anywhere; exactly 2 activities sit at total float 0.
 
 ### Its SCHEDOPTIONS
 
@@ -33,12 +65,16 @@ P6 v22.12, exported 2026-11-30. Project `Programme A`. Data date (`last_recalc_d
 | `sched_open_critical_flag` | `N` |
 | `sched_outer_depend_type` | `SD_Both` |
 | `sched_lag_early_start_flag` | `Y` |
+| `sched_setplantoforecast` | `N` |
 | `enable_multiple_longest_path_calc` | `N` |
+| `limit_multiple_longest_path_calc` | `Y` |
+| `max_multiple_longest_path` | `10` |
+| `use_total_float_multiple_longest_paths` | `Y` |
 
 From PROJECT: `critical_path_type=CT_TotFloat`, `critical_drtn_hr_cnt=0`.
 
-**Read SCHEDOPTIONS first.** In this export the scheduling options live there and the same-named PROJECT columns are empty. Code that reads `PROJECT.sched_*` gets nothing and silently falls back to wrong defaults.
+**Read SCHEDOPTIONS first.** The scheduling options are not merely blank in PROJECT - PROJECT's `%F` header carries no `sched_*` column at all except `sched_wbs_heir_type`. Code that reaches for `PROJECT.sched_retained_logic` gets a `KeyError` or a silent empty string depending on how the row dict is built, and then schedules on wrong defaults.
 
 ## Synthetic fixtures
 
-Committed fixtures are synthetic, and cover what Programme A does not: LOE, WBS summary activities, mandatory constraints, multiple calendars, resources, external links and negative float. No further real programmes are coming, so these are written from the format reference and documented P6 behaviour.
+Committed fixtures are synthetic, and cover what Programme A does not: LOE, WBS summary activities, mandatory constraints, multiple calendars, resources, external links, negative float, and a `clndr_data` field broken across lines. No further real programmes are coming, so these are written from the format reference and documented P6 behaviour.
