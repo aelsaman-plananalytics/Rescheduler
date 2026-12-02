@@ -79,3 +79,33 @@ Programme A contains no external links, so this is covered by `sample_minimal.xe
 `None` and `0.0` are kept distinct throughout the parsed model.
 
 **Why:** in TASK they mean opposite things. A complete activity carries no `total_float_hr_cnt` at all; a critical one carries `0`. Coercing blank to zero would turn all 189 complete activities in Programme A into critical ones, and Phase 4 would be validating float against 432 activities when only 243 have a stored value to validate against.
+
+## 14. The calendar engine is validated against P6's stored results before any CPM pass exists
+
+Phase 2 is tested against the real programme, not only synthetic fixtures, by exploiting a constraint P6's own output already satisfies: for every unfinished activity, the working hours between P6's early start and early finish must equal P6's remaining duration, measured on P6's calendar.
+
+That holds for all 243 unfinished activities in Programme A, and so do three further checks - adding the remaining duration to the early start reproduces the early finish, subtracting it reproduces the early start, and the late dates span the same duration.
+
+**Why:** waiting for Phase 4 to find out whether the calendar is right would mean debugging the calendar and the CPM pass together, through each other. This isolates it: 303 exceptions, the Excel epoch, the work week and the boundary convention are all exercised against real data with no scheduler in the way.
+
+A fourth check falls out of the same data: total float equals the working hours between early finish and late finish, on the activity's own calendar. That confirms `FT_FF` finish float is what the file actually contains, rather than taking the SCHEDOPTIONS value on trust.
+
+## 15. Work that exactly fills a shift ends at the shift's end, not at the next shift's start
+
+`add_work_hours(Monday 08:00, 8)` returns Monday 16:00. Moving to the next working instant is a separate operation, `next_working_start()`, which turns Monday 16:00 into Tuesday 08:00.
+
+**Why:** both are needed and they are not the same question. An activity finishing at 16:00 and its FS successor starting at 08:00 the next morning are the same instant in work-hour terms but different timestamps, and P6 writes both. Collapsing them into one function puts every finish in the programme out by a shift. Keeping them apart is also what makes the 243-activity check in decision 14 pass exactly rather than approximately.
+
+## 16. A finish milestone does not always sit at the end of a work period
+
+The shorthand in the first draft of `p6-scheduling.md` - start milestones at 08:00, finish milestones at 16:00 - is wrong, and the fixture says so. Of the 44 unfinished finish milestones in Programme A, 25 sit at a shift end, 11 sit on a `CS_MEOA` constraint date carrying its own time of day, and 8 sit at the first working instant after the data date. None are unexplained.
+
+**Why it matters:** a forward pass that normalises every finish milestone onto a shift end would move 17 activities in this programme. The rule is that a finish milestone sits where its driver puts it; a shift end is simply the most common driver, not the definition.
+
+Found by writing the test against the documented behaviour and letting the fixture overrule it, per the standing instruction in `p6-scheduling.md`. The document has been corrected.
+
+## 17. clndr_data nodes are separated by 0x7F in the Programme A export, not newlines
+
+The parser treats `0x7F` as whitespace alongside the usual characters.
+
+**Why:** `str.isspace()` is False for `0x7F` and `.strip()` leaves it in place, so a parser written against "some exports have line breaks in here" still fails on this file - and fails by producing an empty or malformed work week rather than by raising. The real separator was found by looking at the bytes rather than trusting the earlier note, which had recorded only that the field contained no `\n`.
