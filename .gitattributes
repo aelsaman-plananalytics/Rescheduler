@@ -1,0 +1,7 @@
+# Normalise line endings in text, so a clone on another OS is not a diff.
+* text=auto eol=lf
+
+# XER fixtures are byte-level oracles: sample_cp1252.xer exists to prove the
+# cp1252 fallback is exercised, and line-ending conversion would rewrite it on
+# checkout. Treat them as binary so what is committed is what is read back.
+*.xer -text

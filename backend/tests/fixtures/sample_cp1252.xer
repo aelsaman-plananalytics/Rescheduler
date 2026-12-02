@@ -1,0 +1,8 @@
+ERMHDR	22.12	2026-12-02	Project	synthetic	synthetic	dbxDatabaseNoName	Project Management	GBP
+%T	PROJECT
+%F	proj_id	last_recalc_date	clndr_id
+%R	100	2027-01-04 08:00	900
+%T	TASK
+%F	task_id	task_code	task_name	task_type	status_code
+%R	1	SYN-100	Pay £500 retention	TT_Task	TK_NotStart
+%E

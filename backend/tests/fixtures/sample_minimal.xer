@@ -1,0 +1,44 @@
+ERMHDR	22.12	2026-12-02	Project	synthetic	synthetic	dbxDatabaseNoName	Project Management	GBP
+%T	PROJECT
+%F	proj_id	last_recalc_date	clndr_id	scd_end_date	plan_end_date	critical_path_type	critical_drtn_hr_cnt
+%R	100	2027-01-04 08:00	900	2027-02-12 16:00		CT_TotFloat	0
+%T	SCHEDOPTIONS
+%F	schedoptions_id	proj_id	sched_retained_logic	sched_progress_override	sched_calendar_on_relationship_lag	sched_float_type	sched_use_expect_end_flag	sched_use_project_end_date_for_float	sched_open_critical_flag	sched_outer_depend_type	sched_lag_early_start_flag	enable_multiple_longest_path_calc
+%R	1	100	Y	N	rcal_Predecessor	FT_FF	Y	Y	N	SD_Both	Y	N
+%T	CALENDAR
+%F	clndr_id	clndr_name	clndr_type	base_clndr_id	proj_id	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	clndr_data
+%R	900	Synthetic 5-day	CA_Base			8	40	172	2000	(0||CalendarData()(
+  (0||DaysOfWeek()(
+    (0||1()())
+    (0||2()( (0||0(s|08:00|f|16:00)())))
+    (0||3()( (0||0(s|08:00|f|16:00)())))
+    (0||4()( (0||0(s|08:00|f|16:00)())))
+    (0||5()( (0||0(s|08:00|f|16:00)())))
+    (0||6()( (0||0(s|08:00|f|16:00)())))
+    (0||7()())
+  ))
+  (0||VIEW(ShowTotal|N)())
+  (0||Exceptions()(
+    (0||0(d|46388)())
+    (0||1(d|46389)( (0||0(s|08:00|f|12:00)())))
+  ))
+))
+%R	901	Synthetic 6-day	CA_Base			8	48	208	2400	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()( (0||0(s|08:00|f|16:00)())))(0||3()( (0||0(s|08:00|f|16:00)())))(0||4()( (0||0(s|08:00|f|16:00)())))(0||5()( (0||0(s|08:00|f|16:00)())))(0||6()( (0||0(s|08:00|f|16:00)())))(0||7()())))(0||Exceptions()())))
+%T	PROJWBS
+%F	wbs_id	proj_id	parent_wbs_id	wbs_short_name	wbs_name
+%R	10	100		SYN	Synthetic Programme
+%R	11	100	10	ENA	Enabling Works
+%T	TASK
+%F	status_code	task_name	task_id	clndr_id	target_drtn_hr_cnt	task_code	wbs_id	task_type	remain_drtn_hr_cnt	proj_id	act_start_date	act_end_date	early_start_date	early_end_date	late_start_date	late_end_date	total_float_hr_cnt	free_float_hr_cnt	cstr_type	cstr_date	duration_type	complete_pct_type	phys_complete_pct	driving_path_flag	external_early_start_date
+%R	TK_Complete	Site setup complete	1	900	0	SYN-100	11	TT_Mile	0	100	2026-12-28 08:00	2026-12-28 08:00	2026-12-28 08:00	2026-12-28 08:00							DT_FixedDrtn	CP_Drtn	100	Y	
+%R	TK_Active	Enabling works	2	900	80	SYN-110	11	TT_Task	40	100	2026-12-29 08:00		2027-01-04 08:00	2027-01-08 16:00	2027-01-04 08:00	2027-01-08 16:00	0	0			DT_FixedDUR2	CP_Drtn	50	Y	
+%R	TK_NotStart	Foundations	3	900	160	SYN-120	11	TT_Task	160	100			2027-01-11 08:00	2027-01-29 16:00	2027-01-11 08:00	2027-01-29 16:00	0	0	CS_MSOA	2027-01-11 08:00	DT_FixedDUR2	CP_Drtn	0	Y	2027-01-06 08:00
+%R	TK_NotStart	Enabling works complete	4	901	0	SYN-130	10	TT_FinMile	0	100			2027-02-12 16:00	2027-02-12 16:00	2027-02-12 16:00	2027-02-12 16:00	0	0			DT_FixedDrtn	CP_Drtn	0	Y	
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt
+%R	1	2	1	100	100	PR_FS	0
+%R	2	3	2	100	100	PR_FS	8
+%R	3	4	3	100	100	PR_FS	0
+%R	4	3	9001	100	200	PR_FS	0
+%R	5	9999	1	100	100	PR_FS	0
+%E

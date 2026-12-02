@@ -18,7 +18,17 @@ A what-if rescheduler for Primavera P6 programmes (XER exports). Import an XER, 
 
 ## Status
 
-Phase 0 - scaffold only. Nothing schedules yet.
+**Phase 1 (parsing) complete.** An XER parses into a `Programme` - project, scheduling options, calendars, WBS, activities and logic - with P6's own stored results held separately as the test oracle. `clndr_data` is carried through whole but not yet interpreted.
+
+Next: Phase 2, the calendar engine. Nothing schedules yet.
+
+```
+cd backend
+venv\Scripts\activate
+pytest
+```
+
+73 tests with the real fixture present, 56 without it - the private-fixture tests skip rather than fail, so a fresh clone is green.
 
 ## Running locally
 
