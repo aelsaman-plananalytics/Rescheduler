@@ -91,10 +91,12 @@ P6's nested-bracket format, held in a single field:
 ))
 ```
 
+- Every node is `(<prefix>||<name>(<attributes>)(<children>))`. The prefix is always `0` in exports seen so far. Attributes are pipe-separated pairs: `s|08:00|f|16:00`, `d|37622`, `ShowTotal|N`.
 - Day numbers 1-7 are Sunday to Saturday.
-- Exception dates are Excel serials, day 0 = 1899-12-30.
+- Exception dates are Excel serials, day 0 = 1899-12-30 (Excel believes 1900 was a leap year). An exception with no shift children is a non-working day; one with shifts replaces that weekday's pattern for that date only.
 - A day can hold several shifts.
-- Some exports carry line breaks and odd whitespace inside `clndr_data`. Tokenize on brackets, not lines - and a line-oriented `%R` reader will silently truncate these rows unless it accumulates continuation lines up to the next `%T` / `%F` / `%R` / `%E` marker.
+- **The separator between nodes is not always a newline.** The BLSS export separates them with a pair of `0x7F` (DEL) bytes, which Python does not consider whitespace - `str.isspace()` returns False and `.strip()` leaves them in place. Other exports use ordinary line breaks, and some use neither. Tokenize on brackets, treating `0x7F` as whitespace, and never on lines.
+- A line-oriented `%R` reader will also silently truncate these rows unless it accumulates continuation lines up to the next `%T` / `%F` / `%R` / `%E` marker.
 
 ## Other tables
 

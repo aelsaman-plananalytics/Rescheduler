@@ -1,1 +1,352 @@
-"""Calendar engine: clndr_data parsing and work-hour arithmetic. Phase 2."""
+"""Calendar engine: work weeks, exceptions, and work-hour arithmetic.
+
+Everything the scheduler does to a date goes through here. If this is an hour
+out, every date downstream is an hour out, so it is built and tested on its own
+before the CPM pass exists (development-phases.md, Phase 2).
+
+The boundary convention is the subtle part, and it is what makes P6's dates
+reproducible:
+
+- Adding 8 hours to Monday 08:00 on a 08:00-16:00 calendar gives Monday 16:00,
+  not Tuesday 08:00. Work that fills a shift exactly ends at the shift's end.
+- The next activity's start is a separate question, answered by
+  next_working_start(), which turns Monday 16:00 into Tuesday 08:00.
+
+Keeping those two apart is what lets a finish milestone sit at 16:00 while its
+successor starts at 08:00 the next working day - the off-by-a-shift error that
+docs/p6-scheduling.md warns about.
+"""
+
+from dataclasses import dataclass
+from datetime import date, datetime, time, timedelta
+
+from ..parsing.model import Calendar as CalendarRecord
+from .clndr_data import Node, parse_clndr_data
+
+# P6 numbers days of the week 1-7 starting at Sunday; Python's weekday() starts
+# at Monday. 2 (Monday) -> 0, 1 (Sunday) -> 6.
+_P6_DAY_TO_PYTHON_WEEKDAY = {1: 6, 2: 0, 3: 1, 4: 2, 5: 3, 6: 4, 7: 5}
+
+# Exception dates are Excel serial numbers. Excel's day 1 is 1900-01-01 and it
+# believes 1900 was a leap year, which puts its epoch at 1899-12-30.
+_EXCEL_EPOCH = date(1899, 12, 30)
+
+# A calendar with no working time at all would otherwise loop forever. Twenty
+# years of lookahead is far past any real programme's horizon.
+_MAX_DAYS_SCANNED = 365 * 20
+
+
+class CalendarError(ValueError):
+    """A calendar cannot answer the question asked of it."""
+
+
+@dataclass(frozen=True, order=True)
+class Shift:
+    """One continuous working period within a day."""
+
+    start: time
+    finish: time
+
+    @property
+    def hours(self) -> float:
+        return (
+            datetime.combine(date.min, self.finish)
+            - datetime.combine(date.min, self.start)
+        ).total_seconds() / 3600
+
+
+@dataclass(frozen=True)
+class WorkCalendar:
+    """A P6 calendar, resolved and ready to do arithmetic with.
+
+    weekday_shifts is keyed by Python weekday (Monday 0). exceptions is keyed by
+    date; an empty tuple means the day is non-working, a non-empty one replaces
+    that weekday's shifts entirely.
+    """
+
+    clndr_id: str
+    clndr_name: str
+    weekday_shifts: dict[int, tuple[Shift, ...]]
+    exceptions: dict[date, tuple[Shift, ...]]
+    day_hr_cnt: float = 8.0
+    week_hr_cnt: float = 40.0
+    month_hr_cnt: float = 172.0
+    year_hr_cnt: float = 2000.0
+
+    # -- the work week ----------------------------------------------------
+
+    def shifts_on(self, day: date) -> tuple[Shift, ...]:
+        """The working periods on a given date, exceptions taking precedence."""
+        if day in self.exceptions:
+            return self.exceptions[day]
+        return self.weekday_shifts.get(day.weekday(), ())
+
+    def is_working_day(self, day: date) -> bool:
+        return bool(self.shifts_on(day))
+
+    def is_working(self, moment: datetime) -> bool:
+        """True when the instant falls inside a shift.
+
+        A shift's finish is not itself working time: 16:00 is the boundary, and
+        no work happens in the instant that starts there.
+        """
+        return any(
+            shift.start <= moment.time() < shift.finish
+            for shift in self.shifts_on(moment.date())
+        )
+
+    @property
+    def hours_per_week(self) -> float:
+        return sum(
+            shift.hours for shifts in self.weekday_shifts.values() for shift in shifts
+        )
+
+    # -- moving to a working instant --------------------------------------
+
+    def next_working_start(self, moment: datetime) -> datetime:
+        """The first working instant at or after `moment`.
+
+        Inside a shift this returns `moment` itself. At a shift's finish, or in
+        any non-working time, it returns the start of the next shift - so
+        Monday 16:00 becomes Tuesday 08:00.
+        """
+        day = moment.date()
+        for _ in range(_MAX_DAYS_SCANNED):
+            for shift in self.shifts_on(day):
+                shift_start = datetime.combine(day, shift.start)
+                shift_finish = datetime.combine(day, shift.finish)
+                if moment < shift_start:
+                    return shift_start
+                if shift_start <= moment < shift_finish:
+                    return moment
+            day += timedelta(days=1)
+            moment = datetime.combine(day, time.min)
+        raise CalendarError(
+            f"calendar {self.clndr_name!r} has no working time within "
+            f"{_MAX_DAYS_SCANNED} days of {moment:%Y-%m-%d}"
+        )
+
+    def previous_working_finish(self, moment: datetime) -> datetime:
+        """The last working instant at or before `moment`.
+
+        The mirror of next_working_start: inside a shift this returns `moment`,
+        and at a shift's start or in non-working time it returns the finish of
+        the previous shift. Tuesday 08:00 becomes Monday 16:00.
+        """
+        day = moment.date()
+        for _ in range(_MAX_DAYS_SCANNED):
+            for shift in sorted(self.shifts_on(day), reverse=True):
+                shift_start = datetime.combine(day, shift.start)
+                shift_finish = datetime.combine(day, shift.finish)
+                if moment > shift_finish:
+                    return shift_finish
+                if shift_start < moment <= shift_finish:
+                    return moment
+            day -= timedelta(days=1)
+            moment = datetime.combine(day, time.max)
+        raise CalendarError(
+            f"calendar {self.clndr_name!r} has no working time within "
+            f"{_MAX_DAYS_SCANNED} days before {moment:%Y-%m-%d}"
+        )
+
+    # -- arithmetic -------------------------------------------------------
+
+    def add_work_hours(self, moment: datetime, hours: float) -> datetime:
+        """Move `hours` of working time from `moment`. Negative moves backwards.
+
+        Zero hours returns `moment` untouched, without normalising it onto a
+        shift: a milestone sits where the logic put it, and normalising here
+        would hide a caller that placed it in non-working time.
+        """
+        if hours == 0:
+            return moment
+        if hours < 0:
+            return self._subtract(moment, -hours)
+        return self._add(moment, hours)
+
+    def _add(self, moment: datetime, hours: float) -> datetime:
+        remaining = timedelta(hours=hours)
+        position = self.next_working_start(moment)
+        day = position.date()
+
+        for _ in range(_MAX_DAYS_SCANNED):
+            for shift in self.shifts_on(day):
+                shift_start = datetime.combine(day, shift.start)
+                shift_finish = datetime.combine(day, shift.finish)
+                if position > shift_start:
+                    if position >= shift_finish:
+                        continue
+                    available = shift_finish - position
+                else:
+                    position = shift_start
+                    available = shift_finish - shift_start
+
+                if remaining <= available:
+                    # Landing exactly on the shift's finish stays there rather
+                    # than rolling into the next shift.
+                    return position + remaining
+                remaining -= available
+                position = shift_finish
+
+            day += timedelta(days=1)
+            position = datetime.combine(day, time.min)
+        raise CalendarError(
+            f"calendar {self.clndr_name!r} ran out of working time adding {hours}h"
+        )
+
+    def _subtract(self, moment: datetime, hours: float) -> datetime:
+        remaining = timedelta(hours=hours)
+        position = self.previous_working_finish(moment)
+        day = position.date()
+
+        for _ in range(_MAX_DAYS_SCANNED):
+            for shift in sorted(self.shifts_on(day), reverse=True):
+                shift_start = datetime.combine(day, shift.start)
+                shift_finish = datetime.combine(day, shift.finish)
+                if position < shift_finish:
+                    if position <= shift_start:
+                        continue
+                    available = position - shift_start
+                else:
+                    position = shift_finish
+                    available = shift_finish - shift_start
+
+                if remaining <= available:
+                    return position - remaining
+                remaining -= available
+                position = shift_start
+
+            day -= timedelta(days=1)
+            position = datetime.combine(day, time.max)
+        raise CalendarError(
+            f"calendar {self.clndr_name!r} ran out of working time subtracting {hours}h"
+        )
+
+    def work_hours_between(self, start: datetime, finish: datetime) -> float:
+        """Working hours in [start, finish). Negative when finish precedes start."""
+        if finish == start:
+            return 0.0
+        if finish < start:
+            return -self.work_hours_between(finish, start)
+
+        total = timedelta()
+        day = start.date()
+        while day <= finish.date():
+            for shift in self.shifts_on(day):
+                shift_start = datetime.combine(day, shift.start)
+                shift_finish = datetime.combine(day, shift.finish)
+                overlap_start = max(shift_start, start)
+                overlap_finish = min(shift_finish, finish)
+                if overlap_finish > overlap_start:
+                    total += overlap_finish - overlap_start
+            day += timedelta(days=1)
+        return total.total_seconds() / 3600
+
+
+def excel_serial_to_date(serial: int | str) -> date:
+    """P6 writes calendar exception dates as Excel day numbers."""
+    return _EXCEL_EPOCH + timedelta(days=int(serial))
+
+
+def _shifts_from(node: Node) -> tuple[Shift, ...]:
+    """Read a day's or an exception's shift children."""
+    shifts: list[Shift] = []
+    for child in node.children:
+        start = child.attributes.get("s")
+        finish = child.attributes.get("f")
+        if not start or not finish:
+            continue
+        try:
+            shifts.append(Shift(time.fromisoformat(start), time.fromisoformat(finish)))
+        except ValueError:
+            # A shift P6 would not itself honour; skipping it is better than
+            # failing the import, and the validation pass will surface the gap.
+            continue
+    return tuple(sorted(shifts))
+
+
+def build_work_calendar(
+    record: CalendarRecord, base: WorkCalendar | None = None
+) -> WorkCalendar:
+    """Turn a parsed CALENDAR row into a calendar that can do arithmetic.
+
+    A calendar with no work week of its own inherits its base calendar's, and
+    its own exceptions are layered on top of the base's. P6 lets a project
+    calendar carry nothing but exceptions, and BLSS has no base calendars at
+    all, so this path is covered by synthetic fixtures only.
+    """
+    root = parse_clndr_data(record.clndr_data)
+
+    weekday_shifts: dict[int, tuple[Shift, ...]] = {}
+    exceptions: dict[date, tuple[Shift, ...]] = {}
+
+    if root is not None:
+        days_of_week = root.child("DaysOfWeek")
+        if days_of_week is not None:
+            for day_node in days_of_week.children:
+                try:
+                    p6_day = int(day_node.name)
+                except ValueError:
+                    continue
+                weekday = _P6_DAY_TO_PYTHON_WEEKDAY.get(p6_day)
+                if weekday is None:
+                    continue
+                weekday_shifts[weekday] = _shifts_from(day_node)
+
+        exception_list = root.child("Exceptions")
+        if exception_list is not None:
+            for exception in exception_list.children:
+                serial = exception.attributes.get("d")
+                if not serial:
+                    continue
+                try:
+                    day = excel_serial_to_date(serial)
+                except ValueError:
+                    continue
+                # No shift children means the day is non-working; shift children
+                # replace that weekday's pattern for this date only.
+                exceptions[day] = _shifts_from(exception)
+
+    if base is not None:
+        if not any(weekday_shifts.values()):
+            weekday_shifts = dict(base.weekday_shifts)
+        exceptions = {**base.exceptions, **exceptions}
+
+    return WorkCalendar(
+        clndr_id=record.clndr_id,
+        clndr_name=record.clndr_name,
+        weekday_shifts=weekday_shifts,
+        exceptions=exceptions,
+        day_hr_cnt=record.day_hr_cnt if record.day_hr_cnt is not None else 8.0,
+        week_hr_cnt=record.week_hr_cnt if record.week_hr_cnt is not None else 40.0,
+        month_hr_cnt=record.month_hr_cnt if record.month_hr_cnt is not None else 172.0,
+        year_hr_cnt=record.year_hr_cnt if record.year_hr_cnt is not None else 2000.0,
+    )
+
+
+def build_work_calendars(
+    records: dict[str, CalendarRecord],
+) -> dict[str, WorkCalendar]:
+    """Build every calendar in a programme, resolving base calendars first.
+
+    A base calendar cycle - which P6 does not produce but a hand-edited file
+    could - is broken by treating the calendar as having no base, rather than
+    recursing forever.
+    """
+    built: dict[str, WorkCalendar] = {}
+
+    def build(clndr_id: str, seen: frozenset[str]) -> WorkCalendar:
+        if clndr_id in built:
+            return built[clndr_id]
+        record = records[clndr_id]
+        base: WorkCalendar | None = None
+        base_id = record.base_clndr_id
+        if base_id and base_id in records and base_id not in seen:
+            base = build(base_id, seen | {clndr_id})
+        calendar = build_work_calendar(record, base)
+        built[clndr_id] = calendar
+        return calendar
+
+    for clndr_id in records:
+        build(clndr_id, frozenset())
+    return built

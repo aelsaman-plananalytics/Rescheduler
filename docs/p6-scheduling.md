@@ -15,7 +15,8 @@ The scheduler does what P6's Schedule (F9) does, to the hour. Each item below is
 
 ## Activity types
 
-- **Milestones** sit on a work period boundary: start milestones at the start of one, finish milestones at the end. On an 08:00-16:00 calendar that is 08:00 against 16:00 - an easy place to be off by a shift.
+- **Start milestones** sit at the start of a work period - 08:00 on an 08:00-16:00 calendar.
+- **Finish milestones do not always sit at the end of one.** "Finish milestones are at 16:00" is the usual shorthand and it is wrong. A finish milestone sits where its driver puts it, and in BLSS the 44 unfinished ones break down as 25 at a shift end (driven by a predecessor's finish), 11 on a `CS_MEOA` constraint date that carries its own time of day, and 8 at the first working instant after the data date. A forward pass that rounds every finish milestone to a shift end moves 17 activities in that programme alone. Verified in `test_calendars_blss.py`.
 - **LOE**: dates are driven by its predecessors and successors; it contributes no float to the network.
 - **WBS summary**: spans the activities under its WBS node.
 

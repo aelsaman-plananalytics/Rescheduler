@@ -18,9 +18,11 @@ A what-if rescheduler for Primavera P6 programmes (XER exports). Import an XER, 
 
 ## Status
 
-**Phase 1 (parsing) complete.** An XER parses into a `Programme` - project, scheduling options, calendars, WBS, activities and logic - with P6's own stored results held separately as the test oracle. `clndr_data` is carried through whole but not yet interpreted.
+**Phases 1 (parsing) and 2 (calendar engine) complete.** An XER parses into a `Programme` - project, scheduling options, calendars, WBS, activities and logic - with P6's own stored results held separately as the test oracle. `clndr_data` is parsed into work weeks and exceptions, and the engine does work-hour arithmetic forwards and backwards.
 
-Next: Phase 2, the calendar engine. Nothing schedules yet.
+The calendar is already validated against the real programme: for all 243 unfinished activities, the span between P6's own early dates equals P6's own remaining duration, to the hour.
+
+Next: Phase 3, the CPM pass. Nothing schedules yet.
 
 ```
 cd backend
@@ -28,7 +30,7 @@ venv\Scripts\activate
 pytest
 ```
 
-73 tests with the real fixture present, 56 without it - the private-fixture tests skip rather than fail, so a fresh clone is green.
+134 tests with the real fixture present, 104 without it - the private-fixture tests skip rather than fail, so a fresh clone is green.
 
 ## Running locally
 
