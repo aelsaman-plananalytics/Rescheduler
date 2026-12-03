@@ -160,3 +160,22 @@ def test_the_real_programme_imports_and_moves(client, programme_a_xer):
     assert diff["slip_days"] == 5.0
     assert diff["completion_after"] == "2027-11-26T16:00:00"
     assert [c["task_code"] for c in diff["changes"] if c["moved"]] == ["PA-3530"]
+
+
+# -- what the tool admits it cannot do ---------------------------------
+
+
+def test_a_clean_programme_reports_no_limitations(client, minimal_xer):
+    """The synthetic fixture has two unproven features, neither unsupported."""
+    body = upload(client, minimal_xer).json()
+    assert {limit["code"] for limit in body["limitations"]} == {
+        "multiple_calendars",
+        "external_links",
+    }
+    assert all(limit["severity"] == "unverified" for limit in body["limitations"])
+    assert body["critical_by"] == "total float"
+
+
+def test_the_real_programme_reports_nothing(client, programme_a_xer):
+    body = upload(client, programme_a_xer, "programme-a.xer").json()
+    assert body["limitations"] == []

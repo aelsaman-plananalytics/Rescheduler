@@ -15,6 +15,18 @@ export interface Activity {
   constraint_date: string | null;
 }
 
+/**
+ * Something the tool cannot tell you about this programme.
+ * "unsupported" means the numbers will be wrong; "unverified" means the
+ * behaviour is implemented but has never been checked against P6.
+ */
+export interface Limitation {
+  code: string;
+  severity: "unsupported" | "unverified";
+  message: string;
+  count: number;
+}
+
 export interface Programme {
   id: string;
   name: string;
@@ -24,6 +36,8 @@ export interface Programme {
   activity_count: number;
   relationship_count: number;
   critical_count: number;
+  critical_by: string;
+  limitations: Limitation[];
   activities: Activity[];
 }
 

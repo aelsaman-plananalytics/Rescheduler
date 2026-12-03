@@ -1,0 +1,188 @@
+"""What the tool admits it cannot do with a given programme.
+
+The point of this check is that a wrong schedule looks exactly like a right
+one. These tests are mostly about the two cases that matter either way: a
+programme fully inside what has been proved says nothing, and a programme
+using something unimplemented says so loudly.
+"""
+
+from datetime import datetime
+
+import pytest
+
+from app.engine.limitations import UNSUPPORTED, UNVERIFIED, check_support
+from app.parsing import parse_programme
+from tests.builders import activity, calendar, link, programme
+
+WED = datetime(2027, 1, 6, 8, 0)
+
+
+def codes(prog) -> set[str]:
+    return {limit.code for limit in check_support(prog)}
+
+
+def severity(prog, code) -> str:
+    return next(limit.severity for limit in check_support(prog) if limit.code == code)
+
+
+# -- the two cases that matter ----------------------------------------
+
+
+def test_a_plain_programme_has_nothing_to_report():
+    assert check_support(programme([activity("A"), activity("B")], [link("A", "B")])) == []
+
+
+def test_the_real_programme_is_entirely_within_what_was_proved(programme_a_xer):
+    """Programme A is what the engine was validated against, to the hour.
+
+    If this ever reports something, either the checker has become too eager or
+    the engine has stopped covering the one programme it is known to match.
+    """
+    assert check_support(parse_programme(programme_a_xer)) == []
+
+
+# -- things that will be wrong ----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "build,code",
+    [
+        (lambda: programme([activity("A", task_type="TT_LOE")]), "loe"),
+        (lambda: programme([activity("A", task_type="TT_WBS")]), "wbs_summary"),
+        (
+            lambda: programme([activity("A", cstr_type="CS_ALAP", cstr_date=WED)]),
+            "alap",
+        ),
+        (
+            lambda: programme(
+                [activity("A", expect_end=WED)], use_expect_end=True
+            ),
+            "expected_finish",
+        ),
+        (lambda: programme([activity("A", suspend=WED)]), "suspend_resume"),
+        (
+            lambda: programme(
+                [activity("A")], retained_logic=False, progress_override=False
+            ),
+            "actual_dates_mode",
+        ),
+        (lambda: programme([activity("A")], open_critical=True), "open_ends_critical"),
+        (
+            lambda: programme(
+                [activity("A")], enable_multiple_longest_path_calc=True
+            ),
+            "multiple_float_paths",
+        ),
+    ],
+)
+def test_unimplemented_features_are_reported_as_unsupported(build, code):
+    prog = build()
+    assert code in codes(prog)
+    assert severity(prog, code) == UNSUPPORTED
+
+
+def test_the_message_says_how_many_activities_are_affected():
+    prog = programme(
+        [activity("A", task_type="TT_LOE"), activity("B", task_type="TT_LOE")]
+    )
+    limit = next(limit for limit in check_support(prog) if limit.code == "loe")
+    assert limit.count == 2
+    assert "2 level-of-effort activities" in limit.message
+    assert limit.is_blocking
+
+
+# -- things that are implemented but unproven -------------------------
+
+
+@pytest.mark.parametrize(
+    "build,code",
+    [
+        (lambda: programme([activity("A")], float_type="FT_SF"), "start_float"),
+        (
+            lambda: programme(
+                [activity("A")], calendar_on_relationship_lag="rcal_24Hour"
+            ),
+            "lag_calendar",
+        ),
+        (
+            lambda: programme([activity("A")], critical_path_type="CT_LongestPath"),
+            "longest_path",
+        ),
+        (lambda: programme([activity("A")], must_finish_by=WED), "must_finish_by"),
+        (
+            lambda: programme(
+                [activity("A"), activity("B", clndr_id="2")],
+                calendars={"1": calendar("1"), "2": calendar("2")},
+            ),
+            "multiple_calendars",
+        ),
+        (
+            lambda: programme(
+                [activity("A", cstr_type="CS_MANDSTART", cstr_date=WED)]
+            ),
+            "mandatory_constraints",
+        ),
+    ],
+)
+def test_unproven_paths_are_reported_as_unverified(build, code):
+    prog = build()
+    assert code in codes(prog)
+    assert severity(prog, code) == UNVERIFIED
+    assert not next(
+        limit for limit in check_support(prog) if limit.code == code
+    ).is_blocking
+
+
+def test_the_synthetic_fixture_flags_its_own_two_oddities(minimal_xer):
+    """It was built with a second calendar and an external predecessor."""
+    assert codes(parse_programme(minimal_xer)) == {
+        "multiple_calendars",
+        "external_links",
+    }
+
+
+# -- the two false alarms that this checker started life with ---------
+
+
+def test_an_expected_finish_flag_with_no_dates_is_not_reported():
+    """Programme A sets sched_use_expect_end_flag=Y and carries no such date.
+
+    The flag alone changes nothing, so warning about it would be noise on a
+    programme the engine reproduces exactly.
+    """
+    assert "expected_finish" not in codes(programme([activity("A")], use_expect_end=True))
+
+
+def test_the_lag_early_start_flag_is_not_reported_at_all():
+    """Programme A sets it, has SS links with started predecessors and lags up to 232
+    hours, and the pass still matches P6 on all 243 activities. Warning about
+    it would be warning about verified behaviour. See decisions 28.
+    """
+    assert "lag_early_start" not in codes(programme([activity("A")], lag_early_start=True))
+
+
+# -- ordering ---------------------------------------------------------
+
+
+def test_what_will_be_wrong_is_listed_before_what_is_merely_unproven():
+    prog = programme(
+        [activity("A", task_type="TT_LOE"), activity("B", clndr_id="2")],
+        calendars={"1": calendar("1"), "2": calendar("2")},
+        float_type="FT_SF",
+    )
+    assert [limit.severity for limit in check_support(prog)][0] == UNSUPPORTED
+    assert check_support(prog)[0].code == "loe"
+
+
+def test_the_messages_read_properly_for_a_single_item():
+    """These messages are the whole product of this check; "1 relationships"
+    undercuts the one thing they are there to do."""
+    one = programme([activity("A", task_type="TT_LOE")])
+    message = next(limit for limit in check_support(one) if limit.code == "loe").message
+    assert message.startswith("1 level-of-effort activity is")
+
+    two = programme(
+        [activity("A", task_type="TT_LOE"), activity("B", task_type="TT_LOE")]
+    )
+    message = next(limit for limit in check_support(two) if limit.code == "loe").message
+    assert message.startswith("2 level-of-effort activities are")

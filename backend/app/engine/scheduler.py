@@ -53,6 +53,10 @@ class Schedule:
     activities: dict[str, ScheduledActivity] = field(default_factory=dict)
     data_date: datetime | None = None
     project_finish: datetime | None = None
+    # Always computed, whatever critical_path_type says, so the two definitions
+    # of critical can be compared on any programme rather than only where one
+    # of them happens to be configured.
+    longest_path: set[str] = field(default_factory=set)
 
     def __getitem__(self, task_id: str) -> ScheduledActivity:
         return self.activities[task_id]
@@ -74,6 +78,7 @@ class _Scheduler:
         self.calendars = build_work_calendars(programme.calendars)
         self.network: Network = build_network(programme)
         self.data_date = programme.data_date
+        self.driving: dict[str, set[str]] = {}
         self.result = Schedule(data_date=self.data_date)
         for task_id, a in self.activities.items():
             self.result.activities[task_id] = ScheduledActivity(task_id, a.task_code)
@@ -189,6 +194,7 @@ class _Scheduler:
 
         start_floor = self.data_date
         finish_floor: datetime | None = None
+        candidates: list[tuple[Relationship, datetime, bool]] = []
 
         for rel in self.network.predecessors_of(a.task_id):
             pred = self.activities.get(rel.pred_task_id)
@@ -204,7 +210,9 @@ class _Scheduler:
             driven = self._offset(
                 self.lag_calendar(rel, pred, a), anchor, rel.lag_hr_cnt or 0.0
             )
-            if rel.pred_type in _DRIVES_START:
+            drives_start = rel.pred_type in _DRIVES_START
+            candidates.append((rel, driven, drives_start))
+            if drives_start:
                 start_floor = driven if start_floor is None else max(start_floor, driven)
             else:
                 finish_floor = (
@@ -221,10 +229,13 @@ class _Scheduler:
         if start_floor is None:
             return None, None
 
-        early_start = self._apply_start_constraint(a, self._as_start(a, cal, start_floor))
+        from_logic = self._as_start(a, cal, start_floor)
+        early_start = self._apply_start_constraint(a, from_logic)
+        held_by_constraint = early_start != from_logic
         early_finish = cal.add_work_hours(early_start, duration)
 
-        if finish_floor is not None and finish_floor > early_finish:
+        drove_the_finish = finish_floor is not None and finish_floor > early_finish
+        if drove_the_finish:
             early_finish = self._as_finish(a, cal, finish_floor)
             early_start = cal.add_work_hours(early_finish, -duration)
 
@@ -232,8 +243,47 @@ class _Scheduler:
         if constrained != early_finish:
             early_finish = constrained
             early_start = cal.add_work_hours(early_finish, -duration)
+            held_by_constraint = True
 
+        self.driving[a.task_id] = self._drivers(
+            candidates,
+            start_floor,
+            finish_floor,
+            drove_the_finish,
+            held_by_constraint,
+        )
         return early_start, early_finish
+
+    def _drivers(
+        self,
+        candidates: list[tuple[Relationship, datetime, bool]],
+        start_floor: datetime | None,
+        finish_floor: datetime | None,
+        drove_the_finish: bool,
+        held_by_constraint: bool,
+    ) -> set[str]:
+        """Which predecessors actually determined this activity's dates.
+
+        The longest path is built from these. A predecessor drives only if its
+        driven date is the one that won, so an activity sitting at the data
+        date or pinned by a constraint is driven by neither logic nor anything
+        upstream of it - which is exactly where a longest path should stop.
+        """
+        if held_by_constraint:
+            return set()
+        if drove_the_finish:
+            return {
+                rel.pred_task_id
+                for rel, driven, drives_start in candidates
+                if not drives_start and driven == finish_floor
+            }
+        if start_floor is None or (self.data_date and start_floor <= self.data_date):
+            return set()
+        return {
+            rel.pred_task_id
+            for rel, driven, drives_start in candidates
+            if drives_start and driven == start_floor
+        }
 
     def _apply_start_constraint(self, a: Activity, early_start: datetime) -> datetime:
         for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
@@ -343,8 +393,41 @@ class _Scheduler:
 
     # -- float -------------------------------------------------------------
 
+    def _longest_path(self) -> set[str]:
+        """Walk back from the project finish through driving relationships.
+
+        This is a different question from "has no float". The two agree on a
+        programme with one calendar, but total float is measured on each
+        activity's own calendar, so with several in play two activities with
+        identical real slack can carry different float figures - and the set of
+        activities at or below the threshold stops being the chain that
+        actually determines the end date.
+        """
+        finish = self.result.project_finish
+        if finish is None:
+            return set()
+
+        frontier = [
+            task_id
+            for task_id, out in self.result.activities.items()
+            if out.early_finish == finish and not self.activities[task_id].is_complete
+        ]
+        on_path: set[str] = set(frontier)
+        while frontier:
+            task_id = frontier.pop()
+            for pred_id in self.driving.get(task_id, ()):  # noqa: B007
+                if pred_id not in on_path and not self.activities[pred_id].is_complete:
+                    on_path.add(pred_id)
+                    frontier.append(pred_id)
+        return on_path
+
     def _float(self) -> None:
         threshold = self.programme.project.critical_drtn_hr_cnt or 0.0
+        by_longest_path = (
+            self.programme.project.critical_path_type == "CT_LongestPath"
+        )
+        self.result.longest_path = self._longest_path()
+
         for task_id, a in self.activities.items():
             out = self.result.activities[task_id]
             if a.is_complete or not out.early_finish or not out.late_finish:
@@ -357,7 +440,11 @@ class _Scheduler:
                     out.early_finish, out.late_finish
                 )
             out.free_float = self._free_float(a, cal, out)
-            out.is_critical = out.total_float <= threshold
+            out.is_critical = (
+                task_id in self.result.longest_path
+                if by_longest_path
+                else out.total_float <= threshold
+            )
 
     def _free_float(self, a: Activity, cal: WorkCalendar, out: ScheduledActivity):
         """Slack before the earliest successor's early start would move."""

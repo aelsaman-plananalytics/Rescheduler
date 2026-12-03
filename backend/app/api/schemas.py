@@ -10,6 +10,7 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from app.engine.diff import ActivityChange, ScheduleDiff
+from app.engine.limitations import Limitation, check_support
 from app.engine.scheduler import Schedule
 from app.parsing.model import Activity, Programme
 
@@ -49,6 +50,24 @@ class ActivityOut(BaseModel):
         )
 
 
+class LimitationOut(BaseModel):
+    """Something this tool cannot tell the user about this programme."""
+
+    code: str
+    severity: str
+    message: str
+    count: int
+
+    @classmethod
+    def build(cls, limitation: Limitation) -> "LimitationOut":
+        return cls(
+            code=limitation.code,
+            severity=limitation.severity,
+            message=limitation.message,
+            count=limitation.count,
+        )
+
+
 class ProgrammeOut(BaseModel):
     """What the user gets back after importing a file."""
 
@@ -60,6 +79,8 @@ class ProgrammeOut(BaseModel):
     activity_count: int
     relationship_count: int
     critical_count: int
+    critical_by: str
+    limitations: list[LimitationOut]
     activities: list[ActivityOut]
 
     @classmethod
@@ -78,6 +99,14 @@ class ProgrammeOut(BaseModel):
             activity_count=len(programme.activities),
             relationship_count=len(programme.relationships),
             critical_count=sum(1 for r in rows if r.is_critical),
+            critical_by=(
+                "longest path"
+                if programme.project.critical_path_type == "CT_LongestPath"
+                else "total float"
+            ),
+            limitations=[
+                LimitationOut.build(limit) for limit in check_support(programme)
+            ],
             activities=rows,
         )
 

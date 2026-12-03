@@ -18,15 +18,11 @@ A what-if rescheduler for Primavera P6 programmes (XER exports). Import an XER, 
 
 ## Status
 
-**Phases 1 (parsing), 2 (calendar engine) and 3 (CPM core) complete.** An XER parses into a `Programme`, `clndr_data` becomes work weeks and exceptions, and the scheduler reproduces what P6 does on F9 - both passes, all four relationship types with lags, constraints, milestones, progress, float and the critical path.
+**All six phases are in.** Import an XER, pick an activity, drag it to a date, and read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. The scheduler reproduces what P6 does on F9 - both passes, all four relationship types with lags, constraints, milestones, progress, float and the critical path, by longest path or total float. No date arithmetic lives outside it, so every number on screen comes from the pass that matches P6.
 
-It is validated against the real programme rather than against the documentation. Rescheduling Programme A unchanged reproduces P6's own stored output for all 243 unfinished activities: every early start, early finish, late start, late finish, total float and free float matches to the hour, the critical path is the one P6 flagged, and the project finish lands on P6's recorded end date. P6's results are quarantined on `Activity.p6` so the scheduler cannot read them.
+**It is validated against a real programme rather than against the documentation.** Rescheduling Programme A unchanged reproduces P6's own stored output for all 243 unfinished activities: every early start, early finish, late start, late finish, total float and free float matches to the hour, the critical path is the one P6 flagged, and the project finish lands on P6's recorded end date. P6's results are quarantined on `Activity.p6` so the scheduler cannot read them.
 
-Not yet covered, because Programme A exercises none of it: LOE and WBS summary activities, ALAP, expected finish, and the Actual Dates out-of-sequence mode.
-
-**All six phases are in.** Import an XER, pick an activity, drag it to a date, and read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. No date arithmetic lives outside the scheduler, so every number on screen comes from the pass that matches P6.
-
-Not yet covered, because Programme A exercises none of it: LOE and WBS summary activities, ALAP, expected finish, and the Actual Dates out-of-sequence mode.
+**The tool says what it cannot do.** A schedule it gets wrong would look exactly like one it gets right, so every import is checked against what is actually implemented. Anything unsupported - LOE and WBS summary activities, ALAP, expected finish, suspend and resume, the Actual Dates out-of-sequence mode - is named on screen before the dates are read, with a count of the activities affected. Anything implemented but never compared against P6, such as multiple calendars or external links, is marked unproven rather than presented as fact. Programme A reports neither, which is what that check is measured against.
 
 ```
 cd backend
@@ -34,7 +30,7 @@ venv\Scripts\activate
 pytest
 ```
 
-207 backend tests with the real fixture present, 159 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 10 of its own:
+237 backend tests with the real fixture present, 186 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 10 of its own:
 
 ```
 cd frontend

@@ -26,7 +26,9 @@ Build order is strict: each phase must be solid before the next starts. The cale
 
 Done and validated against Programme A to the hour: all four relationship types with lags, the lag calendar setting, both passes, total and free float, the critical path, start and finish milestones, the data date and actuals, retained logic and progress override, and the `CS_MSO*` / `CS_MEO*` / mandatory constraints.
 
-Still outstanding, because Programme A contains no instance of any of them and code written against the documentation alone is exactly what this project keeps having to correct: **LOE and WBS summary activities, ALAP, expected finish, and the Actual Dates out-of-sequence mode.** Each needs a fixture that exercises it before it is written.
+Longest-path criticality is in too, so `critical_path_type` is honoured either way.
+
+Still outstanding, because Programme A contains no instance of any of them and code written against the documentation alone is exactly what this project keeps having to correct: **LOE and WBS summary activities, ALAP, expected finish, suspend and resume, and the Actual Dates out-of-sequence mode.** Each needs a fixture that exercises it before it is written - and until one turns up, `limitations.py` names them on import rather than letting a programme that uses them be quietly mis-scheduled.
 
 ## Phase 4: Validation against P6
 

@@ -432,3 +432,56 @@ button.link {
   margin: 0;
   text-align: center;
 }
+
+/* What the tool cannot tell you about this programme. Prominent by design:
+   a wrong schedule looks exactly like a right one. */
+.limitations {
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--muted);
+  border-radius: 6px;
+  background: var(--panel);
+}
+
+.limitations.blocking {
+  border-left-color: var(--critical);
+  background: var(--alarm-bg);
+}
+
+.limitations-head {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: none;
+  color: inherit;
+  padding: 11px 14px;
+  font-size: 0.85rem;
+  text-align: left;
+  border-radius: 6px;
+}
+
+.limitations-body {
+  padding: 0 14px 12px;
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.limitations-body ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.limitations-body li {
+  margin-bottom: 6px;
+}
+
+.limitations-body li.bad {
+  color: var(--negative);
+}
+
+.small {
+  font-size: 0.78rem;
+  margin: 10px 0 0;
+}

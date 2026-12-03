@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { ActivityTable } from "./components/ActivityTable";
 import { DiffPanel } from "./components/DiffPanel";
+import { LimitationsPanel } from "./components/LimitationsPanel";
 import { MovePanel } from "./components/MovePanel";
 import { importProgramme, moveActivity } from "./api";
 import { formatDateTime } from "./format";
@@ -69,7 +70,7 @@ export default function App() {
             </span>
             <span className="muted">
               {programme.activity_count} activities, {programme.critical_count}{" "}
-              critical
+              critical by {programme.critical_by}
             </span>
           </div>
         ) : (
@@ -105,6 +106,8 @@ export default function App() {
       )}
 
       {busy && !programme && <p className="placeholder">Reading the file...</p>}
+
+      {programme && <LimitationsPanel limitations={programme.limitations} />}
 
       {programme && (
         <main>
