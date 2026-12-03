@@ -275,6 +275,7 @@ export default function App() {
             diff={diff}
             selectedCode={baselineSelected?.task_code ?? null}
             onSelect={setSelectedId}
+            onPush={push}
           />
           <div className="side">
             {baselineSelected ? (

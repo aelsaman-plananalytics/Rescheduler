@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { computeDateDomain, dateToX } from "./dateScale";
+import { computeDateDomain, dateToX, pixelsToDays } from "./dateScale";
 
 describe("computeDateDomain", () => {
   test("finds min/max across dates regardless of input order", () => {
@@ -43,5 +43,33 @@ describe("dateToX", () => {
   test("a zero-span domain (single-day schedule) does not divide by zero", () => {
     const singleDay = { minMs: new Date("2026-01-01").getTime(), maxMs: new Date("2026-01-01").getTime() };
     expect(dateToX("2026-01-01", singleDay, 1000)).toBe(0);
+  });
+});
+
+describe("pixelsToDays", () => {
+  // A hundred days across a thousand pixels: ten pixels to the day.
+  const domain = {
+    minMs: new Date("2027-01-01").getTime(),
+    maxMs: new Date("2027-04-11").getTime(),
+  };
+
+  test("is the inverse of dateToX over the same domain", () => {
+    const start = dateToX("2027-02-01", domain, 1000)!;
+    const later = dateToX("2027-02-08", domain, 1000)!;
+    expect(pixelsToDays(later - start, domain, 1000)).toBe(7);
+  });
+
+  test("reads a pull backwards as negative", () => {
+    expect(pixelsToDays(-70, domain, 1000)).toBe(-7);
+  });
+
+  test("rounds to whole days, because a schedule moves in days", () => {
+    expect(pixelsToDays(14, domain, 1000)).toBe(1);
+    expect(pixelsToDays(4, domain, 1000)).toBe(0);
+  });
+
+  test("does not divide by a zero-width pane", () => {
+    expect(pixelsToDays(50, domain, 0)).toBeTypeOf("number");
+    expect(Number.isFinite(pixelsToDays(50, domain, 0))).toBe(true);
   });
 });

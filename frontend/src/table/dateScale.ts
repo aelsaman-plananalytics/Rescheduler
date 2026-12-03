@@ -33,3 +33,19 @@ export function dateToX(dateIso: string | null | undefined, domain: DateDomain, 
   const clampedMs = Math.min(Math.max(ms, domain.minMs), domain.maxMs);
   return ((clampedMs - domain.minMs) / span) * pixelWidth;
 }
+
+/**
+ * Pixels back to whole days: the inverse of dateToX, for dragging a bar.
+ *
+ * Added here rather than beside the gesture because it is the same mapping
+ * read the other way, and a second module computing the scale independently
+ * is how a drag ends up disagreeing with the bar it is dragging.
+ *
+ * Whole days because that is what a schedule moves in - a drag resolves to a
+ * date, and a fractional one would land on a constraint carrying a time the
+ * user never chose.
+ */
+export function pixelsToDays(dx: number, domain: DateDomain, pixelWidth: number): number {
+  const span = Math.max(1, domain.maxMs - domain.minMs);
+  return Math.round((dx / Math.max(1, pixelWidth)) * (span / 86_400_000));
+}

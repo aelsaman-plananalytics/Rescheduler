@@ -19,6 +19,7 @@ interface Props {
   diff: Diff | null;
   selectedCode: string | null;
   onSelect: (taskId: string) => void;
+  onPush: (taskId: string, days: number) => void;
 }
 
 const NO_FILTERS: FilterPanelState = {
@@ -87,7 +88,14 @@ function wbsOptions(nodes: WbsNode[]) {
  * turning panel state into a filter config, building the group tree, handing
  * both to the grid - with the parts that belong to a multi-user app left out.
  */
-export function ProgrammeView({ programme, rows, diff, selectedCode, onSelect }: Props) {
+export function ProgrammeView({
+  programme,
+  rows,
+  diff,
+  selectedCode,
+  onSelect,
+  onPush,
+}: Props) {
   const [filters, setFilters] = useState<FilterPanelState>(NO_FILTERS);
   const [sort, setSort] = useState<SortKey[]>([]);
   const [groupBy, setGroupBy] = useState<string[]>(["WBS"]);
@@ -221,6 +229,12 @@ export function ProgrammeView({ programme, rows, diff, selectedCode, onSelect }:
         onActivityClick={(a: ViewActivity) => {
           const id = byCode.get(a.activityId);
           if (id) onSelect(id);
+        }}
+        // The chart speaks in activity codes; everything else here speaks in
+        // task ids, which is what the API keys on.
+        onPush={(activityId, days) => {
+          const id = byCode.get(activityId);
+          if (id) onPush(id, days);
         }}
       />
       {selectedCode && <p className="hint">Selected {selectedCode}</p>}
