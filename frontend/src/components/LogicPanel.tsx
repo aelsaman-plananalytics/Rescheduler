@@ -17,6 +17,12 @@ interface Props {
 
 const TYPES = ["PR_FS", "PR_SS", "PR_FF", "PR_SF"];
 
+/** A link to draw: one that is in the programme, or one waiting to be added. */
+interface Row {
+  link: Link;
+  pendingAdd?: PendingLink;
+}
+
 function keyOf(l: { pred_task_id: string; task_id: string; pred_type: string }) {
   return `${l.pred_task_id}|${l.task_id}|${l.pred_type}`;
 }
@@ -62,17 +68,20 @@ export function LogicPanel({
     (l) => l.pred_task_id === activity.task_id || l.task_id === activity.task_id,
   );
 
-  const rows = (asPredecessor: boolean) => {
-    const shown: Array<{ link: Link; pendingAdd?: PendingLink }> = [];
-    for (const l of existing) {
-      const other = asPredecessor ? l.task_id === activity.task_id : l.pred_task_id === activity.task_id;
-      if (other) shown.push({ link: l });
-    }
-    for (const p of added) {
-      const other = asPredecessor ? p.task_id === activity.task_id : p.pred_task_id === activity.task_id;
-      if (other) shown.push({ link: p, pendingAdd: p });
-    }
-    return shown;
+  /**
+   * Links on one side of this activity. Asking for predecessors means the
+   * links where *this* activity is the successor, which reads backwards and
+   * is worth naming rather than inlining.
+   */
+  const rows = (asPredecessor: boolean): Row[] => {
+    const onThisSide = (l: Link) =>
+      asPredecessor
+        ? l.task_id === activity.task_id
+        : l.pred_task_id === activity.task_id;
+    return [
+      ...existing.filter(onThisSide).map((l): Row => ({ link: l })),
+      ...added.filter(onThisSide).map((p): Row => ({ link: p, pendingAdd: p })),
+    ];
   };
 
   const chosen = byCode.get(other.trim());

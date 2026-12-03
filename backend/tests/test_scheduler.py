@@ -5,6 +5,8 @@ date at midnight on Monday 4 January 2027. The boundary conventions these pin
 down are the ones the BLSS comparison exercises on 243 real activities.
 """
 
+import pytest
+
 from dataclasses import replace
 from datetime import datetime
 
@@ -220,3 +222,11 @@ def test_progress_override_drops_logic_into_started_work():
     )
     assert retained["B"].early_start == WED
     assert overridden["B"].early_start == MON
+
+
+def test_an_activity_whose_calendar_is_missing_says_so():
+    from app.engine.calendars import CalendarError
+
+    prog = programme([activity("A", clndr_id="nope")])
+    with pytest.raises(CalendarError, match="not in this file"):
+        schedule(prog)

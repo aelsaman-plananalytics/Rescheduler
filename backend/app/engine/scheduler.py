@@ -18,7 +18,7 @@ P6's own results live on Activity.p6 and are never read here.
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from app.engine.calendars import WorkCalendar, build_work_calendars
+from app.engine.calendars import CalendarError, WorkCalendar, build_work_calendars
 from app.engine.network import CircularLogicError, Network, build_network
 from app.parsing.model import Activity, Programme, Relationship
 
@@ -86,8 +86,24 @@ class _Scheduler:
     # -- calendars ---------------------------------------------------------
 
     def calendar(self, a: Activity) -> WorkCalendar:
+        """The activity's calendar, or a clear account of why there isn't one.
+
+        A TASK row can name a calendar the file does not contain - a partial
+        export, or a CALENDAR table that was trimmed. Reaching for it by
+        subscript turns that into a KeyError carrying nothing but an id, which
+        reaches the user as a server fault rather than as a fact about their
+        file.
+        """
         clndr_id = a.clndr_id or self.programme.project.clndr_id
-        return self.calendars[clndr_id]
+        calendar = self.calendars.get(clndr_id) if clndr_id else None
+        if calendar is None:
+            raise CalendarError(
+                f"{a.task_code} uses calendar {clndr_id!r}, which is not in this "
+                "file - the export is missing its CALENDAR rows"
+                if clndr_id
+                else f"{a.task_code} has no calendar and the project has no default"
+            )
+        return calendar
 
     def lag_calendar(self, rel: Relationship, pred: Activity, succ: Activity):
         """None means elapsed time - a 24-hour calendar has no non-working gaps."""
