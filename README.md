@@ -52,6 +52,13 @@ npm install
 npm run dev
 ```
 
+Or build once and serve the UI and the API from a single origin, which is what the image does:
+
+```
+docker build -t rescheduler .
+docker run -p 8000:8000 rescheduler
+```
+
 ## Test data
 
 Real client programmes go in `backend/tests/fixtures/private/`, which is gitignored. Only synthetic fixtures are committed.
