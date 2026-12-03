@@ -1,35 +1,38 @@
 import { useMemo, useState } from "react";
 
-import { ActivityTable } from "./ActivityTable";
 import { GanttChart } from "./GanttChart";
 import type { Activity, Diff } from "../types";
 
 interface Props {
   activities: Activity[];
-  hoursPerDay: number;
   dataDate: string | null;
   diff: Diff | null;
   /** Activities the user changed, as against those that moved because of it. */
   changedIds: Set<string>;
   selectedId: string | null;
+  busy: boolean;
   onSelect: (activity: Activity) => void;
+  onPush: (taskId: string, days: number) => void;
 }
 
 /**
- * The filters belong here rather than in either view, so switching between
- * the table and the chart keeps the same subset of the programme in front of
- * you instead of resetting it.
+ * The programme: the activity table and the bars, together.
+ *
+ * They were a pair of views behind a toggle, which made the obvious question -
+ * where is this row's bar - a matter of switching and finding it again. The
+ * table is now the frozen left of the chart, so a row and its bar are the same
+ * row and cannot be looked at separately.
  */
 export function ActivityPanel({
   activities,
-  hoursPerDay,
   dataDate,
   diff,
   changedIds,
   selectedId,
+  busy,
   onSelect,
+  onPush,
 }: Props) {
-  const [view, setView] = useState<"table" | "gantt">("table");
   const [query, setQuery] = useState("");
   const [criticalOnly, setCriticalOnly] = useState(false);
   const [hideComplete, setHideComplete] = useState(true);
@@ -56,20 +59,7 @@ export function ActivityPanel({
   return (
     <section className="panel activities">
       <header className="panel-head">
-        <div className="views">
-          <button
-            className={`chip ${view === "table" ? "on" : ""}`}
-            onClick={() => setView("table")}
-          >
-            Table
-          </button>
-          <button
-            className={`chip ${view === "gantt" ? "on" : ""}`}
-            onClick={() => setView("gantt")}
-          >
-            Gantt
-          </button>
-        </div>
+        <h2>Programme</h2>
         <span className="muted">
           {shown.length} of {activities.length}
         </span>
@@ -103,14 +93,6 @@ export function ActivityPanel({
 
       {shown.length === 0 ? (
         <p className="empty">Nothing matches that.</p>
-      ) : view === "table" ? (
-        <ActivityTable
-          shown={shown}
-          hoursPerDay={hoursPerDay}
-          changedIds={changedIds}
-          selectedId={selectedId}
-          onSelect={onSelect}
-        />
       ) : (
         <GanttChart
           all={activities}
@@ -119,7 +101,9 @@ export function ActivityPanel({
           changedIds={changedIds}
           dataDate={dataDate}
           selectedId={selectedId}
+          busy={busy}
           onSelect={onSelect}
+          onPush={onPush}
         />
       )}
     </section>

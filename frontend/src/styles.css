@@ -1070,3 +1070,133 @@ tr.is-changed td.mono:first-child,
 .changeset li.link-change {
   border-left-color: var(--muted);
 }
+
+/* The programme pane now carries the table as well as the bars, so it wants
+   the width; the change panels beside it stay a fixed, readable column. */
+main {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+@media (max-width: 1100px) {
+  main {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The frozen grid: the activity table, which is the left of the same rows the
+   bars are drawn on rather than a separate pane to keep in step. */
+.gantt-head,
+.gantt-cells {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+.gantt-head {
+  z-index: 4;
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.gantt-head span,
+.gantt-cells span {
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: none;
+}
+
+.gantt-cells {
+  font-size: 0.76rem;
+}
+
+.gantt-cells .code.critical {
+  color: var(--critical);
+  font-weight: 600;
+}
+
+.gantt-cells .name {
+  color: var(--ink);
+}
+
+.gantt-cells .right {
+  text-align: right;
+}
+
+.gantt-row.selected .gantt-cells,
+.gantt-row:hover .gantt-cells {
+  background: var(--selected);
+}
+
+.gantt-row.is-changed .gantt-cells {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* Dragging a bar to push or pull an activity. */
+.gantt-bar.movable,
+.gantt-milestone.movable {
+  cursor: grab;
+}
+
+.gantt-scroll.dragging,
+.gantt-scroll.dragging .gantt-bar.movable {
+  cursor: grabbing;
+}
+
+.gantt-bar.dragging,
+.gantt-milestone.dragging {
+  opacity: 0.8;
+  outline: 1px solid var(--ink);
+}
+
+.drag-label {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -15px;
+  font-size: 0.68rem;
+  font-variant-numeric: tabular-nums;
+  background: var(--ink);
+  color: var(--panel);
+  border-radius: 3px;
+  padding: 0 4px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.drag-hint {
+  font-size: 0.72rem;
+  opacity: 0.75;
+}
+
+.gantt-bar,
+.gantt-milestone {
+  z-index: 1;
+}
+
+/* A grid track must be told it may be narrower than its contents. `1fr` is
+   `minmax(auto, 1fr)`, and the auto floor is the widest thing inside - which
+   for a Gantt is the whole programme, so the track grew to three thousand
+   pixels and the chart had nothing left to scroll. Both the track and the
+   item in it need saying. */
+main {
+  grid-template-columns: minmax(0, 1fr) 360px;
+}
+
+main > * {
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
