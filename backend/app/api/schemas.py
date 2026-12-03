@@ -131,6 +131,8 @@ class ChangeOut(BaseModel):
     total_float_before: float | None
     total_float_after: float | None
     float_lost: float | None
+    critical_before: bool
+    critical_after: bool
     moved: bool
     became_critical: bool
     went_negative: bool
@@ -148,6 +150,8 @@ class ChangeOut(BaseModel):
             total_float_before=change.total_float_before,
             total_float_after=change.total_float_after,
             float_lost=change.float_lost,
+            critical_before=change.critical_before,
+            critical_after=change.critical_after,
             moved=change.moved,
             became_critical=change.became_critical,
             went_negative=change.went_negative,

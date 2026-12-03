@@ -179,3 +179,14 @@ def test_a_clean_programme_reports_no_limitations(client, minimal_xer):
 def test_the_real_programme_reports_nothing(client, blss_xer):
     body = upload(client, blss_xer, "BLSS.xer").json()
     assert body["limitations"] == []
+
+
+def test_a_change_carries_criticality_both_ways(client, minimal_xer):
+    """The views redraw from the diff, so they need the state after it too."""
+    body = upload(client, minimal_xer).json()
+    diff = client.post(
+        f"/api/programmes/{body['id']}/move",
+        json={"task_id": body["activities"][0]["task_id"], "to": "2030-01-07T08:00:00"},
+    ).json()
+    for change in diff["changes"]:
+        assert {"critical_before", "critical_after"} <= change.keys()

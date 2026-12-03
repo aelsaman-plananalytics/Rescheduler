@@ -677,3 +677,217 @@ button.link {
     margin: 18mm;
   }
 }
+
+/* Gantt. The labels sit inside the scrolling plane and stick to the left, so
+   one container scrolls both ways and the two stay in step without any
+   scroll-syncing. */
+.views {
+  display: flex;
+  gap: 6px;
+}
+
+.chip {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  border-radius: 5px;
+  padding: 3px 10px;
+  font-size: 0.76rem;
+}
+
+.chip.on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.gantt-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.78rem;
+}
+
+.gantt-controls .legend {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  display: inline-block;
+  width: 16px;
+  height: 9px;
+  border-radius: 2px;
+}
+
+.swatch.was {
+  border: 1px dashed var(--muted);
+}
+
+.swatch.now {
+  background: var(--accent);
+}
+
+.gantt-scroll {
+  overflow: auto;
+  max-height: 68vh;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.gantt-inner {
+  position: relative;
+}
+
+.gantt-axis {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.gantt-axis-corner {
+  position: sticky;
+  left: 0;
+  z-index: 4;
+  height: 100%;
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+
+.gantt-month {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-left: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  padding-left: 5px;
+  font-size: 0.7rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.gantt-grid {
+  position: absolute;
+  width: 1px;
+  background: var(--line);
+  opacity: 0.5;
+}
+
+.gantt-datadate {
+  position: absolute;
+  width: 2px;
+  background: var(--critical);
+  opacity: 0.75;
+  z-index: 2;
+}
+
+.gantt-row {
+  position: absolute;
+  left: 0;
+  right: 0;
+  cursor: pointer;
+}
+
+.gantt-row:hover {
+  background: var(--selected);
+}
+
+.gantt-row.selected {
+  background: var(--selected);
+}
+
+.gantt-label {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+  background: inherit;
+  border-right: 1px solid var(--line);
+  font-size: 0.76rem;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.gantt-row:not(.selected) .gantt-label {
+  background: var(--panel);
+}
+
+.gantt-label.critical .mono {
+  color: var(--critical);
+  font-weight: 600;
+}
+
+.gantt-name {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-bar {
+  position: absolute;
+  top: 6px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.gantt-bar.critical {
+  background: var(--critical);
+}
+
+.gantt-bar.done {
+  background: var(--muted);
+  opacity: 0.55;
+}
+
+.gantt-bar.moved {
+  outline: 1px solid var(--ink);
+}
+
+.gantt-milestone {
+  position: absolute;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  transform: rotate(45deg);
+  background: var(--accent);
+}
+
+.gantt-milestone.critical {
+  background: var(--critical);
+}
+
+.gantt-milestone.done {
+  background: var(--muted);
+  opacity: 0.55;
+}
+
+.gantt-was {
+  position: absolute;
+  top: 6px;
+  height: 10px;
+  border: 1px dashed var(--muted);
+  border-radius: 2px;
+  box-sizing: border-box;
+}
+
+.gantt-was.milestone {
+  width: 10px;
+  margin-left: -5px;
+  transform: rotate(45deg);
+  border-radius: 0;
+}

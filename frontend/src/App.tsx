@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
-import { ActivityTable } from "./components/ActivityTable";
+import { ActivityPanel } from "./components/ActivityPanel";
 import { DiffPanel } from "./components/DiffPanel";
 import { LimitationsPanel } from "./components/LimitationsPanel";
 import { MovePanel } from "./components/MovePanel";
@@ -8,11 +8,15 @@ import { ReportView } from "./components/ReportView";
 import type { AppliedMove } from "./components/ReportView";
 import { importProgramme, moveActivity } from "./api";
 import { formatDateTime } from "./format";
-import type { Activity, Diff, Programme } from "./types";
+import { rescheduled } from "./rescheduled";
+import type { Diff, Programme } from "./types";
 
 export default function App() {
   const [programme, setProgramme] = useState<Programme | null>(null);
-  const [selected, setSelected] = useState<Activity | null>(null);
+  // The selection is held by id, not as an object. An activity object goes
+  // stale the moment a change is run, and a stale copy of a date is exactly
+  // the kind of thing this tool exists to stop people reading.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
   // What the diff is a diff of. The report has to describe the change, not
   // just its consequences, and the selection can move on afterwards.
@@ -21,13 +25,26 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  /** What the programme looks like now: the baseline with the change applied. */
+  const current = useMemo(
+    () => (programme ? rescheduled(programme.activities, diff) : []),
+    [programme, diff],
+  );
+
+  /**
+   * The move is always applied to the baseline on the server, so the panel
+   * that defines it works from baseline dates. The views show `current`.
+   */
+  const baselineSelected =
+    programme?.activities.find((a) => a.task_id === selectedId) ?? null;
+
   async function onFile(file: File) {
     setBusy(true);
     setError(null);
     try {
       const loaded = await importProgramme(file);
       setProgramme(loaded);
-      setSelected(null);
+      setSelectedId(null);
       setDiff(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file could not be read.");
@@ -41,20 +58,20 @@ export default function App() {
     anchor: "start" | "finish",
     hard: boolean,
   ) {
-    if (!programme || !selected) return;
+    if (!programme || !baselineSelected) return;
     setBusy(true);
     setError(null);
     try {
       setDiff(
         await moveActivity(
           programme.id,
-          selected.task_id,
+          baselineSelected.task_id,
           day,
           anchor,
           hard ? (anchor === "start" ? "CS_MANDSTART" : "CS_MANDFIN") : null,
         ),
       );
-      setApplied({ activity: selected, anchor, hard });
+      setApplied({ activity: baselineSelected, anchor, hard });
     } catch (e) {
       setError(e instanceof Error ? e.message : "That move could not be run.");
     } finally {
@@ -131,24 +148,28 @@ export default function App() {
 
       {programme && (
         <main>
-          <ActivityTable
-            activities={programme.activities}
+          <ActivityPanel
+            activities={current}
             hoursPerDay={programme.hours_per_day}
-            selectedId={selected?.task_id ?? null}
-            onSelect={(a) => {
-              setSelected(a);
-              setDiff(null);
-            }}
+            dataDate={programme.data_date}
+            diff={diff}
+            selectedId={selectedId}
+            // The diff survives changing the selection. It is what the before
+            // and after bars are drawn from, and wanting to look at another
+            // activity is exactly when you want to keep the comparison. A new
+            // move replaces it outright, because the server applies one change
+            // to the baseline rather than stacking them.
+            onSelect={(a) => setSelectedId(a.task_id)}
           />
           <div className="side">
-            {selected ? (
+            {baselineSelected ? (
               <MovePanel
-                activity={selected}
+                activity={baselineSelected}
                 hoursPerDay={programme.hours_per_day}
                 busy={busy}
                 onMove={onMove}
                 onReset={() => {
-                  setSelected(null);
+                  setSelectedId(null);
                   setDiff(null);
                 }}
               />
