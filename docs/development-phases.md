@@ -41,7 +41,7 @@ Done, by `backend/tests/test_scheduler_programme_a.py`: rescheduling Programme A
 
 - A move = a temporary constraint, duration change or logic change, then a full re-run
 
-Date moves and duration changes are in, singly and as a set applied together; an edit can carry both. Logic changes - adding or cutting a relationship - are not, and are the remaining piece of this phase.
+Done. Date moves, duration changes and logic changes are all in, singly and as a set applied together; an activity edit can carry a date and a duration at once. A change that closes a circle is refused by the pass and the loop is named back to the user.
 - Diff: completion date delta, critical path changes, float lost per activity, new negative float
 
 ## Phase 6: UI

@@ -79,6 +79,15 @@ class LimitationOut(BaseModel):
         )
 
 
+class LinkOut(BaseModel):
+    """One relationship, as the UI needs to show and cut it."""
+
+    pred_task_id: str
+    task_id: str
+    pred_type: str
+    lag_hr_cnt: float
+
+
 class ProgrammeOut(BaseModel):
     """What the user gets back after importing a file."""
 
@@ -93,6 +102,8 @@ class ProgrammeOut(BaseModel):
     critical_by: str
     limitations: list[LimitationOut]
     activities: list[ActivityOut]
+    # The logic, so the browser can show an activity's links and cut them.
+    links: list[LinkOut]
 
     @classmethod
     def build(cls, programme_id: str, programme: Programme, schedule: Schedule, name: str):
@@ -119,6 +130,15 @@ class ProgrammeOut(BaseModel):
                 LimitationOut.build(limit) for limit in check_support(programme)
             ],
             activities=rows,
+            links=[
+                LinkOut(
+                    pred_task_id=r.pred_task_id,
+                    task_id=r.task_id,
+                    pred_type=r.pred_type,
+                    lag_hr_cnt=r.lag_hr_cnt,
+                )
+                for r in programme.relationships
+            ],
         )
 
 
@@ -136,10 +156,21 @@ class EditIn(BaseModel):
     duration_hours: float | None = None
 
 
+class LinkIn(BaseModel):
+    """Adding or cutting one relationship."""
+
+    pred_task_id: str
+    task_id: str
+    action: str = "add"
+    pred_type: str = "PR_FS"
+    lag_hr_cnt: float = 0.0
+
+
 class ChangesIn(BaseModel):
     """Everything being proposed, applied together in one reschedule."""
 
     edits: list[EditIn] = []
+    links: list[LinkIn] = []
 
 
 class ChangeOut(BaseModel):

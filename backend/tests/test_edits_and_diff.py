@@ -9,7 +9,8 @@ from datetime import datetime
 import pytest
 
 from app.engine.diff import diff_schedules
-from app.engine.edits import Edit, apply_edit, apply_edits
+from app.engine.edits import Edit, LinkEdit, apply_edit, apply_edits
+from app.engine.network import CircularLogicError
 from app.engine.scheduler import schedule
 from tests.builders import activity, link, programme
 
@@ -347,3 +348,112 @@ def test_an_edit_must_actually_change_something():
 def test_a_negative_duration_is_refused():
     with pytest.raises(ValueError, match="cannot be negative"):
         apply_edits(chain(), [Edit("A", duration_hours=-8.0)])
+
+
+# -- changing the logic ------------------------------------------------
+
+
+def test_cutting_a_link_frees_the_successor():
+    prog = chain()
+    before = schedule(prog)
+    after = schedule(
+        apply_edits(prog, links=[LinkEdit("A", "B", action="remove")]).programme
+    )
+    d = diff_schedules(before, after, prog)
+
+    assert after.by_code("B").early_start == MON
+    assert d.completion_slip_hours == -8.0
+
+
+def test_adding_a_link_holds_the_successor_back():
+    """C waited only on B; now it waits on the three-day A as well.
+
+    A already set the completion date, so the cost is not C's own delay but
+    the one day by which C now finishes after it.
+    """
+    prog = programme(
+        [activity("A", duration=24.0), activity("B"), activity("C")],
+        [link("B", "C")],
+    )
+    before = schedule(prog)
+    after = schedule(apply_edits(prog, links=[LinkEdit("A", "C")]).programme)
+    d = diff_schedules(before, after, prog)
+
+    assert before.by_code("C").early_start == TUE
+    assert before.project_finish == WED_PM
+    assert after.by_code("C").early_start == datetime(2027, 1, 7, 8, 0)
+    assert d.completion_slip_hours == 8.0
+
+
+def test_a_link_carries_its_type_and_lag():
+    prog = programme([activity("A", duration=16.0), activity("B")])
+    moved = apply_edits(
+        prog, links=[LinkEdit("A", "B", pred_type="PR_SS", lag_hr_cnt=8.0)]
+    ).programme
+
+    assert len(moved.relationships) == 1
+    added = moved.relationships[0]
+    assert (added.pred_type, added.lag_hr_cnt) == ("PR_SS", 8.0)
+    assert schedule(moved)["B"].early_start == TUE
+
+
+def test_a_pair_may_carry_two_links_of_different_types():
+    """The FS-and-FF ladder: five pairs in Programme A do this."""
+    prog = chain()
+    moved = apply_edits(prog, links=[LinkEdit("A", "B", pred_type="PR_FF")]).programme
+    pair = [
+        r
+        for r in moved.relationships
+        if r.pred_task_id == "A" and r.task_id == "B"
+    ]
+    assert sorted(r.pred_type for r in pair) == ["PR_FF", "PR_FS"]
+
+
+def test_the_same_link_twice_is_refused():
+    with pytest.raises(ValueError, match="already drives"):
+        apply_edits(chain(), links=[LinkEdit("A", "B")])
+
+
+def test_cutting_a_link_that_is_not_there_is_refused():
+    with pytest.raises(ValueError, match="no FS link"):
+        apply_edits(chain(), links=[LinkEdit("A", "C", action="remove")])
+
+
+def test_an_activity_cannot_depend_on_itself():
+    with pytest.raises(ValueError, match="cannot depend"):
+        apply_edits(chain(), links=[LinkEdit("A", "A")])
+
+
+def test_an_unknown_relationship_type_is_refused():
+    with pytest.raises(ValueError, match="not a relationship type"):
+        apply_edits(chain(), links=[LinkEdit("A", "C", pred_type="PR_XX")])
+
+
+def test_adding_a_loop_is_caught_by_the_scheduler_and_named():
+    """The engine does not police cycles; the pass does, and it can name one."""
+    prog = chain()
+    looped = apply_edits(prog, links=[LinkEdit("C", "A")]).programme
+    with pytest.raises(CircularLogicError) as caught:
+        schedule(looped)
+    assert set(caught.value.cycle) == {"A", "B", "C"}
+
+
+def test_logic_and_activity_changes_apply_together():
+    prog = chain()
+    result = apply_edits(
+        prog,
+        edits=[Edit("A", duration_hours=24.0)],
+        links=[LinkEdit("A", "B", action="remove")],
+    )
+    out = schedule(result.programme)
+
+    assert out["A"].early_finish == WED_PM
+    assert out["B"].early_start == MON
+    assert result.programme.relationships != prog.relationships
+
+
+def test_the_baseline_logic_is_left_alone():
+    prog = chain()
+    before = list(prog.relationships)
+    apply_edits(prog, links=[LinkEdit("A", "B", action="remove")])
+    assert prog.relationships == before

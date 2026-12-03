@@ -291,3 +291,79 @@ def test_each_activity_reports_its_own_hours_per_day(client, minimal_xer):
     body = upload(client, minimal_xer).json()
     assert all(a["hours_per_day"] > 0 for a in body["activities"])
     assert len({a["hours_per_day"] for a in body["activities"]}) >= 1
+
+
+# -- changing the logic ------------------------------------------------
+
+
+def logic(client, programme_id, *links, edits=()):
+    return client.post(
+        f"/api/programmes/{programme_id}/changes",
+        json={"edits": list(edits), "links": list(links)},
+    )
+
+
+def test_the_programme_comes_back_with_its_logic(client, programme_a_xer):
+    body = upload(client, programme_a_xer, "programme-a.xer").json()
+    assert len(body["links"]) == body["relationship_count"] == 569
+    assert {"pred_task_id", "task_id", "pred_type", "lag_hr_cnt"} <= body["links"][0].keys()
+
+
+def test_cutting_a_link_reschedules(client, programme_a_xer):
+    body = upload(client, programme_a_xer, "programme-a.xer").json()
+    driving = next(l for l in body["links"] if l["pred_type"] == "PR_FS")
+
+    response = logic(client, body["id"], {**driving, "action": "remove"})
+    assert response.status_code == 200
+    assert response.json()["slip_hours"] is not None
+
+
+def test_adding_a_loop_is_refused_and_the_loop_is_named(client, minimal_xer):
+    """The UI has to be able to say which activities are in the circle."""
+    body = upload(client, minimal_xer).json()
+    existing = next(l for l in body["links"] if l["pred_task_id"] in {
+        a["task_id"] for a in body["activities"]
+    })
+    response = logic(
+        client,
+        body["id"],
+        {
+            "pred_task_id": existing["task_id"],
+            "task_id": existing["pred_task_id"],
+            "pred_type": "PR_FS",
+        },
+    )
+    assert response.status_code == 422
+    assert "circular logic" in response.json()["detail"]
+
+
+def test_a_link_that_is_already_there_is_refused(client, programme_a_xer):
+    body = upload(client, programme_a_xer, "programme-a.xer").json()
+    existing = body["links"][0]
+    response = logic(client, body["id"], {**existing, "action": "add"})
+    assert response.status_code == 422
+    assert "already drives" in response.json()["detail"]
+
+
+def test_an_activity_cannot_be_linked_to_itself(client, minimal_xer):
+    body = upload(client, minimal_xer).json()
+    task_id = body["activities"][0]["task_id"]
+    response = logic(
+        client, body["id"], {"pred_task_id": task_id, "task_id": task_id}
+    )
+    assert response.status_code == 422
+    assert "cannot depend" in response.json()["detail"]
+
+
+def test_logic_and_activity_changes_go_in_one_request(client, programme_a_xer):
+    body = upload(client, programme_a_xer, "programme-a.xer").json()
+    driving = next(l for l in body["links"] if l["pred_type"] == "PR_FS")
+    target = next(a for a in body["activities"] if a["status"] == "TK_NotStart")
+
+    response = logic(
+        client,
+        body["id"],
+        {**driving, "action": "remove"},
+        edits=[{"task_id": target["task_id"], "duration_hours": 16.0}],
+    )
+    assert response.status_code == 200

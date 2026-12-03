@@ -2,7 +2,14 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ReportView } from "./ReportView";
-import type { Activity, Diff, Limitation, PendingEdit, Programme } from "../types";
+import type {
+  Activity,
+  Diff,
+  Limitation,
+  PendingEdit,
+  PendingLink,
+  Programme,
+} from "../types";
 
 /**
  * The report is the thing that leaves the tool, so it has to stand on its own
@@ -40,6 +47,7 @@ function programme(limitations: Limitation[] = []): Programme {
     critical_by: "total float",
     limitations,
     activities: [activity],
+    links: [],
   };
 }
 
@@ -90,8 +98,15 @@ const move: PendingEdit = {
   hoursPerDay: 8,
 };
 
-function show(p = programme(), d = diff(), e: PendingEdit[] = [move]) {
-  render(<ReportView programme={p} edits={e} diff={d} onClose={() => {}} />);
+function show(
+  p = programme(),
+  d = diff(),
+  e: PendingEdit[] = [move],
+  l: PendingLink[] = [],
+) {
+  render(
+    <ReportView programme={p} edits={e} links={l} diff={d} onClose={() => {}} />,
+  );
 }
 
 describe("the document stands on its own", () => {
@@ -129,6 +144,7 @@ describe("the document stands on its own", () => {
       <ReportView
         programme={programme()}
         edits={[{ ...move, hard: true }]}
+        links={[]}
         diff={diff()}
         onClose={() => {}}
       />,
@@ -262,5 +278,39 @@ describe("a change to how long something takes", () => {
     expect(screen.getByText("Duration")).toBeDefined();
     // The code is named once, on the first of the two rows.
     expect(screen.getAllByText("PA-3530")).toHaveLength(2);
+  });
+});
+
+describe("a change to the logic", () => {
+  const cut: PendingLink = {
+    pred_task_id: "1",
+    task_id: "2",
+    pred_type: "PR_FS",
+    lag_hr_cnt: 0,
+    action: "remove",
+    pred_code: "PA-3530",
+    task_code: "PA-0100",
+  };
+
+  it("names both ends and the type", () => {
+    show(programme(), diff(), [], [cut]);
+    expect(screen.getByText("Logic (FS)")).toBeDefined();
+    expect(screen.getByText(/Unlinked from PA-0100/)).toBeDefined();
+  });
+
+  it("says whether a link was added or cut", () => {
+    show(programme(), diff(), [], [{ ...cut, action: "add" }]);
+    expect(screen.getByText(/Linked to PA-0100/)).toBeDefined();
+  });
+
+  it("counts logic changes apart from activity changes", () => {
+    show(programme(), diff(), [move], [cut]);
+    expect(screen.getByText("Relationships added or cut")).toBeDefined();
+    expect(screen.getByText("The changes (2)")).toBeDefined();
+  });
+
+  it("is a change on its own, with no activity edited", () => {
+    show(programme(), diff(), [], [cut]);
+    expect(screen.getByText("The change")).toBeDefined();
   });
 });

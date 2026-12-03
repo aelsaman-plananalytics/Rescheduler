@@ -1,12 +1,15 @@
 import { formatDate, formatDateTime, formatDays } from "../format";
-import type { PendingEdit } from "../types";
+import type { PendingEdit, PendingLink } from "../types";
+import { LINK_TYPE_LABELS } from "../types";
 
 interface Props {
   edits: PendingEdit[];
+  links: PendingLink[];
   busy: boolean;
   selectedId: string | null;
   onSelect: (taskId: string) => void;
   onRemove: (taskId: string) => void;
+  onRemoveLink: (link: PendingLink) => void;
   onClear: () => void;
 }
 
@@ -20,19 +23,22 @@ interface Props {
  */
 export function ChangeSetPanel({
   edits,
+  links,
   busy,
   selectedId,
   onSelect,
   onRemove,
+  onRemoveLink,
   onClear,
 }: Props) {
-  if (edits.length === 0) return null;
+  const total = edits.length + links.length;
+  if (total === 0) return null;
 
   return (
     <section className="panel">
       <header className="panel-head">
         <h2>
-          {edits.length} change{edits.length === 1 ? "" : "s"}
+          {total} change{total === 1 ? "" : "s"}
         </h2>
         <button className="link" onClick={onClear} disabled={busy}>
           Clear all
@@ -83,6 +89,32 @@ export function ChangeSetPanel({
               aria-label={`Remove the change to ${e.task_code}`}
             >
               Remove
+            </button>
+          </li>
+        ))}
+
+        {links.map((l) => (
+          <li key={`${l.pred_task_id}|${l.task_id}|${l.pred_type}`} className="link-change">
+            <div className="changeset-what">
+              <span className="mono code">
+                {l.action === "add" ? "Add" : "Cut"}{" "}
+                {LINK_TYPE_LABELS[l.pred_type] ?? l.pred_type}
+              </span>
+            </div>
+            <div className="changeset-when muted">
+              <span className="mono">{l.pred_code}</span> &rarr;{" "}
+              <span className="mono">{l.task_code}</span>
+              {l.lag_hr_cnt !== 0 && l.action === "add" && (
+                <span> with {l.lag_hr_cnt} hours lag</span>
+              )}
+            </div>
+            <button
+              className="link remove"
+              disabled={busy}
+              onClick={() => onRemoveLink(l)}
+              aria-label="Undo this logic change"
+            >
+              Undo
             </button>
           </li>
         ))}

@@ -21,12 +21,20 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from app.engine.calendars import WorkCalendar, build_work_calendars
-from app.parsing.model import Activity, Programme
+from app.parsing.model import Activity, Programme, Relationship
 
-__all__ = ["Edit", "EditResult", "Replaced", "apply_edit", "apply_edits"]
+__all__ = [
+    "Edit",
+    "EditResult",
+    "LinkEdit",
+    "Replaced",
+    "apply_edit",
+    "apply_edits",
+]
 
 _START_CONSTRAINT = "CS_MSOA"
 _FINISH_CONSTRAINT = "CS_MEOA"
+_LINK_TYPES = ("PR_FS", "PR_SS", "PR_FF", "PR_SF")
 
 
 @dataclass(frozen=True)
@@ -61,6 +69,31 @@ class Edit:
 
 
 @dataclass(frozen=True)
+class LinkEdit:
+    """Adding or cutting one relationship.
+
+    A link has two ends, so unlike an activity edit it is not keyed by a
+    single task. Its identity is the predecessor, the successor and the type
+    together: P6 allows a pair to carry two relationships of different types -
+    the FS-and-FF ladder - and Programme A has five such pairs.
+    """
+
+    pred_task_id: str
+    task_id: str
+    action: str = "add"
+    pred_type: str = "PR_FS"
+    lag_hr_cnt: float = 0.0
+
+    @property
+    def key(self) -> tuple[str, str, str]:
+        return (self.pred_task_id, self.task_id, self.pred_type)
+
+    @property
+    def adds(self) -> bool:
+        return self.action == "add"
+
+
+@dataclass(frozen=True)
 class Replaced:
     """A constraint an edit displaced. Never dropped silently."""
 
@@ -76,6 +109,7 @@ class EditResult:
 
     programme: Programme
     edits: tuple[Edit, ...]
+    links: tuple[LinkEdit, ...] = ()
     replaced: tuple[Replaced, ...] = ()
 
     @property
@@ -88,16 +122,23 @@ def apply_edit(programme: Programme, edit: Edit) -> EditResult:
     return apply_edits(programme, [edit])
 
 
-def apply_edits(programme: Programme, edits) -> EditResult:
-    """Return a copy of `programme` with every edit applied.
+def apply_edits(programme: Programme, edits=(), links=()) -> EditResult:
+    """Return a copy of `programme` with every edit and link change applied.
 
-    Only the activities named are rebuilt; everything else is shared, because
-    nothing in the pass mutates what it reads. The original programme is
-    untouched and can still be scheduled as the baseline.
+    Only the activities named are rebuilt and the relationship list is rebuilt
+    once; everything else is shared, because nothing in the pass mutates what
+    it reads. The original programme is untouched and can still be scheduled
+    as the baseline.
+
+    A link change can make the network cyclic. That is not caught here - the
+    scheduler refuses a cyclic network and names the loop, which it can do
+    because it has the whole network in front of it.
     """
     edits = tuple(edits)
+    links = tuple(links)
     _check(programme, edits)
-    if not edits:
+    _check_links(programme, links)
+    if not edits and not links:
         return EditResult(programme=programme, edits=())
 
     calendars = build_work_calendars(programme.calendars)
@@ -132,10 +173,78 @@ def apply_edits(programme: Programme, edits) -> EditResult:
         activities[edit.task_id] = replace(target, **fields)
 
     return EditResult(
-        programme=replace(programme, activities=activities),
+        programme=replace(
+            programme,
+            activities=activities,
+            relationships=_relationships(programme, links),
+        ),
         edits=edits,
+        links=links,
         replaced=tuple(replaced),
     )
+
+
+def _relationships(programme: Programme, links) -> list[Relationship]:
+    if not links:
+        return programme.relationships
+    cut = {link.key for link in links if not link.adds}
+    kept = [
+        r
+        for r in programme.relationships
+        if (r.pred_task_id, r.task_id, r.pred_type) not in cut
+    ]
+    proj_id = programme.project.proj_id
+    kept.extend(
+        Relationship(
+            task_id=link.task_id,
+            pred_task_id=link.pred_task_id,
+            pred_type=link.pred_type,
+            lag_hr_cnt=link.lag_hr_cnt,
+            proj_id=proj_id,
+            pred_proj_id=proj_id,
+        )
+        for link in links
+        if link.adds
+    )
+    return kept
+
+
+def _check_links(programme: Programme, links) -> None:
+    existing = {
+        (r.pred_task_id, r.task_id, r.pred_type) for r in programme.relationships
+    }
+    seen: set[tuple[str, str, str]] = set()
+
+    for link in links:
+        for task_id in (link.pred_task_id, link.task_id):
+            if task_id not in programme.activities:
+                raise KeyError(f"no activity {task_id!r} in this programme")
+        if link.action not in ("add", "remove"):
+            raise ValueError(f"a link is added or removed, not {link.action!r}")
+        if link.pred_type not in _LINK_TYPES:
+            raise ValueError(f"{link.pred_type!r} is not a relationship type")
+        if link.pred_task_id == link.task_id:
+            raise ValueError(
+                f"{programme.activities[link.task_id].task_code} cannot depend "
+                "on itself"
+            )
+        if link.key in seen:
+            raise ValueError("the same link is changed twice in one set")
+        seen.add(link.key)
+
+        codes = (
+            programme.activities[link.pred_task_id].task_code,
+            programme.activities[link.task_id].task_code,
+        )
+        if link.adds and link.key in existing:
+            raise ValueError(
+                f"{codes[0]} already drives {codes[1]} with a "
+                f"{link.pred_type[3:]} link"
+            )
+        if not link.adds and link.key not in existing:
+            raise ValueError(
+                f"there is no {link.pred_type[3:]} link from {codes[0]} to {codes[1]}"
+            )
 
 
 def _check(programme: Programme, edits) -> None:

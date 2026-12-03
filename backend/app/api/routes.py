@@ -10,7 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from app.api.schemas import ChangesIn, DiffOut, ProgrammeOut
 from app.api.store import store
 from app.engine.diff import diff_schedules
-from app.engine.edits import Edit, apply_edits
+from app.engine.edits import Edit, LinkEdit, apply_edits
 from app.engine.scheduler import schedule
 from app.parsing import XerParseError, parse_programme
 
@@ -86,6 +86,16 @@ def apply_changes(programme_id: str, changes: ChangesIn) -> DiffOut:
                     duration_hours=e.duration_hours,
                 )
                 for e in changes.edits
+            ],
+            [
+                LinkEdit(
+                    pred_task_id=l.pred_task_id,
+                    task_id=l.task_id,
+                    action=l.action,
+                    pred_type=l.pred_type,
+                    lag_hr_cnt=l.lag_hr_cnt,
+                )
+                for l in changes.links
             ],
         )
         after = schedule(result.programme)

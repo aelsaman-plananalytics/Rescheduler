@@ -29,6 +29,26 @@ export interface Limitation {
   count: number;
 }
 
+export interface Link {
+  pred_task_id: string;
+  task_id: string;
+  pred_type: string;
+  lag_hr_cnt: number;
+}
+
+/**
+ * One proposed change to the logic.
+ *
+ * Unlike an activity edit it is keyed by both ends and the type together,
+ * because a pair may carry two relationships of different types - the
+ * FS-and-FF ladder, which five pairs in the real fixture use.
+ */
+export interface PendingLink extends Link {
+  action: "add" | "remove";
+  pred_code: string;
+  task_code: string;
+}
+
 export interface Programme {
   id: string;
   name: string;
@@ -41,6 +61,7 @@ export interface Programme {
   critical_by: string;
   limitations: Limitation[];
   activities: Activity[];
+  links: Link[];
 }
 
 /**
@@ -103,6 +124,13 @@ export const TASK_TYPE_LABELS: Record<string, string> = {
   TT_LOE: "Level of effort",
   TT_WBS: "WBS summary",
   TT_Rsrc: "Resource dependent",
+};
+
+export const LINK_TYPE_LABELS: Record<string, string> = {
+  PR_FS: "FS",
+  PR_SS: "SS",
+  PR_FF: "FF",
+  PR_SF: "SF",
 };
 
 export const STATUS_LABELS: Record<string, string> = {

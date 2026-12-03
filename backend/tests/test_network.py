@@ -81,3 +81,37 @@ def test_relationships_to_absent_activities_are_dropped():
     net = build_network(prog)
     assert net.order == ("A",)
     assert net.successors_of("A") == ()
+
+
+def test_an_activity_downstream_of_a_loop_is_not_named_as_its_own_predecessor():
+    """D is stuck because the loop upstream never resolves, but it is not in it.
+
+    Walking successors from D dead-ends - it has no stuck successor - and the
+    first version of this reported "D -> D", a loop that does not exist, for
+    an activity the user could do nothing about.
+    """
+    prog = programme(
+        [activity("A"), activity("B"), activity("C"), activity("D")],
+        [link("A", "B"), link("B", "C"), link("C", "A"), link("C", "D")],
+    )
+    with pytest.raises(CircularLogicError) as caught:
+        build_network(prog)
+
+    assert set(caught.value.cycle) == {"A", "B", "C"}
+    assert "D" not in caught.value.cycle
+
+
+def test_the_loop_is_named_in_driving_order_and_closes_on_itself():
+    prog = programme(
+        [activity("A"), activity("B"), activity("C")],
+        [link("A", "B"), link("B", "C"), link("C", "A")],
+    )
+    with pytest.raises(CircularLogicError) as caught:
+        build_network(prog)
+
+    cycle = caught.value.cycle
+    assert cycle[0] == cycle[-1]
+    assert len(cycle) == 4
+    # Each step is a real relationship, in the direction it drives.
+    pairs = set(zip(cycle, cycle[1:]))
+    assert pairs == {("A", "B"), ("B", "C"), ("C", "A")}

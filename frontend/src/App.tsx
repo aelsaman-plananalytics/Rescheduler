@@ -4,12 +4,13 @@ import { ActivityPanel } from "./components/ActivityPanel";
 import { ChangeSetPanel } from "./components/ChangeSetPanel";
 import { DiffPanel } from "./components/DiffPanel";
 import { LimitationsPanel } from "./components/LimitationsPanel";
+import { LogicPanel } from "./components/LogicPanel";
 import { MovePanel } from "./components/MovePanel";
 import { ReportView } from "./components/ReportView";
 import { applyChanges, importProgramme } from "./api";
 import { formatDateTime } from "./format";
 import { rescheduled } from "./rescheduled";
-import type { Diff, PendingEdit, Programme } from "./types";
+import type { Diff, Link, PendingEdit, PendingLink, Programme } from "./types";
 
 export default function App() {
   const [programme, setProgramme] = useState<Programme | null>(null);
@@ -21,6 +22,7 @@ export default function App() {
   // applies it to the baseline, so this is the single source of truth for what
   // the diff below is a diff of.
   const [edits, setEdits] = useState<PendingEdit[]>([]);
+  const [links, setLinks] = useState<PendingLink[]>([]);
   const [diff, setDiff] = useState<Diff | null>(null);
   const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -48,6 +50,7 @@ export default function App() {
       setProgramme(loaded);
       setSelectedId(null);
       setEdits([]);
+      setLinks([]);
       setDiff(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file could not be read.");
@@ -57,17 +60,21 @@ export default function App() {
   }
 
   /** Send the whole set and keep what came back. An empty set clears the diff. */
-  async function run(next: PendingEdit[]) {
+  async function run(nextEdits: PendingEdit[], nextLinks: PendingLink[]) {
     if (!programme) return;
-    setEdits(next);
-    if (next.length === 0) {
+    setEdits(nextEdits);
+    setLinks(nextLinks);
+    // Cleared up front, not just before a request. Undoing the change that
+    // failed empties the set and returns early, and a stale error left on
+    // screen then says the tool is still broken when it is not.
+    setError(null);
+    if (nextEdits.length === 0 && nextLinks.length === 0) {
       setDiff(null);
       return;
     }
     setBusy(true);
-    setError(null);
     try {
-      setDiff(await applyChanges(programme.id, next));
+      setDiff(await applyChanges(programme.id, nextEdits, nextLinks));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Those changes could not be run.");
     } finally {
@@ -100,18 +107,43 @@ export default function App() {
     // One change per activity: editing replaces, it never stacks. The server
     // refuses two edits on one activity, and so should the thing that builds
     // the set.
-    run([...edits.filter((e) => e.task_id !== edit.task_id), edit]);
+    run([...edits.filter((e) => e.task_id !== edit.task_id), edit], links);
   }
 
   const remove = (taskId: string) =>
-    run(edits.filter((e) => e.task_id !== taskId));
+    run(edits.filter((e) => e.task_id !== taskId), links);
 
-  if (reporting && programme && diff && edits.length > 0) {
+  const keyOf = (l: { pred_task_id: string; task_id: string; pred_type: string }) =>
+    `${l.pred_task_id}|${l.task_id}|${l.pred_type}`;
+
+  const addLink = (link: PendingLink) =>
+    run(edits, [...links.filter((l) => keyOf(l) !== keyOf(link)), link]);
+
+  function cutLink(link: Link) {
+    if (!programme) return;
+    const codeOf = (id: string) =>
+      programme.activities.find((a) => a.task_id === id)?.task_code ?? id;
+    run(edits, [
+      ...links.filter((l) => keyOf(l) !== keyOf(link)),
+      {
+        ...link,
+        action: "remove",
+        pred_code: codeOf(link.pred_task_id),
+        task_code: codeOf(link.task_id),
+      },
+    ]);
+  }
+
+  const undoLink = (link: PendingLink) =>
+    run(edits, links.filter((l) => keyOf(l) !== keyOf(link)));
+
+  if (reporting && programme && diff && (edits.length > 0 || links.length > 0)) {
     return (
       <div className="app">
         <ReportView
           programme={programme}
           edits={edits}
+          links={links}
           diff={diff}
           onClose={() => setReporting(false)}
         />
@@ -202,13 +234,28 @@ export default function App() {
               </section>
             )}
 
+            {baselineSelected && (
+              <LogicPanel
+                activity={baselineSelected}
+                activities={programme.activities}
+                links={programme.links}
+                pending={links}
+                busy={busy}
+                onAdd={addLink}
+                onCut={cutLink}
+                onUndo={undoLink}
+              />
+            )}
+
             <ChangeSetPanel
               edits={edits}
+              links={links}
               busy={busy}
               selectedId={selectedId}
               onSelect={setSelectedId}
               onRemove={remove}
-              onClear={() => run([])}
+              onRemoveLink={undoLink}
+              onClear={() => run([], [])}
             />
 
             {diff && (

@@ -80,7 +80,7 @@ def build_network(programme: Programme) -> Network:
 
     if len(order) != len(activities):
         stuck = {task_id for task_id, n in remaining.items() if n > 0}
-        raise CircularLogicError(_find_cycle(stuck, succs, activities))
+        raise CircularLogicError(_find_cycle(stuck, preds, activities))
 
     return Network(
         order=tuple(order),
@@ -89,25 +89,31 @@ def build_network(programme: Programme) -> Network:
     )
 
 
-def _find_cycle(stuck, succs, activities) -> list[str]:
-    """Walk the unsorted remainder until a node repeats, and name the loop.
+def _find_cycle(stuck, preds, activities) -> list[str]:
+    """Walk the unsorted remainder backwards until a node repeats.
 
-    Every node left after the sort has a predecessor that is also left, so
-    following successors from any of them reaches a cycle. The codes, not the
-    ids, are what the user can act on.
+    Backwards, because that is the direction the guarantee runs in: a node is
+    left over precisely because it still has an unprocessed predecessor, and
+    that predecessor is left over too. So stepping to a stuck predecessor
+    always succeeds, and in a finite set it must eventually revisit a node -
+    which is the loop.
+
+    Following successors instead looks equivalent and is not. A node
+    downstream of a loop is stuck without being in it, and has no stuck
+    successor to step to; the walk dead-ends and reports that node as its own
+    predecessor. The codes, not the ids, are what the user can act on.
     """
-    start = next(iter(stuck))
     path: list[str] = []
     seen: dict[str, int] = {}
-    current = start
+    current = next(iter(stuck))
 
     while current not in seen:
         seen[current] = len(path)
         path.append(current)
-        onward = [r.task_id for r in succs[current] if r.task_id in stuck]
-        if not onward:
-            break
-        current = onward[0]
+        current = next(
+            r.pred_task_id for r in preds[current] if r.pred_task_id in stuck
+        )
 
-    cycle = path[seen[current]:] + [current] if current in seen else path
-    return [activities[task_id].task_code for task_id in cycle]
+    loop = path[seen[current]:]
+    loop.reverse()
+    return [activities[task_id].task_code for task_id in (*loop, loop[0])]

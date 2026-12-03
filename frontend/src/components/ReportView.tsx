@@ -1,9 +1,11 @@
 import { formatDate, formatDateTime, formatDays, formatSlip } from "../format";
-import type { Diff, PendingEdit, Programme } from "../types";
+import type { Diff, PendingEdit, PendingLink, Programme } from "../types";
+import { LINK_TYPE_LABELS } from "../types";
 
 interface Props {
   programme: Programme;
   edits: PendingEdit[];
+  links: PendingLink[];
   diff: Diff;
   onClose: () => void;
 }
@@ -20,7 +22,7 @@ interface Props {
  * on screen, so anything the tool could not account for is stated in the
  * document itself rather than left behind in the session that made it.
  */
-export function ReportView({ programme, edits, diff, onClose }: Props) {
+export function ReportView({ programme, edits, links, diff, onClose }: Props) {
   const slip = diff.slip_hours ?? 0;
   const eroded = diff.changes
     .filter((c) => (c.float_lost ?? 0) > 0)
@@ -30,7 +32,7 @@ export function ReportView({ programme, edits, diff, onClose }: Props) {
   const unproven = programme.limitations.filter((l) => l.severity === "unverified");
   const anyMandatory = edits.some((e) => e.hard && e.to);
   const anyMoved = edits.some((e) => e.to);
-  const one = edits.length === 1;
+  const one = edits.length + links.length === 1;
 
   return (
     <div className="report-overlay">
@@ -61,7 +63,9 @@ export function ReportView({ programme, edits, diff, onClose }: Props) {
         </header>
 
         <section>
-          <h2>{one ? "The change" : `The changes (${edits.length})`}</h2>
+          <h2>
+            {one ? "The change" : `The changes (${edits.length + links.length})`}
+          </h2>
           <table>
             <thead>
               <tr>
@@ -106,6 +110,24 @@ export function ReportView({ programme, edits, diff, onClose }: Props) {
                 }
                 return rows;
               })}
+              {links.map((l) => (
+                <tr key={`${l.pred_task_id}|${l.task_id}|${l.pred_type}`}>
+                  <td className="mono">{l.pred_code}</td>
+                  <td>
+                    {l.action === "add" ? "Linked to" : "Unlinked from"}{" "}
+                    {l.task_code}
+                  </td>
+                  <td>
+                    Logic ({LINK_TYPE_LABELS[l.pred_type] ?? l.pred_type})
+                  </td>
+                  <td className="mono">{l.action === "add" ? "none" : "linked"}</td>
+                  <td className="mono">
+                    {l.action === "add"
+                      ? LINK_TYPE_LABELS[l.pred_type] ?? l.pred_type
+                      : "none"}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
           <p className="basis">
@@ -168,6 +190,10 @@ export function ReportView({ programme, edits, diff, onClose }: Props) {
               <tr>
                 <td>Activities changed directly</td>
                 <td className="right">{edits.length}</td>
+              </tr>
+              <tr>
+                <td>Relationships added or cut</td>
+                <td className="right">{links.length}</td>
               </tr>
               <tr>
                 <td>Activities whose dates moved</td>

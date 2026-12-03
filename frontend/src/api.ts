@@ -1,4 +1,4 @@
-import type { Diff, PendingEdit, Programme } from "./types";
+import type { Diff, PendingEdit, PendingLink, Programme } from "./types";
 
 /** Vite proxies /api to the backend in development (see vite.config.ts). */
 const BASE = "/api";
@@ -35,6 +35,7 @@ export async function importProgramme(file: File): Promise<Programme> {
 export async function applyChanges(
   programmeId: string,
   edits: PendingEdit[],
+  links: PendingLink[],
 ): Promise<Diff> {
   return unwrap<Diff>(
     await fetch(`${BASE}/programmes/${programmeId}/changes`, {
@@ -53,6 +54,13 @@ export async function applyChanges(
               : "CS_MANDFIN"
             : null,
           duration_hours: e.durationHours,
+        })),
+        links: links.map((l) => ({
+          pred_task_id: l.pred_task_id,
+          task_id: l.task_id,
+          action: l.action,
+          pred_type: l.pred_type,
+          lag_hr_cnt: l.lag_hr_cnt,
         })),
       }),
     }),
