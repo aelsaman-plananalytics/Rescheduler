@@ -441,3 +441,21 @@ A changed activity is adapted into two bars - `baseline` where it was, `current`
 Dragging a bar to push or pull an activity is gone for now. It lived in the chart written here and the ported one has no such gesture; re-adding it belongs in the ported Gantt pane, against its date scale, not bolted back on.
 
 The grid's own filter and sort modules replaced the ones written here a few hours earlier, and those were deleted rather than left beside them. Two sorting modules disagreeing about where unknown float goes is worse than either.
+
+## 58. The drag belongs to the pane that owns the scale
+
+Dragging a bar is back, inside the ported Gantt pane rather than bolted beside it. `pixelsToDays` sits next to `dateToX` in the same module, as the same mapping read the other way.
+
+**Why there:** the pane is the only thing that knows how many pixels a day is at the current zoom. A second module working the scale out independently is how a drag ends up disagreeing with the bar it is dragging - and the zoom can change under it.
+
+The pane reports whole days, not a date. It knows pixels and a scale and nothing about calendars; resolving a day to a working instant on the activity's own calendar is the engine's business, and already decided (decision 26).
+
+**Only the current bar is grabbable.** A baseline bar is where the activity was before the change - a fact about the past, not something a drag can alter. Leaving it still is also what makes the gap open as the current bar moves, which is the whole point of drawing both. Finished work cannot be dragged at all: its dates are what happened.
+
+Below three pixels the gesture is a click, so a bar can still be selected without moving it.
+
+## 59. Additions to ported files say that they are additions
+
+The gesture is the first thing written into a file that came from the reference project, and its comment says so.
+
+**Why it is worth a line:** everything else in that file was written for a viewer that only ever displayed a schedule, where no bar had a gesture on it. Someone reading it later should be able to tell which decisions came from there and which were made here, without diffing two repositories to find out.

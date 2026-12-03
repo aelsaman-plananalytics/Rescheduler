@@ -228,6 +228,9 @@ interface ScheduleTableProps {
    * than reusing printHeader, which is a ReactNode and cannot be put in a
    * filename. */
   exportTitle?: string | null;
+  /** Forwarded to the chart: dragging a bar pushes or pulls an activity by
+   * whole days. Absent in a read-only view, which leaves the bars inert. */
+  onPush?: (activityId: string, days: number) => void;
 }
 
 /** WBS is the structural dimension (a real tree) - its group rows get a
@@ -644,6 +647,7 @@ export function ScheduleTable({
   zoomLevel = "Quarters",
   onActivityClick,
   colours = {},
+  onPush,
   selection = EMPTY_SELECTION,
   onSelectionChange,
   selectionEnabled = false,
@@ -1513,6 +1517,7 @@ export function ScheduleTable({
         />
 
         <GanttPane
+          onPush={onPush}
           rows={rows}
           domain={chartDomain}
           chartWidthPx={chartWidthPx}

@@ -26,13 +26,13 @@
  */
 
 import { formatDate, formatDateRange } from "../dates";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import { isCritical } from "../activityStatus";
+import { isCritical, statusOf } from "../activityStatus";
 import { colourHex, type ColourMap } from "../activityColours";
 import { barColor, barOutline, isMilestoneBar } from "./barStyle";
 import type { AxisTick } from "./axisTicks";
-import { dateToX, type DateDomain } from "./dateScale";
+import { dateToX, pixelsToDays, type DateDomain } from "./dateScale";
 import type { FlatRow } from "./flattenTree";
 import type { RelationshipLine } from "./relationshipLines";
 
@@ -62,6 +62,16 @@ interface GanttPaneProps {
    * without it the pane looks frozen to anyone whose pointer is over the
    * bars rather than the names. */
   onWheelVertical: (deltaY: number) => void;
+  /**
+   * Dragging a bar to push or pull an activity. Added for Rescheduler: the
+   * viewer this came from only ever showed a schedule, so no bar had a
+   * gesture on it.
+   *
+   * Reported in whole days rather than as a date, because the pane knows
+   * pixels and the scale and nothing about calendars - resolving a day to a
+   * working instant on the activity's own calendar is the engine's business.
+   */
+  onPush?: (activityId: string, days: number) => void;
 }
 
 export function GanttPane({
@@ -79,9 +89,49 @@ export function GanttPane({
   lines,
   showLogic,
   onWheelVertical,
+  onPush,
 }: GanttPaneProps) {
   const bodyHeight = paneHeight - headerHeight;
   const dataDateX = domain && dataDate ? dateToX(dataDate, domain, chartWidthPx) : null;
+
+  // Dragging a bar. The gesture lives here because the scale does: the pane
+  // is the only thing that can turn a pointer movement into a number of days.
+  const [drag, setDrag] = useState<{ activityId: string; dx: number } | null>(null);
+  const grabbed = useRef<{ activityId: string; x: number } | null>(null);
+  const push = useRef(onPush);
+  push.current = onPush;
+
+  useEffect(() => {
+    if (!domain) return;
+    function move(e: MouseEvent) {
+      if (grabbed.current) {
+        setDrag({ activityId: grabbed.current.activityId, dx: e.clientX - grabbed.current.x });
+      }
+    }
+    function release(e: MouseEvent) {
+      const from = grabbed.current;
+      grabbed.current = null;
+      setDrag(null);
+      if (!from || !domain) return;
+      const dx = e.clientX - from.x;
+      // Below a few pixels this was a click on the bar, not a drag of it.
+      if (Math.abs(dx) < 3) return;
+      const days = pixelsToDays(dx, domain, chartWidthPx);
+      if (days !== 0) push.current?.(from.activityId, days);
+    }
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", release);
+    return () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", release);
+    };
+  }, [domain, chartWidthPx]);
+
+  const onGrab = onPush
+    ? (activityId: string, clientX: number) => {
+        grabbed.current = { activityId, x: clientX };
+      }
+    : undefined;
 
   // The band of rows that can actually be seen, plus a buffer.
   const firstRow = Math.max(0, Math.floor(scrollTop / rowHeight) - ROW_BUFFER);
@@ -166,6 +216,12 @@ export function GanttPane({
                   domain={domain}
                   chartWidthPx={chartWidthPx}
                   colours={colours}
+                  dragDx={
+                    drag && row.kind === "activity" && row.activity.activityId === drag.activityId
+                      ? drag.dx
+                      : 0
+                  }
+                  onGrab={onGrab}
                 />
               ))}
 
@@ -220,6 +276,8 @@ function GanttRow({
   domain,
   chartWidthPx,
   colours,
+  dragDx,
+  onGrab,
 }: {
   row: FlatRow;
   rowIndex: number;
@@ -228,6 +286,9 @@ function GanttRow({
   domain: DateDomain;
   chartWidthPx: number;
   colours: ColourMap;
+  /** Live offset while this row's bar is being dragged. */
+  dragDx: number;
+  onGrab?: (activityId: string, clientX: number) => void;
 }) {
   const isGroup = row.kind === "group";
   const bars = isGroup ? row.node.summaryBars : row.activity.bars ?? [];
@@ -239,6 +300,9 @@ function GanttRow({
   // there is no single honest answer for the group's own bar.
   const manualColour = isGroup ? null : colourHex(colours[row.activity.activityId]);
   const outline = barOutline(isCriticalRow, manualColour !== null, comparisonStatus);
+  // Finished work is not moved: its dates are what happened, not a plan.
+  const movable =
+    !isGroup && onGrab !== undefined && statusOf(row.activity) !== "Complete";
 
   return (
     <div
@@ -268,10 +332,20 @@ function GanttRow({
           return (
             <div
               key={`${bar.role}-${i}`}
-              title={title}
+              title={movable && bar.role !== "baseline" ? `${title}
+Drag to push or pull` : title}
+              onMouseDown={
+                movable && bar.role !== "baseline" && !isGroup
+                  ? (e) => {
+                      e.preventDefault();
+                      onGrab!(row.activity.activityId, e.clientX);
+                    }
+                  : undefined
+              }
               style={{
                 position: "absolute",
-                left: x1,
+                left: x1 + (bar.role === "baseline" ? 0 : dragDx),
+                cursor: movable && bar.role !== "baseline" ? "grab" : undefined,
                 top: "50%",
                 width: 10,
                 height: 10,
@@ -298,14 +372,36 @@ function GanttRow({
         const progressPct = isGroup ? null : row.activity.percentComplete;
         const showProgress = !isGroup && progressPct != null && progressPct > 0 && bar.role === "current";
 
+        // Only the current bar is grabbed. A baseline bar is where the
+        // activity was before the change, which is a fact about the past and
+        // not something a drag can alter - and leaving it still is what makes
+        // the gap open as the current bar moves.
+        const grabbable = movable && bar.role !== "baseline";
+
         return (
           <div
             key={`${bar.role}-${i}`}
-            title={showProgress ? `${title} (${progressPct}% complete)` : title}
+            title={
+              grabbable
+                ? `${title}
+Drag to push or pull`
+                : showProgress
+                  ? `${title} (${progressPct}% complete)`
+                  : title
+            }
+            onMouseDown={
+              grabbable && !isGroup
+                ? (e) => {
+                    e.preventDefault();
+                    onGrab!(row.activity.activityId, e.clientX);
+                  }
+                : undefined
+            }
             style={{
               position: "absolute",
-              left: x1,
+              left: x1 + (bar.role === "baseline" ? 0 : dragDx),
               width: barWidth,
+              cursor: grabbable ? "grab" : undefined,
               top: isGroup ? "40%" : `${8 + i * 14}px`,
               height: isGroup ? "20%" : "12px",
               background: color,
