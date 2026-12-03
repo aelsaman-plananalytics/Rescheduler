@@ -1,0 +1,385 @@
+"""The CPM pass: what P6 does when you press F9.
+
+The rules here are the ones the fixture settled, not the ones the textbook
+gives. Three in particular (decisions.md 18 and 19):
+
+- An activity with duration starts at the beginning of a work period and
+  finishes at the end of one. A finish milestone instead sits on its driver's
+  instant, which is why it is the only thing that may start at a shift end.
+- A completed predecessor drives from its actual finish. P6 writes the data
+  date into early_end_date for completed work, so that field is not an input.
+- Work that exactly fills a shift ends at the shift's end; moving on to the
+  next working instant is a separate step, and conflating them puts every
+  finish in the programme out by a shift.
+
+P6's own results live on Activity.p6 and are never read here.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+from app.engine.calendars import WorkCalendar, build_work_calendars
+from app.engine.network import CircularLogicError, Network, build_network
+from app.parsing.model import Activity, Programme, Relationship
+
+__all__ = ["ScheduledActivity", "Schedule", "schedule", "CircularLogicError"]
+
+_START_CONSTRAINTS_EARLY = {"CS_MSOA", "CS_MSO", "CS_MANDSTART"}
+_FINISH_CONSTRAINTS_EARLY = {"CS_MEOA", "CS_MEO", "CS_MANDFIN"}
+_FINISH_CONSTRAINTS_LATE = {"CS_MEOB", "CS_MEO", "CS_MANDFIN"}
+_HARD = {"CS_MANDSTART", "CS_MANDFIN"}
+
+_DRIVEN_BY_FINISH = ("PR_FS", "PR_FF")
+_DRIVES_START = ("PR_FS", "PR_SS")
+
+
+@dataclass
+class ScheduledActivity:
+    """What the pass computed. Deliberately shaped like P6Result for Phase 4."""
+
+    task_id: str
+    task_code: str
+    early_start: datetime | None = None
+    early_finish: datetime | None = None
+    late_start: datetime | None = None
+    late_finish: datetime | None = None
+    total_float: float | None = None
+    free_float: float | None = None
+    is_critical: bool = False
+
+
+@dataclass
+class Schedule:
+    activities: dict[str, ScheduledActivity] = field(default_factory=dict)
+    data_date: datetime | None = None
+    project_finish: datetime | None = None
+
+    def __getitem__(self, task_id: str) -> ScheduledActivity:
+        return self.activities[task_id]
+
+    def by_code(self, task_code: str) -> ScheduledActivity:
+        return next(a for a in self.activities.values() if a.task_code == task_code)
+
+
+def schedule(programme: Programme) -> Schedule:
+    """Reschedule a programme the way F9 would."""
+    return _Scheduler(programme).run()
+
+
+class _Scheduler:
+    def __init__(self, programme: Programme) -> None:
+        self.programme = programme
+        self.options = programme.schedule_options
+        self.activities = programme.activities
+        self.calendars = build_work_calendars(programme.calendars)
+        self.network: Network = build_network(programme)
+        self.data_date = programme.data_date
+        self.result = Schedule(data_date=self.data_date)
+        for task_id, a in self.activities.items():
+            self.result.activities[task_id] = ScheduledActivity(task_id, a.task_code)
+
+    # -- calendars ---------------------------------------------------------
+
+    def calendar(self, a: Activity) -> WorkCalendar:
+        clndr_id = a.clndr_id or self.programme.project.clndr_id
+        return self.calendars[clndr_id]
+
+    def lag_calendar(self, rel: Relationship, pred: Activity, succ: Activity):
+        """None means elapsed time - a 24-hour calendar has no non-working gaps."""
+        mode = self.options.calendar_on_relationship_lag
+        if mode == "rcal_Successor":
+            return self.calendar(succ)
+        if mode == "rcal_24Hour":
+            return None
+        if mode == "rcal_Project":
+            return self.calendars[self.programme.project.clndr_id]
+        return self.calendar(pred)
+
+    @staticmethod
+    def _offset(cal, moment: datetime, hours: float) -> datetime:
+        if not hours:
+            return moment
+        if cal is None:
+            return moment + timedelta(hours=hours)
+        return cal.add_work_hours(moment, hours)
+
+    # -- boundary conventions ---------------------------------------------
+
+    @staticmethod
+    def _at_shift_end(cal: WorkCalendar, moment: datetime) -> bool:
+        return any(moment.time() == s.finish for s in cal.shifts_on(moment.date()))
+
+    @staticmethod
+    def _at_shift_start(cal: WorkCalendar, moment: datetime) -> bool:
+        return any(moment.time() == s.start for s in cal.shifts_on(moment.date()))
+
+    def _as_start(self, a: Activity, cal: WorkCalendar, moment: datetime) -> datetime:
+        """Advance to where work can begin.
+
+        A finish milestone marks work ending, so it may sit at a shift end; an
+        activity that has to do work cannot, because no work remains that day.
+        """
+        if a.task_type == "TT_FinMile" and self._at_shift_end(cal, moment):
+            return moment
+        return cal.next_working_start(moment)
+
+    def _as_finish(self, a: Activity, cal: WorkCalendar, moment: datetime) -> datetime:
+        """Retreat to where work can end.
+
+        The exact mirror of _as_start, and it has to be: a successor starting
+        Monday 08:00 is driven by a predecessor finishing Friday 16:00, not by
+        one finishing Monday 08:00. Running a late finish through _as_start
+        instead puts it a shift late, which is 207 of the 243 late finishes in
+        Programme A.
+
+        A start milestone is the mirror of the exception in _as_start: it marks
+        work beginning, so it sits at a shift start and is not pulled back to
+        the previous evening.
+        """
+        if a.task_type == "TT_Mile" and self._at_shift_start(cal, moment):
+            return moment
+        return cal.previous_working_finish(moment)
+
+    # -- what a predecessor offers ----------------------------------------
+
+    def driving_finish(self, p: Activity) -> datetime | None:
+        """Completed work drives from its actual finish (decisions.md 19)."""
+        if p.is_complete:
+            return p.act_end_date
+        return self.result.activities[p.task_id].early_finish
+
+    def driving_start(self, p: Activity) -> datetime | None:
+        if p.is_started and p.act_start_date:
+            return p.act_start_date
+        return self.result.activities[p.task_id].early_start
+
+    def _applies(self, rel: Relationship, succ: Activity, pred: Activity) -> bool:
+        """Progress override drops logic into work that has already started."""
+        if self.options.progress_override and succ.is_started and not pred.is_complete:
+            return False
+        return True
+
+    # -- passes ------------------------------------------------------------
+
+    def run(self) -> Schedule:
+        self._forward()
+        self._backward()
+        self._float()
+        return self.result
+
+    def _forward(self) -> None:
+        for task_id in self.network.order:
+            a = self.activities[task_id]
+            out = self.result.activities[task_id]
+            if a.is_complete:
+                out.early_start, out.early_finish = a.act_start_date, a.act_end_date
+                continue
+            out.early_start, out.early_finish = self._forward_one(a)
+
+        finishes = [
+            s.early_finish
+            for task_id, s in self.result.activities.items()
+            if s.early_finish and not self.activities[task_id].is_complete
+        ]
+        self.result.project_finish = max(finishes) if finishes else None
+
+    def _forward_one(self, a: Activity) -> tuple[datetime | None, datetime | None]:
+        cal = self.calendar(a)
+        duration = a.remain_drtn_hr_cnt or 0.0
+
+        start_floor = self.data_date
+        finish_floor: datetime | None = None
+
+        for rel in self.network.predecessors_of(a.task_id):
+            pred = self.activities.get(rel.pred_task_id)
+            if pred is None or not self._applies(rel, a, pred):
+                continue
+            anchor = (
+                self.driving_finish(pred)
+                if rel.pred_type in _DRIVEN_BY_FINISH
+                else self.driving_start(pred)
+            )
+            if anchor is None:
+                continue
+            driven = self._offset(
+                self.lag_calendar(rel, pred, a), anchor, rel.lag_hr_cnt or 0.0
+            )
+            if rel.pred_type in _DRIVES_START:
+                start_floor = driven if start_floor is None else max(start_floor, driven)
+            else:
+                finish_floor = (
+                    driven if finish_floor is None else max(finish_floor, driven)
+                )
+
+        if a.external_early_start_date:
+            start_floor = (
+                a.external_early_start_date
+                if start_floor is None
+                else max(start_floor, a.external_early_start_date)
+            )
+
+        if start_floor is None:
+            return None, None
+
+        early_start = self._apply_start_constraint(a, self._as_start(a, cal, start_floor))
+        early_finish = cal.add_work_hours(early_start, duration)
+
+        if finish_floor is not None and finish_floor > early_finish:
+            early_finish = self._as_finish(a, cal, finish_floor)
+            early_start = cal.add_work_hours(early_finish, -duration)
+
+        constrained = self._apply_finish_constraint(a, early_finish)
+        if constrained != early_finish:
+            early_finish = constrained
+            early_start = cal.add_work_hours(early_finish, -duration)
+
+        return early_start, early_finish
+
+    def _apply_start_constraint(self, a: Activity, early_start: datetime) -> datetime:
+        for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
+            if not kind or not when or kind not in _START_CONSTRAINTS_EARLY:
+                continue
+            if kind in _HARD or kind == "CS_MSO" or when > early_start:
+                early_start = when
+        return early_start
+
+    def _apply_finish_constraint(self, a: Activity, early_finish: datetime) -> datetime:
+        for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
+            if not kind or not when or kind not in _FINISH_CONSTRAINTS_EARLY:
+                continue
+            if kind in _HARD or kind == "CS_MEO" or when > early_finish:
+                early_finish = when
+        return early_finish
+
+    # -- backward pass -----------------------------------------------------
+
+    def _project_late_finish(self) -> datetime | None:
+        must_finish = self.programme.project.must_finish_by
+        if must_finish and self.options.use_project_end_date_for_float:
+            return must_finish
+        return self.result.project_finish
+
+    def _backward(self) -> None:
+        ceiling = self._project_late_finish()
+        for task_id in reversed(self.network.order):
+            a = self.activities[task_id]
+            out = self.result.activities[task_id]
+            if a.is_complete:
+                out.late_start, out.late_finish = out.early_start, out.early_finish
+                continue
+            out.late_start, out.late_finish = self._backward_one(a, ceiling)
+
+    def _backward_one(self, a: Activity, ceiling):
+        cal = self.calendar(a)
+        duration = a.remain_drtn_hr_cnt or 0.0
+
+        finish_cap: datetime | None = None
+        start_cap: datetime | None = None
+
+        for rel in self.network.successors_of(a.task_id):
+            succ = self.activities.get(rel.task_id)
+            if succ is None or succ.is_complete or not self._applies(rel, succ, a):
+                continue
+            s = self.result.activities[rel.task_id]
+            anchor = s.late_start if rel.pred_type in _DRIVES_START else s.late_finish
+            if anchor is None:
+                continue
+            driven = self._offset(
+                self.lag_calendar(rel, a, succ), anchor, -self._late_lag(rel, succ)
+            )
+            if rel.pred_type in _DRIVEN_BY_FINISH:
+                finish_cap = driven if finish_cap is None else min(finish_cap, driven)
+            else:
+                start_cap = driven if start_cap is None else min(start_cap, driven)
+
+        if finish_cap is None and start_cap is None:
+            finish_cap = ceiling
+        if finish_cap is None:
+            finish_cap = cal.add_work_hours(start_cap, duration)
+        if finish_cap is None:
+            return None, None
+
+        late_finish = self._apply_late_finish_constraint(
+            a, self._as_finish(a, cal, finish_cap)
+        )
+        late_start = cal.add_work_hours(late_finish, -duration)
+
+        if start_cap is not None and start_cap < late_start:
+            late_start = start_cap
+            late_finish = cal.add_work_hours(late_start, duration)
+
+        return late_start, late_finish
+
+    @staticmethod
+    def _late_lag(rel: Relationship, succ: Activity) -> float:
+        """A lag stops holding anything back once the event it measures to has happened.
+
+        PA-470 may start 80 hours after PA-270 starts - but it has started,
+        so that condition is now historical fact, and P6 caps PA-270's late
+        start at PA-470's late start with no lag subtracted.
+
+        The lag on an FF link is not dead in the same way: PA-450 is in
+        progress but has not finished, so the 40 hours between the two
+        finishes still bind, and P6 does subtract them. The rule is therefore
+        about which end of the successor the relationship drives, not about
+        whether the successor has started - dropping the lag for every started
+        successor fixes PA-270 and breaks PA-1900.
+
+        A completed successor never reaches here; the backward pass skips it.
+        """
+        if rel.pred_type in _DRIVES_START and succ.is_started:
+            return 0.0
+        return rel.lag_hr_cnt or 0.0
+
+    def _apply_late_finish_constraint(self, a: Activity, late_finish: datetime):
+        for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
+            if not kind or not when:
+                continue
+            if kind in _HARD or kind == "CS_MEO":
+                late_finish = when
+            elif kind in _FINISH_CONSTRAINTS_LATE and when < late_finish:
+                late_finish = when
+        return late_finish
+
+    # -- float -------------------------------------------------------------
+
+    def _float(self) -> None:
+        threshold = self.programme.project.critical_drtn_hr_cnt or 0.0
+        for task_id, a in self.activities.items():
+            out = self.result.activities[task_id]
+            if a.is_complete or not out.early_finish or not out.late_finish:
+                continue
+            cal = self.calendar(a)
+            if self.options.float_type == "FT_SF":
+                out.total_float = cal.work_hours_between(out.early_start, out.late_start)
+            else:
+                out.total_float = cal.work_hours_between(
+                    out.early_finish, out.late_finish
+                )
+            out.free_float = self._free_float(a, cal, out)
+            out.is_critical = out.total_float <= threshold
+
+    def _free_float(self, a: Activity, cal: WorkCalendar, out: ScheduledActivity):
+        """Slack before the earliest successor's early start would move."""
+        slack: float | None = None
+        for rel in self.network.successors_of(a.task_id):
+            succ = self.activities.get(rel.task_id)
+            if succ is None or succ.is_complete:
+                continue
+            s = self.result.activities[rel.task_id]
+            anchor = s.early_start if rel.pred_type in _DRIVES_START else s.early_finish
+            mine = (
+                out.early_finish
+                if rel.pred_type in _DRIVEN_BY_FINISH
+                else out.early_start
+            )
+            if anchor is None or mine is None:
+                continue
+            gap = cal.work_hours_between(
+                self._offset(
+                    self.lag_calendar(rel, a, succ), mine, rel.lag_hr_cnt or 0.0
+                ),
+                anchor,
+            )
+            slack = gap if slack is None else min(slack, gap)
+        return out.total_float if slack is None else max(0.0, slack)

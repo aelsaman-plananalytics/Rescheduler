@@ -109,3 +109,47 @@ Found by writing the test against the documented behaviour and letting the fixtu
 The parser treats `0x7F` as whitespace alongside the usual characters.
 
 **Why:** `str.isspace()` is False for `0x7F` and `.strip()` leaves it in place, so a parser written against "some exports have line breaks in here" still fails on this file - and fails by producing an empty or malformed work week rather than by raising. The real separator was found by looking at the bytes rather than trusting the earlier note, which had recorded only that the field contained no `\n`.
+
+## 18. The forward pass normalises a task's start, but not a finish milestone's
+
+Three rules, each measured against Programme A rather than reasoned out:
+
+- **An activity with remaining duration starts at the beginning of a work period and finishes at the end of one.** All 196 of them in Programme A start at 08:00 and finish at 16:00, without exception.
+- **A zero-duration finish milestone sits on its driver's instant and is not advanced.** It is the only thing in the programme that starts at a shift end: all 27 activities whose early start is stored at 16:00 are zero-duration finish milestones, as are the 14 that take a predecessor's finish unnormalised.
+- **An FS successor with duration starts at the next working start after its driver**, which is the next morning when the driver finishes at a shift end.
+
+So a task driven by a predecessor finishing Monday 16:00 starts Tuesday 08:00, while a finish milestone driven by the same predecessor stays at Monday 16:00.
+
+**Why:** these are the same instant in work-hour terms, so no amount of reasoning picks between them - only the file does. Applying `next_working_start` to everything moves 27 milestones; applying it to nothing puts 163 task starts out by a shift.
+
+## 19. A completed predecessor drives from its actual finish, not its early finish
+
+P6 writes the data date into `early_end_date` for completed activities. PA-1860 finished on 2026-08-21 16:00 and carries an early finish of 2026-12-01 00:00, which is simply the data date at midnight.
+
+**Why:** driving an FS link from that field puts the successor two weeks late - it was the one mismatch in 178 when the rule above was first checked. For any predecessor whose status is `TK_Complete`, the driving finish is `act_end_date`. The early dates of completed work are not scheduling inputs at all, and midnight is not a working instant in any calendar in the file.
+
+With both rules in place, the stored early start is reproduced for all 178 not-started activities whose predecessors are FS, internal and unconstrained.
+
+## 20. The backward pass has its own boundary convention, and it is the mirror of the forward one
+
+A late finish is `previous_working_finish` of what the successors allow, never `next_working_start`. A successor whose late start is Monday 08:00 is driven by a predecessor finishing Friday 16:00, not Monday 08:00.
+
+And the milestone exception mirrors too: decision 18 lets a *finish* milestone sit at a shift end going forwards, and the backward pass lets a *start* milestone sit at a shift start rather than pulling it back to the previous evening.
+
+**Why:** running late dates through the forward normaliser put 207 of the 243 late finishes in Programme A out by one shift, while leaving the early dates perfect - the failure is invisible from the forward pass alone. The two functions were already written as mirrors in Phase 2 (decision 15); the mistake was calling the wrong one, which is exactly the trap that decision warned about.
+
+## 21. A lag stops binding once the event it measures to has happened
+
+In the backward pass, a lag on an FS or SS link into a successor that has already started is dropped. A lag on an FF or SF link is not.
+
+PA-270 has an SS successor, PA-470, with 80 hours of lag. PA-470 has started, so "may begin 80 hours after PA-270 begins" is now historical fact, and P6 caps PA-270's late start at PA-470's late start with nothing subtracted. PA-1900 has an FF successor, PA-450, with 40 hours of lag. PA-450 is also in progress - but it has not *finished*, so the gap between the two finishes still binds and P6 does subtract it.
+
+**Why:** the rule is about which end of the successor the relationship drives, not about whether the successor has started. The broader version was tried first, and it fixed PA-270 while breaking PA-1900. A completed successor never reaches this code; the backward pass skips it.
+
+Two activities in one programme is thin evidence. The rule is principled rather than fitted, which is why it stands, but a fixture with more in-progress work should be made to confirm it.
+
+## 22. Circular logic is refused, not iterated around
+
+The pass sorts the network topologically and raises `CircularLogicError`, naming the activities in the loop. It does not sweep repeatedly until the dates stop moving.
+
+**Why:** both approaches agree on an acyclic network, so the choice only matters when there is a loop - and there the repeat-until-stable form either fails to terminate or quietly settles on dates that mean nothing. P6 reports circular logic and declines to schedule. For a what-if tool the silent version is the worse failure: the user moves an activity, gets a plausible set of dates back, and nothing says the answer is meaningless.

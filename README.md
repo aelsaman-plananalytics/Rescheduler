@@ -18,11 +18,13 @@ A what-if rescheduler for Primavera P6 programmes (XER exports). Import an XER, 
 
 ## Status
 
-**Phases 1 (parsing) and 2 (calendar engine) complete.** An XER parses into a `Programme` - project, scheduling options, calendars, WBS, activities and logic - with P6's own stored results held separately as the test oracle. `clndr_data` is parsed into work weeks and exceptions, and the engine does work-hour arithmetic forwards and backwards.
+**Phases 1 (parsing), 2 (calendar engine) and 3 (CPM core) complete.** An XER parses into a `Programme`, `clndr_data` becomes work weeks and exceptions, and the scheduler reproduces what P6 does on F9 - both passes, all four relationship types with lags, constraints, milestones, progress, float and the critical path.
 
-The calendar is already validated against the real programme: for all 243 unfinished activities, the span between P6's own early dates equals P6's own remaining duration, to the hour.
+It is validated against the real programme rather than against the documentation. Rescheduling Programme A unchanged reproduces P6's own stored output for all 243 unfinished activities: every early start, early finish, late start, late finish, total float and free float matches to the hour, the critical path is the one P6 flagged, and the project finish lands on P6's recorded end date. P6's results are quarantined on `Activity.p6` so the scheduler cannot read them.
 
-Next: Phase 3, the CPM pass. Nothing schedules yet.
+Not yet covered, because Programme A exercises none of it: LOE and WBS summary activities, ALAP, expected finish, and the Actual Dates out-of-sequence mode.
+
+Next: Phase 5, the move action and the diff.
 
 ```
 cd backend
@@ -30,7 +32,7 @@ venv\Scripts\activate
 pytest
 ```
 
-134 tests with the real fixture present, 104 without it - the private-fixture tests skip rather than fail, so a fresh clone is green.
+170 tests with the real fixture present, 129 without it - the private-fixture tests skip rather than fail, so a fresh clone is green.
 
 ## Running locally
 
