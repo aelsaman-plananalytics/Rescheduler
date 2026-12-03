@@ -231,6 +231,11 @@ interface ScheduleTableProps {
   /** Forwarded to the chart: dragging a bar pushes or pulls an activity by
    * whole days. Absent in a read-only view, which leaves the bars inert. */
   onPush?: (activityId: string, days: number) => void;
+  /** Height of the grid box. A constant in the viewer this came from, where
+   * the page scrolled; here the window is the frame and the grid fills it,
+   * so the chart does not scroll out of view to read the panel beside it.
+   * Defaults to the original so nothing else has to care. */
+  heightPx?: number;
 }
 
 /** WBS is the structural dimension (a real tree) - its group rows get a
@@ -657,6 +662,7 @@ export function ScheduleTable({
   onExitPrintPreview,
   showBaselineColumns = false,
   exportTitle = null,
+  heightPx = GRID_HEIGHT,
 }: ScheduleTableProps) {
   const [collapsedIds, setCollapsedIds] = useState<Set<string>>(new Set());
   const toggleStartRef = useRef<number | null>(null);
@@ -1442,7 +1448,7 @@ export function ScheduleTable({
         // at the rows is unreliable, because the chart positions rows
         // scroll-relative and its topmost row sits at y=0 whatever the offset.
         data-gv-scroll-top={scrollTop}
-        style={{ display: "flex", height: GRID_HEIGHT, width: "100%", position: "relative" }}
+        style={{ display: "flex", height: heightPx, width: "100%", position: "relative" }}
       >
         <div
           className="ag-theme-quartz gv-grid"

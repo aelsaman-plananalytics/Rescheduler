@@ -459,3 +459,21 @@ Below three pixels the gesture is a click, so a bar can still be selected withou
 The gesture is the first thing written into a file that came from the reference project, and its comment says so.
 
 **Why it is worth a line:** everything else in that file was written for a viewer that only ever displayed a schedule, where no bar had a gesture on it. Someone reading it later should be able to tell which decisions came from there and which were made here, without diffing two repositories to find out.
+
+## 60. The shell follows the viewer's theme, not the other way round
+
+`viewer.css` is the reference project's stylesheet, loaded before ours, and our own colour names are now aliases onto its variables.
+
+**Why the shell gave way:** the ported components reference seventeen `--gv-*` variables that did not exist here, so they had been rendering against undefined values - which is most of what made the result look unfinished rather than merely plain. The variables had to come across regardless.
+
+Its palette is light and contrast-checked; its own comments record why the baseline bar is the shade it is, having measured the lighter one at 2.6:1 on white. Re-deriving a dark equivalent would mean redoing that work and getting it wrong, so the dark theme written here was dropped. Aliasing `--bg`, `--panel`, `--ink` and the rest onto `--gv-*` meant every rule already written kept working in the new palette.
+
+That stylesheet also carries the grid theme, the form and button classes the ported panels use, and the whole print layout - none of which would work without it.
+
+## 61. The window is the frame
+
+The app is a viewport-height column: the grid fills what is left after the header and controls, and the change panels scroll beside it rather than below it.
+
+**Why:** the page had grown to 1,934 pixels against a 900 pixel window, so reading the impact of a change meant scrolling the chart that caused it off the screen. A planning tool's chrome stays put.
+
+The grid's height was a constant in the viewer this came from, where the page scrolled; it is now a prop that still defaults to the original, so nothing that does not care has to pass it.
