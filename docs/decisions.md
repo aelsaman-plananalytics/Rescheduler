@@ -301,3 +301,31 @@ Durations are typed in days and stored in hours, converted using the calendar th
 Shortening an activity to half a day lets its FS successor start at noon, not the next morning.
 
 **Why this is written down:** the test asserting otherwise was written first, from the shift-end rule in decision 18, and it was wrong. That rule sends a successor to 08:00 when the predecessor finishes at a shift *end* - because no work remains that day. Noon is ordinary working time, so the successor picks up there and the whole chain comes in by half a day. The rule is about where work can begin, not about days.
+
+## 41. A link is keyed by both ends and its type
+
+`(predecessor, successor, type)` identifies a relationship, not the pair alone.
+
+**Why:** P6 lets one pair carry two relationships of different types - the FS-and-FF ladder - and BLSS has five such pairs. Keying on the pair would make cutting one of them ambiguous and adding the second impossible. There are no duplicate triples in the fixture and no self-links, so the triple is a real key.
+
+Link changes sit beside activity edits in the same change set rather than inside them, because a link has two ends and an edit is keyed by one activity. They go through the same call and the same single reschedule.
+
+## 42. The engine does not police cycles; the pass does
+
+`apply_edits` will happily add a link that closes a loop. The scheduler then refuses the network and names it.
+
+**Why:** the pass has the whole network in front of it and already does this. Checking in the edit layer would duplicate the work with less information, and would have to answer the same question twice for a set that adds several links at once.
+
+This path was written and tested in Phase 3 and could not be reached from the UI until links could be edited. Reaching it found a bug in it (decision 43).
+
+## 43. Walk backwards to find a loop
+
+`_find_cycle` follows predecessors, not successors.
+
+**Why:** the guarantee runs backwards. A node is left over after the topological sort precisely because it still has an unprocessed predecessor, and that predecessor is left over too - so stepping to a stuck predecessor always succeeds, and in a finite set it must revisit a node.
+
+Following successors looks equivalent and is not. An activity downstream of a loop is stuck without being in it, and has no stuck successor to step to. The walk dead-ended and the code then reported that activity as its own predecessor: on BLSS, `circular logic: BSS-1730 -> BSS-1730`, a loop that does not exist, naming an activity the user could do nothing about.
+
+The original docstring stated the predecessor guarantee correctly and the code below it followed successors. The tests passed because every one of them put the whole stuck set inside the loop; a four-activity network with one activity hanging off the loop is now in the suite.
+
+**Found by** adding a loop through the UI on the real programme - the first time the message had ever been read rather than merely asserted on.

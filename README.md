@@ -18,7 +18,7 @@ A what-if rescheduler for Primavera P6 programmes (XER exports). Import an XER, 
 
 ## Status
 
-**All six phases are in.** Import an XER, pick activities and change them - drag one to a new date, make another shorter or longer, or both at once - and read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. The whole change set applies together and the programme is rescheduled once, because a change event is a set of things that happen rather than a sequence of reschedules. The programme shows as a table or a **Gantt chart**, which draws each activity where it is now and, once a change has been run, a hollow bar where it was. The impact then becomes a **change report** - a document naming the programme, the change, its effect and the basis it rests on, which prints or saves as a PDF to send on. The scheduler reproduces what P6 does on F9 - both passes, all four relationship types with lags, constraints, milestones, progress, float and the critical path, by longest path or total float. No date arithmetic lives outside it, so every number on screen comes from the pass that matches P6.
+**All six phases are in.** Import an XER and change it - drag an activity to a new date, make another shorter or longer, cut a relationship or add one - then read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. Logic that closes a circle is refused and the loop is named. The whole change set applies together and the programme is rescheduled once, because a change event is a set of things that happen rather than a sequence of reschedules. The programme shows as a table or a **Gantt chart**, which draws each activity where it is now and, once a change has been run, a hollow bar where it was. The impact then becomes a **change report** - a document naming the programme, the change, its effect and the basis it rests on, which prints or saves as a PDF to send on. The scheduler reproduces what P6 does on F9 - both passes, all four relationship types with lags, constraints, milestones, progress, float and the critical path, by longest path or total float. No date arithmetic lives outside it, so every number on screen comes from the pass that matches P6.
 
 **It is validated against a real programme rather than against the documentation.** Rescheduling BLSS unchanged reproduces P6's own stored output for all 243 unfinished activities: every early start, early finish, late start, late finish, total float and free float matches to the hour, the critical path is the one P6 flagged, and the project finish lands on P6's recorded end date. P6's results are quarantined on `Activity.p6` so the scheduler cannot read them.
 
@@ -30,7 +30,7 @@ venv\Scripts\activate
 pytest
 ```
 
-260 backend tests with the real fixture present, 208 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 46 of its own:
+279 backend tests with the real fixture present, 223 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 50 of its own:
 
 ```
 cd frontend

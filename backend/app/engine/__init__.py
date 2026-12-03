@@ -10,7 +10,7 @@ from .calendars import (
 )
 from .clndr_data import ClndrDataError, Node, parse_clndr_data
 from .diff import ActivityChange, ScheduleDiff, diff_schedules
-from .edits import Edit, EditResult, Replaced, apply_edit, apply_edits
+from .edits import Edit, EditResult, LinkEdit, Replaced, apply_edit, apply_edits
 from .limitations import Limitation, check_support
 from .network import CircularLogicError, Network, build_network
 from .scheduler import Schedule, ScheduledActivity, schedule
@@ -23,6 +23,7 @@ __all__ = [
     "Edit",
     "EditResult",
     "Limitation",
+    "LinkEdit",
     "Network",
     "Node",
     "Replaced",
