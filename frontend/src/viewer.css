@@ -1,0 +1,501 @@
+/* Design tokens (docs/decisions.md - UI redesign pass). Named values, not
+   framework defaults - a calm, light-first SaaS look (Linear/Notion-ish),
+   since this is a work tool read for hours in daylight/site conditions,
+   not a dark dev tool. Referenced everywhere via var(--gv-*), never
+   duplicated as raw hex in component files. */
+:root {
+  --gv-page-bg: #f7f8fa;
+  --gv-surface: #ffffff;
+  --gv-border: #e4e7ec;
+  --gv-border-strong: #d0d5dd;
+  --gv-text-primary: #1d2433;
+  --gv-text-secondary: #667085;
+  --gv-text-muted: #98a2b3;
+
+  /* One accent doing double duty on purpose: the same blue is the
+     "current" schedule bar color and the UI's primary action/active-state
+     color, so the two reinforce each other instead of competing. */
+  --gv-accent: #3b82f6;
+  --gv-accent-hover: #1d4ed8;
+  --gv-accent-tint: #eff6ff;
+
+  /* Baseline bar - darkened from the original #94a3b8 (2.6:1 on white,
+     confirmed too faint for a thin bar) to #64748b (4.8:1), still visibly
+     quieter than the accent blue without washing out. */
+  --gv-baseline: #64748b;
+  --gv-success: #16a34a;
+  /* Orange, not red - stays distinct from the Data Date marker's red
+     vertical line so a deleted-activity bar is never mistaken for it. */
+  --gv-danger: #ea580c;
+  --gv-milestone: #d97706;
+  --gv-data-date: #dc2626;
+
+  --gv-row-hairline: #f0f1f3;
+
+  --gv-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, Helvetica, Arial, sans-serif;
+
+  --gv-radius-sm: 6px;
+  --gv-radius-md: 10px;
+  --gv-radius-lg: 12px;
+}
+
+/* Explicit light theme for the whole page, not just the table - without
+   this, a page with no explicit background/color falls back to whatever
+   the browser's dark-mode auto-styling applies (reinforced by ag-grid's
+   theme CSS setting color-scheme broadly), which produces dark-on-dark
+   text outside the grid even though the grid itself sets its own colors. */
+html {
+  color-scheme: light;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--gv-page-bg);
+  color: var(--gv-text-primary);
+  font-family: var(--gv-font);
+  font-variant-numeric: tabular-nums;
+}
+
+/* AG Grid Quartz theme override, scoped to this class (applied alongside
+   ag-theme-quartz in ScheduleTable.tsx) - themed via AG Grid's own CSS
+   variables rather than fighting its default styles with !important. */
+.gv-grid {
+  --ag-background-color: var(--gv-surface);
+  --ag-foreground-color: var(--gv-text-primary);
+  --ag-header-background-color: var(--gv-surface);
+  --ag-header-foreground-color: var(--gv-text-secondary);
+  --ag-border-color: var(--gv-border);
+  --ag-secondary-border-color: var(--gv-row-hairline);
+  --ag-row-hover-color: var(--gv-page-bg);
+  --ag-selected-row-background-color: var(--gv-accent-tint);
+  --ag-font-family: var(--gv-font);
+  --ag-font-size: 13px;
+  --ag-cell-horizontal-padding: 16px;
+  --ag-header-height: 40px;
+  --ag-row-height: 34px;
+  --ag-active-color: var(--gv-accent);
+  --ag-input-focus-border-color: var(--gv-accent);
+  --ag-wrapper-border-radius: 10px;
+}
+
+.gv-grid .ag-header-cell-text {
+  font-weight: 500;
+  font-size: 12px;
+  text-transform: none;
+}
+
+.gv-select,
+.gv-input {
+  height: 32px;
+  border: 1px solid var(--gv-border);
+  border-radius: var(--gv-radius-sm);
+  padding: 0 10px;
+  font-size: 13px;
+  font-family: var(--gv-font);
+  color: var(--gv-text-primary);
+  background: var(--gv-surface);
+}
+
+.gv-select:hover,
+.gv-input:hover {
+  border-color: var(--gv-border-strong);
+}
+
+.gv-select:focus,
+.gv-input:focus {
+  outline: none;
+  border-color: var(--gv-accent);
+  box-shadow: 0 0 0 3px var(--gv-accent-tint);
+}
+
+.gv-button {
+  height: 32px;
+  border-radius: var(--gv-radius-sm);
+  padding: 0 14px;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: var(--gv-font);
+  cursor: pointer;
+  border: 1px solid transparent;
+}
+
+.gv-button-primary {
+  background: var(--gv-accent);
+  color: #ffffff;
+}
+
+.gv-button-primary:hover {
+  background: var(--gv-accent-hover);
+}
+
+.gv-button-secondary {
+  background: var(--gv-surface);
+  color: var(--gv-text-primary);
+  border-color: var(--gv-border);
+}
+
+.gv-button-secondary:hover {
+  border-color: var(--gv-border-strong);
+  background: var(--gv-page-bg);
+}
+
+
+
+/* ---------------------------------------------------------------------------
+   Print
+   ---------------------------------------------------------------------------
+   The printed sheet is its own renderer (src/print/PrintView.tsx), not the
+   AG Grid with print styles applied. The grid is excluded from print
+   outright. Two things forced that: a div-based grid header cannot repeat on
+   every page, and a pixel-laid-out grid cannot fit paper it was not sized
+   for. See PrintView's module comment.
+
+   These rules hang off a class on <html> rather than living inside
+   `@media print`, because print-only styles cannot be inspected - the first
+   version of this shipped printing a blank sheet and nothing caught it, since
+   measuring the DOM during a beforeprint event showed correct values while the
+   rendered page was empty. With a class, the exact printed layout can be
+   switched on in the browser and looked at.
+*/
+
+@media print {
+  /* The only genuinely print-only rule, with no on-screen equivalent to test.
+     No `size` is declared: the sheet is built in percentages, so it fits
+     whatever paper and orientation the user picks in the print dialog rather
+     than overriding their choice. */
+  @page {
+    margin: 10mm;
+  }
+}
+
+/* The print table lives outside #root (portalled to body) and is hidden until
+   the print class is applied. Hiding the *app* rather than listing what to
+   hide is the whole point: print exclusion used to be an allowlist of
+   `gv-no-print` classes, and everything nobody remembered to tag printed -
+   the Views panel, the activity detail panel and the relationship-line
+   overlay all reached the paper that way. An allowlist fails silently and by
+   default; this fails safe. */
+.gv-print-table {
+  display: none;
+}
+
+html.gv-printing .gv-print-table {
+  /* An explicit value, not `revert`: revert resolves against the user-agent
+     sheet, which is a needless indirection for an element whose display is
+     never in question. */
+  display: table;
+}
+
+html.gv-printing #root {
+  display: none !important;
+}
+
+/* Shown only in the on-screen preview, never on paper. The preview exists
+   because print-only output cannot be inspected, which is exactly how a blank
+   sheet shipped twice: simulating a beforeprint event and measuring the DOM
+   passed while the real printed page was empty. */
+.gv-preview-only {
+  display: none;
+}
+
+html.gv-preview .gv-preview-only {
+  display: flex;
+}
+
+/* Backgrounds are stripped by default to save ink. On a Gantt the
+   backgrounds are the content - without this every bar prints white. */
+html.gv-printing,
+html.gv-printing body,
+html.gv-printing .gv-print-table,
+html.gv-printing .gv-print-table * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+html.gv-printing body {
+  background: #ffffff;
+}
+
+/* Everything that cannot be acted on from paper, plus the grid itself. */
+html.gv-printing .gv-no-print {
+  display: none !important;
+}
+
+/* --- the printed table --------------------------------------------------- */
+
+.gv-print-table {
+  width: 100%;
+  /* fixed is what makes the percentage colgroup authoritative; with auto,
+     the browser re-widens columns to fit their content and the timeline
+     stops matching the ruler above it. */
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-family: var(--gv-font);
+  font-size: 7.5pt;
+  color: #101828;
+}
+
+/* Repeated on every page. `table-header-group` is the default for thead, but
+   it is stated explicitly because it is the entire mechanism by which the
+   header repeats, and an unrelated `display` change here would silently
+   reduce a 12-page Gantt to one labelled page and eleven unlabelled ones. */
+.gv-print-table thead {
+  display: table-header-group;
+}
+
+.gv-print-table tfoot {
+  display: table-footer-group;
+}
+
+.gv-print-meta {
+  text-align: left;
+  font-weight: normal;
+  padding: 0 0 6pt;
+  border-bottom: 0.75pt solid #98a2b3;
+}
+
+.gv-print-foot {
+  padding: 4pt 0 0;
+  border-top: 0.5pt solid #d0d5dd;
+  font-size: 6.5pt;
+  color: #475467;
+}
+
+.gv-print-th {
+  font-size: 6.5pt;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #475467;
+  text-align: left;
+  padding: 3pt 4pt;
+  border-bottom: 0.75pt solid #98a2b3;
+  vertical-align: bottom;
+}
+
+/* An inner div, not the cell, is the containing block for the tick labels.
+   `position: relative` on a table-cell is honoured inconsistently, and a cell
+   is the wrong thing to anchor absolute children to in a table the browser
+   may fragment across pages. */
+.gv-print-ruler {
+  position: relative;
+  height: 10pt;
+  overflow: hidden;
+}
+
+.gv-print-tick {
+  position: absolute;
+  bottom: 3pt;
+  /* Anchored just right of its own gridline, so a label reads as belonging to
+     the period that starts there rather than floating between two. */
+  transform: translateX(1pt);
+  white-space: nowrap;
+  font-size: 6pt;
+  font-weight: 500;
+  color: #475467;
+}
+
+.gv-print-row {
+  /* A row split across a page boundary prints as two half-height bars, which
+     reads as a data error rather than as pagination. */
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.gv-print-row-group {
+  background: #f2f4f7;
+}
+
+.gv-print-td {
+  padding: 1pt 4pt;
+  border-bottom: 0.25pt solid #e4e7ec;
+  vertical-align: middle;
+  /* A long activity name must not widen its column and push the timeline off
+     the page. `table-layout: fixed` already holds the width; this clips the
+     overflowing text rather than letting it spill into the next column. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gv-print-label {
+  font-size: 7pt;
+}
+
+.gv-print-dim {
+  color: #667085;
+}
+
+/* The manual colour, repeated next to the activity name. On paper the
+   timeline can be a long way from the label, and a dateless schedule has no
+   bars at all, so the colour has to be legible without the chart. */
+.gv-print-swatch {
+  display: inline-block;
+  width: 4pt;
+  height: 4pt;
+  margin-right: 3pt;
+  vertical-align: middle;
+}
+
+/* The cell is only a box; the div inside it is the containing block - same
+   reasoning as .gv-print-ruler above. */
+.gv-print-timeline-cell {
+  padding: 0;
+}
+
+.gv-print-timeline {
+  position: relative;
+  height: 100%;
+  min-height: 9pt;
+}
+
+.gv-print-gridline {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0.25pt;
+  background: #e4e7ec;
+}
+
+.gv-print-datadate {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0.5pt;
+  background: #dc2626;
+}
+
+.gv-print-bar {
+  position: absolute;
+  height: 4pt;
+  border-radius: 1pt;
+  overflow: hidden;
+}
+
+.gv-print-bar-group {
+  top: 4.5pt;
+  height: 3pt;
+}
+
+.gv-print-progress {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.gv-print-milestone {
+  position: absolute;
+  top: 3.5pt;
+  width: 4pt;
+  height: 4pt;
+  margin-left: -2pt;
+  transform: rotate(45deg);
+}
+
+/* --- relationship lines on the printed sheet ------------------------------
+   Drawn as spans inside each row's timeline cell, one set per row, so they
+   paginate with the table (src/print/printLines.ts). Hairline weights: at
+   print resolution a 1pt line across a dense schedule reads as a smudge, and
+   the bars have to stay the thing you see first. */
+
+.gv-print-line-h,
+.gv-print-line-v {
+  position: absolute;
+  background: #98a2b3;
+}
+
+.gv-print-line-h {
+  height: 0.25pt;
+}
+
+.gv-print-line-v {
+  width: 0.25pt;
+}
+
+/* A CSS triangle rather than a glyph or an SVG marker: a glyph would carry the
+   print font's own metrics and sit off the line, and an SVG marker needs an
+   svg root this deliberately does not have. */
+.gv-print-arrow {
+  position: absolute;
+  width: 0;
+  height: 0;
+  border-top: 1.5pt solid transparent;
+  border-bottom: 1.5pt solid transparent;
+  margin-top: -1.5pt;
+}
+
+.gv-print-arrow-right {
+  border-left: 2.5pt solid #98a2b3;
+  margin-left: -2.5pt;
+}
+
+.gv-print-arrow-left {
+  border-right: 2.5pt solid #98a2b3;
+}
+
+.gv-print-note {
+  margin-top: 3pt;
+  font-size: 6pt;
+  font-weight: 500;
+  color: #b54708;
+}
+
+/* The preview's own control bar. Shown only under html.gv-preview, so a real
+   print never carries it. */
+.gv-preview-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  background: var(--gv-accent-tint);
+  border: 1px solid var(--gv-accent);
+  border-radius: var(--gv-radius-md);
+  font-size: 12px;
+  color: var(--gv-text-primary);
+}
+
+/* The splitter between the activity table and the Gantt. Narrow, because it
+   is a control the user should be able to grab but never notice otherwise;
+   the hit area is widened by the ::after rather than by the visible line. */
+.gv-splitter {
+  position: relative;
+  cursor: col-resize;
+  background: var(--gv-border);
+  transition: background 120ms ease;
+}
+
+.gv-splitter:hover,
+.gv-splitter:active {
+  background: var(--gv-accent);
+}
+
+/* A 6px divider is a fiddly target. This widens what the pointer can grab to
+   ~16px without widening what the eye sees. */
+.gv-splitter::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -5px;
+  right: -5px;
+}
+
+/* The Gantt pane's own horizontal scrollbar - the point of the split is that
+   this one is independent of the table's. */
+.gv-gantt-scroll {
+  background: var(--gv-surface);
+  border-left: 1px solid var(--gv-border);
+}
+
+.gv-gantt-ruler {
+  border-bottom: 1px solid var(--gv-border);
+  background: var(--gv-surface);
+  box-sizing: border-box;
+}

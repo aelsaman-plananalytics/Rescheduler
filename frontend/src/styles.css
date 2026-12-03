@@ -1,36 +1,29 @@
+/*
+ * Our own names, defined in the viewer's palette.
+ *
+ * The ported viewer was designed light and its colours are contrast-checked
+ * in viewer.css - the baseline bar's shade is there because the lighter one
+ * measured 2.6:1 on white. Re-deriving a dark equivalent would mean redoing
+ * that work and getting it wrong, so the shell follows the viewer rather than
+ * the other way round, and these aliases mean every rule below keeps working.
+ */
 :root {
-  --bg: #f6f7f9;
-  --panel: #ffffff;
-  --ink: #1b1f24;
-  --muted: #666f7a;
-  --line: #dde1e6;
-  --accent: #1f5fa9;
-  --critical: #b3261e;
-  --negative: #8b1a13;
-  --worse: #b3261e;
-  --better: #1d6f42;
-  --selected: #e8f0fb;
-  --alarm-bg: #fdeceb;
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: light dark;
+  --bg: var(--gv-page-bg);
+  --panel: var(--gv-surface);
+  --ink: var(--gv-text-primary);
+  --muted: var(--gv-text-secondary);
+  --line: var(--gv-border);
+  --accent: var(--gv-accent);
+  --critical: var(--gv-data-date);
+  --negative: #b42318;
+  --worse: var(--gv-data-date);
+  --better: var(--gv-success);
+  --selected: var(--gv-accent-tint);
+  --alarm-bg: #fef3f2;
+  font-family: var(--gv-font);
+  color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15181c;
-    --panel: #1d2127;
-    --ink: #e7eaee;
-    --muted: #98a1ad;
-    --line: #2d333b;
-    --accent: #6ba6ec;
-    --critical: #f08b84;
-    --negative: #ff9f97;
-    --worse: #f08b84;
-    --better: #6fcf97;
-    --selected: #243244;
-    --alarm-bg: #3a1f1d;
-  }
-}
 
 * {
   box-sizing: border-box;
@@ -1333,4 +1326,78 @@ main > * {
 .panel.stale {
   opacity: 0.62;
   border-style: dashed;
+}
+
+/* The view controls: the viewer's own filter, sort and group-by panels sit
+   in a row with the zoom, rather than stacking into a column of blue blobs. */
+.view-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.view-controls .field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.view-controls .gv-select {
+  min-width: 108px;
+}
+
+/* The app shell, in the viewer's palette. */
+body {
+  background: var(--gv-page-bg);
+  color: var(--gv-text-primary);
+}
+
+.top {
+  background: var(--gv-surface);
+  border: 1px solid var(--line);
+  border-radius: var(--gv-radius-md);
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+
+.panel {
+  border-radius: var(--gv-radius-md);
+}
+
+.import span {
+  border-radius: var(--gv-radius-sm);
+}
+
+button {
+  border-radius: var(--gv-radius-sm);
+}
+
+/* The window is the frame: the grid and the change panels each scroll inside
+   it, so neither scrolls the other off the screen. */
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+}
+
+.side {
+  overflow-y: auto;
+  min-height: 0;
+  padding-right: 4px;
+}
+
+.panel.activities {
+  min-height: 0;
+  overflow: hidden;
 }

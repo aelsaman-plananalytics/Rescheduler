@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { FilterPanel, type FilterPanelState } from "../FilterPanel";
 import { SortBuilder } from "../SortBuilder";
@@ -17,9 +17,15 @@ interface Props {
   /** The rescheduled rows: the baseline with the change set applied. */
   rows: Row[];
   diff: Diff | null;
-  selectedCode: string | null;
   onSelect: (taskId: string) => void;
   onPush: (taskId: string, days: number) => void;
+}
+
+/** Everything above the grid: header, controls, the panel's own chrome. */
+const CHROME_PX = 250;
+
+function available(): number {
+  return Math.max(320, window.innerHeight - CHROME_PX);
 }
 
 const NO_FILTERS: FilterPanelState = {
@@ -92,7 +98,6 @@ export function ProgrammeView({
   programme,
   rows,
   diff,
-  selectedCode,
   onSelect,
   onPush,
 }: Props) {
@@ -100,6 +105,15 @@ export function ProgrammeView({
   const [sort, setSort] = useState<SortKey[]>([]);
   const [groupBy, setGroupBy] = useState<string[]>(["WBS"]);
   const [zoom, setZoom] = useState("month");
+
+  // The grid fills what the window leaves it, rather than sitting at a fixed
+  // height with the whole page scrolling around it.
+  const [gridHeight, setGridHeight] = useState(available);
+  useEffect(() => {
+    const onResize = () => setGridHeight(available());
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   const wbsNodes = useMemo(() => toWbsNodes(programme.wbs), [programme.wbs]);
   const all = useMemo(
@@ -190,6 +204,7 @@ export function ProgrammeView({
         <label className="field">
           <span>Group by</span>
           <select
+            className="gv-select"
             value={groupBy.join("|") || "none"}
             onChange={(e) =>
               setGroupBy(e.target.value === "none" ? [] : e.target.value.split("|"))
@@ -207,7 +222,7 @@ export function ProgrammeView({
 
         <label className="field">
           <span>Zoom</span>
-          <select value={zoom} onChange={(e) => setZoom(e.target.value)}>
+          <select className="gv-select" value={zoom} onChange={(e) => setZoom(e.target.value)}>
             {Object.keys(ZOOM_LEVELS).map((id) => (
               <option key={id} value={id}>
                 {id}
@@ -225,6 +240,7 @@ export function ProgrammeView({
         sortActivities={sort.length ? buildComparator(sort) : undefined}
         sortGroups={sort.length ? buildGroupComparator(sort) : undefined}
         showBaselineColumns={!!diff}
+        heightPx={gridHeight}
         exportTitle={programme.name}
         onActivityClick={(a: ViewActivity) => {
           const id = byCode.get(a.activityId);
@@ -237,7 +253,6 @@ export function ProgrammeView({
           if (id) onPush(id, days);
         }}
       />
-      {selectedCode && <p className="hint">Selected {selectedCode}</p>}
     </section>
   );
 }

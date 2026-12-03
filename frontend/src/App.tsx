@@ -273,7 +273,6 @@ export default function App() {
             programme={programme}
             rows={current}
             diff={diff}
-            selectedCode={baselineSelected?.task_code ?? null}
             onSelect={setSelectedId}
             onPush={push}
           />
