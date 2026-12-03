@@ -9,7 +9,7 @@ from datetime import datetime
 import pytest
 
 from app.engine.diff import diff_schedules
-from app.engine.moves import DateMove, apply_move
+from app.engine.moves import DateMove, apply_move, apply_moves
 from app.engine.scheduler import schedule
 from tests.builders import activity, link, programme
 
@@ -71,7 +71,9 @@ def test_replacing_an_existing_constraint_is_reported_not_silent():
     prog = programme([activity("A", cstr_type="CS_MSOA", cstr_date=TUE)])
     result = apply_move(prog, DateMove("A", THU))
     assert result.replaced_anything
-    assert result.replaced_constraint == ("CS_MSOA", TUE)
+    assert [(r.task_code, r.constraint, r.date) for r in result.replaced] == [
+        ("A", "CS_MSOA", TUE)
+    ]
 
 
 def test_a_date_dropped_on_a_weekend_lands_on_the_next_working_morning():
@@ -219,3 +221,51 @@ def test_a_move_that_changes_nothing_produces_an_empty_diff():
     assert d.changes == ()
     assert d.unchanged == 3
     assert not d.completion_moved
+
+
+# -- several changes at once -------------------------------------------
+
+
+def test_moves_apply_together_in_one_pass():
+    """Not one reschedule each: a change event is a set, not a sequence."""
+    prog = chain()
+    before = schedule(prog)
+    moved = apply_moves(prog, [DateMove("A", WED), DateMove("C", THU)]).programme
+    after = schedule(moved)
+
+    assert moved.activities["A"].cstr_type == "CS_MSOA"
+    assert moved.activities["C"].cstr_type == "CS_MSOA"
+    d = diff_schedules(before, after, prog)
+    assert {c.task_code for c in d.moved} == {"A", "B", "C"}
+
+
+def test_each_displaced_constraint_is_named():
+    prog = programme(
+        [
+            activity("A", cstr_type="CS_MSOA", cstr_date=TUE),
+            activity("B", cstr_type="CS_MEOA", cstr_date=WED_PM),
+        ]
+    )
+    result = apply_moves(prog, [DateMove("A", THU), DateMove("B", THU)])
+    assert [r.task_code for r in result.replaced] == ["A", "B"]
+    assert [r.constraint for r in result.replaced] == ["CS_MSOA", "CS_MEOA"]
+
+
+def test_moving_one_activity_twice_is_refused():
+    with pytest.raises(ValueError, match="moved twice"):
+        apply_moves(chain(), [DateMove("A", WED), DateMove("A", THU)])
+
+
+def test_an_empty_change_set_leaves_the_programme_alone():
+    prog = chain()
+    result = apply_moves(prog, [])
+    assert result.programme is prog
+    assert result.moves == ()
+
+
+def test_an_unknown_activity_is_caught_before_anything_is_applied():
+    """Nothing is half-applied: the whole set is checked first."""
+    prog = chain()
+    with pytest.raises(KeyError):
+        apply_moves(prog, [DateMove("A", WED), DateMove("NOPE", THU)])
+    assert prog.activities["A"].cstr_type is None

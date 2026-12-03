@@ -9,6 +9,8 @@ interface Props {
   hoursPerDay: number;
   dataDate: string | null;
   diff: Diff | null;
+  /** Activities the user changed, as against those that moved because of it. */
+  changedIds: Set<string>;
   selectedId: string | null;
   onSelect: (activity: Activity) => void;
 }
@@ -23,6 +25,7 @@ export function ActivityPanel({
   hoursPerDay,
   dataDate,
   diff,
+  changedIds,
   selectedId,
   onSelect,
 }: Props) {
@@ -104,6 +107,7 @@ export function ActivityPanel({
         <ActivityTable
           shown={shown}
           hoursPerDay={hoursPerDay}
+          changedIds={changedIds}
           selectedId={selectedId}
           onSelect={onSelect}
         />
@@ -112,6 +116,7 @@ export function ActivityPanel({
           all={activities}
           shown={shown}
           changes={changes}
+          changedIds={changedIds}
           dataDate={dataDate}
           selectedId={selectedId}
           onSelect={onSelect}

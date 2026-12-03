@@ -5,6 +5,7 @@ import { STATUS_LABELS, TASK_TYPE_LABELS } from "../types";
 interface Props {
   shown: Activity[];
   hoursPerDay: number;
+  changedIds: Set<string>;
   selectedId: string | null;
   onSelect: (activity: Activity) => void;
 }
@@ -13,6 +14,7 @@ interface Props {
 export function ActivityTable({
   shown,
   hoursPerDay,
+  changedIds,
   selectedId,
   onSelect,
 }: Props) {
@@ -36,6 +38,7 @@ export function ActivityTable({
               className={[
                 a.task_id === selectedId ? "selected" : "",
                 a.is_critical ? "is-critical" : "",
+                changedIds.has(a.task_id) ? "is-changed" : "",
               ]
                 .filter(Boolean)
                 .join(" ")}
@@ -43,7 +46,10 @@ export function ActivityTable({
                 STATUS_LABELS[a.status] ?? a.status
               }`}
             >
-              <td className="mono">{a.task_code}</td>
+              <td className="mono">
+                {changedIds.has(a.task_id) && <span className="pin" aria-label="changed" />}
+                {a.task_code}
+              </td>
               <td className="name">{a.task_name}</td>
               <td className="mono">{formatDateTime(a.early_start)}</td>
               <td className="mono">{formatDateTime(a.early_finish)}</td>

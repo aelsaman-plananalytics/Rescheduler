@@ -1,34 +1,68 @@
 import { useEffect, useState } from "react";
 
 import { formatDateTime, formatDays, toInputDate } from "../format";
-import type { Activity } from "../types";
+import type { Activity, PendingMove } from "../types";
 import { STATUS_LABELS, TASK_TYPE_LABELS } from "../types";
 
 interface Props {
   activity: Activity;
+  pending: PendingMove | undefined;
   hoursPerDay: number;
   busy: boolean;
-  onMove: (day: string, anchor: "start" | "finish", hard: boolean) => void;
+  onApply: (day: string, anchor: "start" | "finish", hard: boolean) => void;
+  onRemove: () => void;
   onReset: () => void;
 }
 
-export function MovePanel({ activity, hoursPerDay, busy, onMove, onReset }: Props) {
+/**
+ * Where a change is defined.
+ *
+ * The dates shown are the activity's in the **baseline**, because that is what
+ * the server applies every change against. Showing it where the current change
+ * set has put it would invite a move relative to a state that is about to be
+ * discarded and recomputed.
+ */
+export function MovePanel({
+  activity,
+  pending,
+  hoursPerDay,
+  busy,
+  onApply,
+  onRemove,
+  onReset,
+}: Props) {
   const [anchor, setAnchor] = useState<"start" | "finish">("start");
   const [hard, setHard] = useState(false);
   const [day, setDay] = useState("");
 
   const anchored = anchor === "start" ? activity.early_start : activity.early_finish;
 
+  // Changing activity picks up that activity's pending change, if it has one,
+  // so the panel edits what is already proposed rather than silently adding a
+  // second move the server would refuse.
   useEffect(() => {
-    setDay(toInputDate(anchored));
-  }, [activity.task_id, anchor, anchored]);
+    if (pending) {
+      setAnchor(pending.anchor);
+      setHard(pending.hard);
+      setDay(pending.to);
+    } else {
+      setHard(false);
+      setDay(toInputDate(anchored));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activity.task_id]);
 
-  const unchanged = day === toInputDate(anchored);
+  useEffect(() => {
+    if (!pending || pending.anchor !== anchor) setDay(toInputDate(anchored));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [anchor]);
+
+  const unchanged = day === toInputDate(anchored) && !pending;
 
   return (
     <section className="panel">
       <header className="panel-head">
-        <h2>Move</h2>
+        <h2>{pending ? "Change" : "Move"}</h2>
         <button className="link" onClick={onReset}>
           Clear
         </button>
@@ -59,6 +93,7 @@ export function MovePanel({ activity, hoursPerDay, busy, onMove, onReset }: Prop
             <dd className="mono">{formatDays(activity.total_float, hoursPerDay)}</dd>
           </div>
         </dl>
+        <p className="hint">Dates as they stand in the imported programme.</p>
         {activity.constraint && (
           <p className="note">
             Already constrained: {activity.constraint} on{" "}
@@ -70,7 +105,7 @@ export function MovePanel({ activity, hoursPerDay, busy, onMove, onReset }: Prop
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (day) onMove(day, anchor, hard);
+          if (day) onApply(day, anchor, hard);
         }}
       >
         <fieldset>
@@ -117,9 +152,25 @@ export function MovePanel({ activity, hoursPerDay, busy, onMove, onReset }: Prop
             : "Start on or after. The logic still holds, so the activity moves no earlier than its predecessors allow."}
         </p>
 
-        <button type="submit" disabled={busy || !day || unchanged}>
-          {busy ? "Rescheduling..." : "Reschedule"}
-        </button>
+        <div className="actions">
+          <button type="submit" disabled={busy || !day || unchanged}>
+            {busy
+              ? "Rescheduling..."
+              : pending
+                ? "Update change"
+                : "Add change"}
+          </button>
+          {pending && (
+            <button
+              type="button"
+              className="link"
+              disabled={busy}
+              onClick={onRemove}
+            >
+              Remove
+            </button>
+          )}
+        </div>
         {unchanged && <p className="hint">That is where it already sits.</p>}
       </form>
     </section>

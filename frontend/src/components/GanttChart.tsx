@@ -8,6 +8,7 @@ interface Props {
   all: Activity[];
   shown: Activity[];
   changes: Map<string, Change>;
+  changedIds: Set<string>;
   dataDate: string | null;
   selectedId: string | null;
   onSelect: (activity: Activity) => void;
@@ -31,6 +32,7 @@ export function GanttChart({
   all,
   shown,
   changes,
+  changedIds,
   dataDate,
   selectedId,
   onSelect,
@@ -128,7 +130,13 @@ export function GanttChart({
             return (
               <div
                 key={a.task_id}
-                className={`gantt-row ${a.task_id === selectedId ? "selected" : ""}`}
+                className={[
+                  "gantt-row",
+                  a.task_id === selectedId ? "selected" : "",
+                  changedIds.has(a.task_id) ? "is-changed" : "",
+                ]
+                  .filter(Boolean)
+                  .join(" ")}
                 style={{ top: AXIS + row * ROW, height: ROW }}
                 onClick={() => onSelect(a)}
                 title={`${a.task_code}  ${a.task_name}\n${formatDateTime(

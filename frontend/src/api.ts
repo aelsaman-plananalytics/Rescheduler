@@ -1,4 +1,4 @@
-import type { Diff, Programme } from "./types";
+import type { Diff, PendingMove, Programme } from "./types";
 
 /** Vite proxies /api to the backend in development (see vite.config.ts). */
 const BASE = "/api";
@@ -25,24 +25,34 @@ export async function importProgramme(file: File): Promise<Programme> {
   );
 }
 
-export async function moveActivity(
+/**
+ * The whole change set, every time.
+ *
+ * The server applies it to the baseline in one pass, so this is a statement of
+ * what is proposed rather than an instruction to add to what went before. That
+ * also means removing a change needs no separate call.
+ */
+export async function applyChanges(
   programmeId: string,
-  taskId: string,
-  day: string,
-  anchor: "start" | "finish",
-  constraint: string | null,
+  moves: PendingMove[],
 ): Promise<Diff> {
   return unwrap<Diff>(
-    await fetch(`${BASE}/programmes/${programmeId}/move`, {
+    await fetch(`${BASE}/programmes/${programmeId}/changes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // The user picked a day; the backend resolves it to a working instant on
-      // the activity's own calendar.
       body: JSON.stringify({
-        task_id: taskId,
-        to: `${day}T00:00:00`,
-        anchor,
-        constraint,
+        moves: moves.map((m) => ({
+          task_id: m.task_id,
+          // The user picked a day; the backend resolves it to a working
+          // instant on the activity's own calendar.
+          to: `${m.to}T00:00:00`,
+          anchor: m.anchor,
+          constraint: m.hard
+            ? m.anchor === "start"
+              ? "CS_MANDSTART"
+              : "CS_MANDFIN"
+            : null,
+        })),
       }),
     }),
   );

@@ -69,62 +69,110 @@ def test_an_unknown_programme_is_a_clear_404(client):
     assert "import the file again" in response.json()["detail"]
 
 
-# -- moving ------------------------------------------------------------
+# -- changing ----------------------------------------------------------
 
 
-def test_moving_an_activity_returns_a_diff(client, minimal_xer):
-    body = upload(client, minimal_xer).json()
-    target = body["activities"][0]
-    later = "2030-01-07T08:00:00"
-
-    response = client.post(
-        f"/api/programmes/{body['id']}/move",
-        json={"task_id": target["task_id"], "to": later},
+def change(client, programme_id, *moves):
+    return client.post(
+        f"/api/programmes/{programme_id}/changes", json={"moves": list(moves)}
     )
+
+
+def move(task_id, to="2030-01-07T08:00:00", **extra):
+    return {"task_id": task_id, "to": to, **extra}
+
+
+def test_a_change_returns_a_diff(client, minimal_xer):
+    body = upload(client, minimal_xer).json()
+    response = change(client, body["id"], move(body["activities"][0]["task_id"]))
+
     assert response.status_code == 200
     diff = response.json()
     assert diff["completion_before"] == body["completion"]
     assert {"slip_hours", "slip_days", "changes", "newly_negative"} <= diff.keys()
 
 
-def test_a_move_does_not_disturb_the_held_baseline(client, minimal_xer):
-    """A second move must start from the original, not compound on the first."""
+def test_several_activities_move_together(client, minimal_xer):
+    """One reschedule over the whole set, not one per move."""
     body = upload(client, minimal_xer).json()
-    target = body["activities"][0]["task_id"]
+    unfinished = [a for a in body["activities"] if a["status"] != "TK_Complete"]
+    assert len(unfinished) >= 2
 
-    first = client.post(
-        f"/api/programmes/{body['id']}/move",
-        json={"task_id": target, "to": "2030-01-07T08:00:00"},
+    diff = change(
+        client,
+        body["id"],
+        move(unfinished[0]["task_id"], "2030-02-04T08:00:00"),
+        move(unfinished[1]["task_id"], "2030-03-04T08:00:00"),
     ).json()
-    second = client.post(
-        f"/api/programmes/{body['id']}/move",
-        json={"task_id": target, "to": "2030-01-07T08:00:00"},
-    ).json()
+
+    moved = {c["task_code"] for c in diff["changes"] if c["moved"]}
+    assert {unfinished[0]["task_code"], unfinished[1]["task_code"]} <= moved
+
+
+def test_moving_one_activity_twice_is_refused(client, minimal_xer):
+    """Two dates for one activity is a mistake, not a change set."""
+    body = upload(client, minimal_xer).json()
+    task_id = body["activities"][0]["task_id"]
+    response = change(
+        client,
+        body["id"],
+        move(task_id, "2030-02-04T08:00:00"),
+        move(task_id, "2030-03-04T08:00:00"),
+    )
+    assert response.status_code == 422
+    assert "moved twice" in response.json()["detail"]
+
+
+def test_an_empty_change_set_is_the_baseline(client, minimal_xer):
+    body = upload(client, minimal_xer).json()
+    diff = change(client, body["id"]).json()
+    assert diff["changes"] == []
+    assert diff["slip_hours"] == 0
+    assert diff["completion_after"] == body["completion"]
+
+
+def test_a_change_does_not_disturb_the_held_baseline(client, minimal_xer):
+    """The next set must start from the original, not compound on this one."""
+    body = upload(client, minimal_xer).json()
+    target = move(body["activities"][0]["task_id"])
+
+    first = change(client, body["id"], target).json()
+    second = change(client, body["id"], target).json()
 
     assert first == second
     assert client.get(f"/api/programmes/{body['id']}").json() == body
 
 
 def test_moving_an_activity_that_is_not_there_is_a_404(client, minimal_xer):
-    programme_id = upload(client, minimal_xer).json()["id"]
-    response = client.post(
-        f"/api/programmes/{programme_id}/move",
-        json={"task_id": "NOPE", "to": "2030-01-07T08:00:00"},
-    )
-    assert response.status_code == 404
+    body = upload(client, minimal_xer).json()
+    assert change(client, body["id"], move("NOPE")).status_code == 404
 
 
 def test_an_unrecognised_anchor_is_rejected(client, minimal_xer):
     body = upload(client, minimal_xer).json()
-    response = client.post(
-        f"/api/programmes/{body['id']}/move",
-        json={
-            "task_id": body["activities"][0]["task_id"],
-            "to": "2030-01-07T08:00:00",
-            "anchor": "middle",
-        },
+    response = change(
+        client,
+        body["id"],
+        move(body["activities"][0]["task_id"], anchor="middle"),
     )
     assert response.status_code == 400
+
+
+def test_a_displaced_constraint_is_reported_for_each_activity(client, programme_a_xer):
+    """29 Programme A activities already carry one; none may vanish silently."""
+    body = upload(client, programme_a_xer, "programme-a.xer").json()
+    constrained = [a for a in body["activities"] if a["constraint"]][:2]
+    assert len(constrained) == 2
+
+    diff = change(
+        client,
+        body["id"],
+        *[move(a["task_id"], "2027-06-01T08:00:00") for a in constrained],
+    ).json()
+
+    assert len(diff["replaced_constraints"]) == 2
+    for a in constrained:
+        assert any(r.startswith(a["task_code"] + ":") for r in diff["replaced_constraints"])
 
 
 # -- the store ---------------------------------------------------------
@@ -151,11 +199,9 @@ def test_the_real_programme_imports_and_moves(client, programme_a_xer):
     assert body["critical_count"] == 2
 
     critical = next(a for a in body["activities"] if a["task_code"] == "PA-3530")
-    response = client.post(
-        f"/api/programmes/{body['id']}/move",
-        json={"task_id": critical["task_id"], "to": "2027-11-22T08:00:00"},
-    )
-    diff = response.json()
+    diff = change(
+        client, body["id"], move(critical["task_id"], "2027-11-22T08:00:00")
+    ).json()
     assert diff["slip_hours"] == 40.0
     assert diff["slip_days"] == 5.0
     assert diff["completion_after"] == "2027-11-26T16:00:00"
@@ -184,9 +230,6 @@ def test_the_real_programme_reports_nothing(client, programme_a_xer):
 def test_a_change_carries_criticality_both_ways(client, minimal_xer):
     """The views redraw from the diff, so they need the state after it too."""
     body = upload(client, minimal_xer).json()
-    diff = client.post(
-        f"/api/programmes/{body['id']}/move",
-        json={"task_id": body["activities"][0]["task_id"], "to": "2030-01-07T08:00:00"},
-    ).json()
-    for change in diff["changes"]:
-        assert {"critical_before", "critical_after"} <= change.keys()
+    diff = change(client, body["id"], move(body["activities"][0]["task_id"])).json()
+    for row in diff["changes"]:
+        assert {"critical_before", "critical_after"} <= row.keys()

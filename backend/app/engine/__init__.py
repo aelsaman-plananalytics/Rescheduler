@@ -11,7 +11,7 @@ from .calendars import (
 from .clndr_data import ClndrDataError, Node, parse_clndr_data
 from .diff import ActivityChange, ScheduleDiff, diff_schedules
 from .limitations import Limitation, check_support
-from .moves import DateMove, MoveResult, apply_move
+from .moves import DateMove, MoveResult, Replaced, apply_move, apply_moves
 from .network import CircularLogicError, Network, build_network
 from .scheduler import Schedule, ScheduledActivity, schedule
 
@@ -25,12 +25,14 @@ __all__ = [
     "MoveResult",
     "Network",
     "Node",
+    "Replaced",
     "Schedule",
     "ScheduleDiff",
     "ScheduledActivity",
     "Shift",
     "WorkCalendar",
     "apply_move",
+    "apply_moves",
     "build_network",
     "build_work_calendar",
     "build_work_calendars",

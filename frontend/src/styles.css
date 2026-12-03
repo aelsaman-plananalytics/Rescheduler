@@ -891,3 +891,85 @@ button.link {
   transform: rotate(45deg);
   border-radius: 0;
 }
+
+/* The change set: what is being proposed, listed rather than implied. */
+.changeset {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.changeset li {
+  position: relative;
+  padding: 8px 64px 8px 10px;
+  border-left: 2px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
+  margin-bottom: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.changeset li.selected {
+  background: var(--selected);
+}
+
+.changeset-what {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  overflow: hidden;
+}
+
+.changeset-what .code {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.changeset-when {
+  margin-top: 3px;
+  font-size: 0.76rem;
+}
+
+.mandatory {
+  color: var(--critical);
+}
+
+.changeset .remove {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  font-size: 0.74rem;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* An activity the user changed, as against one that moved as a result. */
+.pin {
+  display: inline-block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+tr.is-changed td.mono:first-child,
+.gantt-row.is-changed .gantt-label .mono {
+  font-weight: 700;
+}
+
+.gantt-row.is-changed .gantt-label::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--accent);
+}

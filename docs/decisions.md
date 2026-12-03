@@ -259,3 +259,23 @@ Each activity draws where it is now; anything the change moved also draws a holl
 Two things the chart makes visible that a table does not. A bar that lengthens without its duration changing is work spanning a shutdown - moving PA-3530 from 15 November to 20 December stretches it across Christmas and costs 25 days rather than the five the drag suggests. And the span of the whole programme, which is how you see that a change has pushed work past a date that matters.
 
 The chart opens on the data date rather than at the left edge: the scale runs from the earliest actual start in the programme, which on a part-built job is months of finished work with nothing drawn in it.
+
+## 35. Changes apply together, in one pass
+
+The API takes the whole set and schedules once. It does not apply one move, reschedule, apply the next, reschedule again.
+
+**Why:** a change event is a set of things that happen, not a sequence of reschedules. Applying moves one at a time would answer a different question, and the answer would depend on the order they were entered - which is nothing to do with the programme.
+
+The client sends the entire set on every call rather than adding to what went before, so removing a change needs no separate endpoint and the server holds no per-session edit state. The baseline is never touched, so each set is applied to the original rather than compounding on the last.
+
+## 36. One change per activity, and two is refused rather than resolved
+
+`apply_moves` raises if an activity appears twice.
+
+**Why:** two dates for one activity is not a change set, it is a mistake. Keeping the last silently would discard the other without saying which, and there is no reading of "move this to March and also to June" worth guessing at. The panel that builds the set edits an activity's existing change rather than adding a second, so the refusal should never be reached from the UI - it is there for everything that is not the UI.
+
+## 37. What the user changed is marked apart from what moved as a result
+
+Activities carrying a change are marked in both views; the rest simply show their new dates.
+
+**Why:** with one move the distinction is obvious, because only one thing was dragged. With several it stops being obvious, and "this activity moved" and "I moved this activity" are different claims. The report keeps them apart too - *activities changed directly* sits above *activities whose dates moved* in the summary, and on the set that was tested the first was two and the second was nine.

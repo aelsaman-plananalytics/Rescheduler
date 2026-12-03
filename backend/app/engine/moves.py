@@ -1,4 +1,4 @@
-"""A what-if move: the change the user makes before the programme is re-run.
+"""What-if changes: what the user proposes before the programme is re-run.
 
 A move never edits the programme it is given. The baseline schedule has to stay
 available to diff against, and an in-place edit would quietly make the "before"
@@ -10,15 +10,20 @@ is the default because it bends around the logic rather than breaking it. A
 hard `CS_MANDSTART` is a legitimate thing to want and is one argument away, but
 it overrides logic and can drive the programme negative, so it is not what an
 unqualified drag should mean.
+
+Several moves apply together, in one pass. Applying them one at a time and
+rescheduling between each would be a different question - and the wrong one,
+since a change event is a set of things that happen, not a sequence of
+reschedules.
 """
 
 from dataclasses import dataclass, replace
 from datetime import datetime
 
-from app.engine.calendars import build_work_calendars
+from app.engine.calendars import WorkCalendar, build_work_calendars
 from app.parsing.model import Activity, Programme
 
-__all__ = ["DateMove", "MoveResult", "apply_move"]
+__all__ = ["DateMove", "MoveResult", "Replaced", "apply_move", "apply_moves"]
 
 _START_CONSTRAINT = "CS_MSOA"
 _FINISH_CONSTRAINT = "CS_MEOA"
@@ -47,53 +52,96 @@ class DateMove:
 
 
 @dataclass(frozen=True)
+class Replaced:
+    """A constraint a move displaced. Never dropped silently."""
+
+    task_id: str
+    task_code: str
+    constraint: str
+    date: datetime
+
+
+@dataclass(frozen=True)
 class MoveResult:
-    """The moved programme, and what the move displaced getting there."""
+    """The changed programme, and what the changes displaced getting there."""
 
     programme: Programme
-    move: DateMove
-    replaced_constraint: tuple[str, datetime] | None = None
+    moves: tuple[DateMove, ...]
+    replaced: tuple[Replaced, ...] = ()
 
     @property
     def replaced_anything(self) -> bool:
-        return self.replaced_constraint is not None
+        return bool(self.replaced)
 
 
 def apply_move(programme: Programme, move: DateMove) -> MoveResult:
-    """Return a copy of `programme` with the move applied.
+    """One move. A convenience over apply_moves, which is the real operation."""
+    return apply_moves(programme, [move])
 
-    Only the one activity is rebuilt; everything else is shared, because
+
+def apply_moves(programme: Programme, moves) -> MoveResult:
+    """Return a copy of `programme` with every move applied.
+
+    Only the activities named are rebuilt; everything else is shared, because
     nothing in the pass mutates what it reads. The original programme is
     untouched and can still be scheduled as the baseline.
     """
-    if move.task_id not in programme.activities:
-        raise KeyError(f"no activity {move.task_id!r} in this programme")
-    if move.anchor not in ("start", "finish"):
-        raise ValueError(f"anchor must be 'start' or 'finish', not {move.anchor!r}")
+    moves = tuple(moves)
+    _check(programme, moves)
+    if not moves:
+        return MoveResult(programme=programme, moves=())
 
-    target: Activity = programme.activities[move.task_id]
-    displaced = (
-        (target.cstr_type, target.cstr_date)
-        if target.cstr_type and target.cstr_date
-        else None
-    )
-
-    moved = replace(
-        target,
-        cstr_type=move.constraint_type,
-        cstr_date=_constraint_date(programme, target, move),
-    )
+    calendars = build_work_calendars(programme.calendars)
     activities = dict(programme.activities)
-    activities[move.task_id] = moved
+    replaced: list[Replaced] = []
+
+    for move in moves:
+        target: Activity = activities[move.task_id]
+        if target.cstr_type and target.cstr_date:
+            replaced.append(
+                Replaced(
+                    task_id=target.task_id,
+                    task_code=target.task_code,
+                    constraint=target.cstr_type,
+                    date=target.cstr_date,
+                )
+            )
+        activities[move.task_id] = replace(
+            target,
+            cstr_type=move.constraint_type,
+            cstr_date=_constraint_date(programme, calendars, target, move),
+        )
 
     return MoveResult(
         programme=replace(programme, activities=activities),
-        move=move,
-        replaced_constraint=displaced,
+        moves=moves,
+        replaced=tuple(replaced),
     )
 
 
-def _constraint_date(programme: Programme, target: Activity, move: DateMove) -> datetime:
+def _check(programme: Programme, moves) -> None:
+    seen: set[str] = set()
+    for move in moves:
+        if move.task_id not in programme.activities:
+            raise KeyError(f"no activity {move.task_id!r} in this programme")
+        if move.anchor not in ("start", "finish"):
+            raise ValueError(f"anchor must be 'start' or 'finish', not {move.anchor!r}")
+        if move.task_id in seen:
+            # Two dates for one activity is not a change set, it is a mistake.
+            # Silently keeping the last would hide which one was dropped.
+            raise ValueError(
+                f"{programme.activities[move.task_id].task_code} is moved twice; "
+                "change the existing move rather than adding another"
+            )
+        seen.add(move.task_id)
+
+
+def _constraint_date(
+    programme: Programme,
+    calendars: dict[str, WorkCalendar],
+    target: Activity,
+    move: DateMove,
+) -> datetime:
     """Turn "dropped on this day" into a constraint the pass can honour.
 
     The scheduler takes a constraint date exactly as written, time of day
@@ -113,7 +161,7 @@ def _constraint_date(programme: Programme, target: Activity, move: DateMove) -> 
     if not move.snap_to_working_time:
         return move.to
     clndr_id = target.clndr_id or programme.project.clndr_id
-    calendar = build_work_calendars(programme.calendars).get(clndr_id)
+    calendar = calendars.get(clndr_id)
     if calendar is None:
         return move.to
     if move.anchor == "start":
