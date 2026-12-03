@@ -82,15 +82,18 @@ class LimitationOut(BaseModel):
 
 
 class WbsOut(BaseModel):
-    """A WBS node that holds activities, named by its full path.
+    """One node of the work breakdown structure.
 
-    Only nodes with activities of their own are sent: the rest are structure,
-    and a filter listing branches that can select nothing is a filter that
-    wastes the reader's time.
+    The whole tree is sent, intermediate nodes included: grouping the grid by
+    WBS needs the branches an activity hangs beneath, not only the one it
+    hangs from. `activity_count` is how many hang directly here, so a filter
+    can still offer only the branches that can select something.
     """
 
     wbs_id: str
+    parent_wbs_id: str | None
     name: str
+    short_name: str
     path: str
     activity_count: int
 
@@ -272,7 +275,7 @@ class DiffOut(BaseModel):
 
 
 def _wbs_with_activities(programme: Programme) -> list[WbsOut]:
-    """The WBS nodes activities actually hang from, each with its full path.
+    """The whole WBS tree, each node with its full path and its own count.
 
     The path is built by walking parents, with a guard on the walk: a parent
     chain that loops would otherwise hang the import, and nothing in an XER
@@ -283,6 +286,9 @@ def _wbs_with_activities(programme: Programme) -> list[WbsOut]:
         if a.wbs_id:
             counts[a.wbs_id] = counts.get(a.wbs_id, 0) + 1
 
+    def label(node) -> str:
+        return node.wbs_name or node.wbs_short_name
+
     def path_of(wbs_id: str) -> str:
         parts: list[str] = []
         seen: set[str] = set()
@@ -290,22 +296,21 @@ def _wbs_with_activities(programme: Programme) -> list[WbsOut]:
         while current and current not in seen and current in programme.wbs:
             seen.add(current)
             node = programme.wbs[current]
-            parts.append(node.wbs_name or node.wbs_short_name)
+            parts.append(label(node))
             current = node.parent_wbs_id
         return " / ".join(reversed(parts))
 
     rows = [
         WbsOut(
-            wbs_id=wbs_id,
-            name=(
-                programme.wbs[wbs_id].wbs_name
-                or programme.wbs[wbs_id].wbs_short_name
-            )
-            if wbs_id in programme.wbs
-            else wbs_id,
-            path=path_of(wbs_id),
-            activity_count=count,
+            wbs_id=node.wbs_id,
+            parent_wbs_id=(
+                node.parent_wbs_id if node.parent_wbs_id in programme.wbs else None
+            ),
+            name=label(node),
+            short_name=node.wbs_short_name,
+            path=path_of(node.wbs_id),
+            activity_count=counts.get(node.wbs_id, 0),
         )
-        for wbs_id, count in counts.items()
+        for node in programme.wbs.values()
     ]
     return sorted(rows, key=lambda r: r.path)

@@ -1,0 +1,229 @@
+import { useMemo, useState } from "react";
+
+import { FilterPanel, type FilterPanelState } from "../FilterPanel";
+import { SortBuilder } from "../SortBuilder";
+import { toActivities, toWbsNodes } from "../adapt";
+import { BUILT_IN_DIMENSION_NAMES, usefulBuiltInDimensions } from "../grouping/builtInDimensions";
+import { buildGroupTree } from "../grouping/engine";
+import type { Activity as ViewActivity, WbsNode } from "../grouping/types";
+import { applyFilters, type FilterConfig } from "../table/filters";
+import { ScheduleTable } from "../table/ScheduleTable";
+import { buildComparator, buildGroupComparator, type SortKey } from "../table/sortKeys";
+import { ZOOM_LEVELS } from "../table/zoomLevels";
+import type { Activity as Row, Diff, Programme } from "../types";
+
+interface Props {
+  programme: Programme;
+  /** The rescheduled rows: the baseline with the change set applied. */
+  rows: Row[];
+  diff: Diff | null;
+  selectedCode: string | null;
+  onSelect: (taskId: string) => void;
+}
+
+const NO_FILTERS: FilterPanelState = {
+  search: "",
+  status: "incomplete",
+  criticality: "",
+  milestonesOnly: false,
+  weeks: "",
+  floatUnder: "",
+  overdue: false,
+  startFrom: "",
+  startTo: "",
+  finishFrom: "",
+  finishTo: "",
+  wbsIds: [],
+  codes: {},
+  activityIds: [],
+};
+
+/**
+ * Selecting a branch has to mean the branch and everything under it.
+ *
+ * Activities hang from leaf nodes, so a bare "Detailed Design" would match
+ * nothing at all. The filter module has no WBS tree knowledge by design, so
+ * the expansion belongs to whoever owns the tree, which is here.
+ */
+function withDescendants(ids: string[], nodes: WbsNode[]): string[] {
+  const children = new Map<string, string[]>();
+  for (const node of nodes) {
+    if (!node.parentId) continue;
+    children.set(node.parentId, [...(children.get(node.parentId) ?? []), node.id]);
+  }
+  const out = new Set<string>();
+  const walk = (id: string) => {
+    if (out.has(id)) return;
+    out.add(id);
+    for (const child of children.get(id) ?? []) walk(child);
+  };
+  ids.forEach(walk);
+  return [...out];
+}
+
+/** The WBS as a list in tree order, with a depth, so it reads as a hierarchy. */
+function wbsOptions(nodes: WbsNode[]) {
+  const ids = new Set(nodes.map((n) => n.id));
+  const childrenOf = new Map<string | null, WbsNode[]>();
+  for (const node of nodes) {
+    const key = node.parentId && ids.has(node.parentId) ? node.parentId : null;
+    childrenOf.set(key, [...(childrenOf.get(key) ?? []), node]);
+  }
+  const out: Array<{ id: string; name: string; depth: number }> = [];
+  const walk = (key: string | null, depth: number) => {
+    for (const node of childrenOf.get(key) ?? []) {
+      out.push({ id: node.id, name: node.name, depth });
+      walk(node.id, depth + 1);
+    }
+  };
+  walk(null, 0);
+  return out;
+}
+
+/**
+ * The programme, as the viewer shows it.
+ *
+ * This is the orchestration the reference project does in its workspace -
+ * turning panel state into a filter config, building the group tree, handing
+ * both to the grid - with the parts that belong to a multi-user app left out.
+ */
+export function ProgrammeView({ programme, rows, diff, selectedCode, onSelect }: Props) {
+  const [filters, setFilters] = useState<FilterPanelState>(NO_FILTERS);
+  const [sort, setSort] = useState<SortKey[]>([]);
+  const [groupBy, setGroupBy] = useState<string[]>(["WBS"]);
+  const [zoom, setZoom] = useState("month");
+
+  const wbsNodes = useMemo(() => toWbsNodes(programme.wbs), [programme.wbs]);
+  const all = useMemo(
+    () => toActivities(programme, rows, diff),
+    [programme, rows, diff],
+  );
+
+  const referenceDate = programme.data_date?.slice(0, 10) ?? "";
+
+  const config: FilterConfig = useMemo(() => {
+    const c: FilterConfig = {};
+    if (filters.search.trim()) c.search = filters.search;
+    if (filters.status === "incomplete") c.incompleteOnly = true;
+    if (filters.status === "complete") c.completeOnly = true;
+    if (filters.status === "notStarted") c.notStartedOnly = true;
+    if (filters.status === "inProgress") c.inProgressOnly = true;
+    if (filters.criticality === "critical") c.criticalOnly = true;
+    if (filters.criticality === "nonCritical") c.nonCriticalOnly = true;
+    if (filters.milestonesOnly) c.milestonesOnly = true;
+    if (filters.overdue && referenceDate) c.overdueOf = referenceDate;
+
+    const weeks = Number(filters.weeks);
+    if (filters.weeks !== "" && Number.isFinite(weeks) && referenceDate) {
+      c.finishingWithinWeeksOf = { referenceDate, weeks };
+    }
+    const floatDays = Number(filters.floatUnder);
+    if (filters.floatUnder !== "" && Number.isFinite(floatDays)) {
+      c.totalFloatUnderDays = floatDays;
+    }
+    if (filters.startFrom || filters.startTo) {
+      c.startsBetween = {
+        from: filters.startFrom || undefined,
+        to: filters.startTo || undefined,
+      };
+    }
+    if (filters.finishFrom || filters.finishTo) {
+      c.finishesBetween = {
+        from: filters.finishFrom || undefined,
+        to: filters.finishTo || undefined,
+      };
+    }
+    if (filters.wbsIds.length > 0) c.wbsIds = withDescendants(filters.wbsIds, wbsNodes);
+    return c;
+  }, [filters, referenceDate, wbsNodes]);
+
+  const shown = useMemo(() => applyFilters(all, config), [all, config]);
+  const dimensions = useMemo(() => usefulBuiltInDimensions(all), [all]);
+  const groups = useMemo(
+    () => buildGroupTree(shown, wbsNodes, groupBy, BUILT_IN_DIMENSION_NAMES),
+    [shown, wbsNodes, groupBy],
+  );
+
+  const activeCount = useMemo(
+    () =>
+      Object.entries(filters).filter(([key, value]) => {
+        if (key === "wbsIds" || key === "activityIds") return (value as string[]).length > 0;
+        if (key === "codes") return Object.keys(value as object).length > 0;
+        return value !== NO_FILTERS[key as keyof FilterPanelState];
+      }).length,
+    [filters],
+  );
+
+  const byCode = useMemo(
+    () => new Map(rows.map((r) => [r.task_code, r.task_id])),
+    [rows],
+  );
+
+  return (
+    <section className="panel activities">
+      <header className="panel-head">
+        <h2>Programme</h2>
+        <span className="muted">
+          {shown.length} of {all.length}
+        </span>
+      </header>
+
+      <div className="view-controls">
+        <FilterPanel
+          filters={filters}
+          activeCount={activeCount}
+          wbsOptions={wbsOptions(wbsNodes)}
+          codeOptions={{}}
+          onChange={setFilters}
+          onClear={() => setFilters({ ...NO_FILTERS, status: "" })}
+        />
+        <SortBuilder keys={sort} onChange={setSort} />
+
+        <label className="field">
+          <span>Group by</span>
+          <select
+            value={groupBy.join("|") || "none"}
+            onChange={(e) =>
+              setGroupBy(e.target.value === "none" ? [] : e.target.value.split("|"))
+            }
+          >
+            <option value="WBS">WBS</option>
+            {dimensions.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+            <option value="none">Nothing</option>
+          </select>
+        </label>
+
+        <label className="field">
+          <span>Zoom</span>
+          <select value={zoom} onChange={(e) => setZoom(e.target.value)}>
+            {Object.keys(ZOOM_LEVELS).map((id) => (
+              <option key={id} value={id}>
+                {id}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <ScheduleTable
+        groups={groups}
+        activities={shown}
+        dataDate={programme.data_date}
+        zoomLevel={zoom}
+        sortActivities={sort.length ? buildComparator(sort) : undefined}
+        sortGroups={sort.length ? buildGroupComparator(sort) : undefined}
+        showBaselineColumns={!!diff}
+        exportTitle={programme.name}
+        onActivityClick={(a: ViewActivity) => {
+          const id = byCode.get(a.activityId);
+          if (id) onSelect(id);
+        }}
+      />
+      {selectedCode && <p className="hint">Selected {selectedCode}</p>}
+    </section>
+  );
+}

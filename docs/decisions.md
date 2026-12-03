@@ -417,3 +417,27 @@ Taken from the reference tool's own filter panel rather than invented: that proj
 **Negative float is its own choice, not a shade of critical.** On a programme where critical means float at or below zero, negative work is buried among hundreds of activities sitting exactly on zero - and negative float is the first thing a planner goes looking for after a change.
 
 The WBS list shows only branches that actually hold activities, each by its full path. A filter offering branches that can select nothing wastes the reader's time.
+
+## 55. The viewer is Gantt-Viewer's, not a second one written here
+
+Its view layer is copied into this repo and kept at its own paths: `grouping/`, `table/`, `print/`, `export/`, the filter, sort and group-by panels, and the modules they read. AG Grid comes with it.
+
+**Why:** the brief was always "Gantt-Viewer with a reschedule engine", and I had read that as being about the scheduling only. Decision 8 - ported not imported - was right about the scheduling internals and wrong as a habit: it stopped me opening the half that transfers. What this repo had instead was a grid I wrote by hand, which grew a search box, then sorting, then filters, one complaint at a time, and still had no WBS at all.
+
+**It cost almost nothing to find out.** The viewing modules reach outside themselves only for dates, status, colours, CSV and print - no auth, no API, no projects. Copied in, they type-checked with zero errors and 314 of their own tests passed unchanged. That is what a clean seam looks like, and it was there to be measured at any point in the last two days.
+
+**What came with it:** WBS grouping with collapsible bands and rolled-up spans, expand-to-level, a column chooser, relationship lines, date-range and overdue and float-under filters, multi-key sorting, CSV export, and a print layout. Every one of those is a thing I would otherwise have written badly.
+
+## 56. The change set is a baseline comparison, and the viewer already had one
+
+A changed activity is adapted into two bars - `baseline` where it was, `current` where it is - because the viewer's model already draws an activity as a list of bars by role, built for comparing a baseline against a current schedule.
+
+**Why this matters more than it sounds:** that is the same question a reschedule asks. Every rollup the grouping engine does per bar role, every variance column, every group-level span now applies to a proposed change without being asked for. The hollow before-bars I had hand-drawn were a worse version of something already there and already tested.
+
+`adapt.ts` is the only seam between the two models, so renames and unit conversions happen in exactly one place. Hours become days there, on each activity's own calendar.
+
+## 57. What the port cost
+
+Dragging a bar to push or pull an activity is gone for now. It lived in the chart written here and the ported one has no such gesture; re-adding it belongs in the ported Gantt pane, against its date scale, not bolted back on.
+
+The grid's own filter and sort modules replaced the ones written here a few hours earlier, and those were deleted rather than left beside them. Two sorting modules disagreeing about where unknown float goes is worse than either.

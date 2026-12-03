@@ -9,6 +9,8 @@
     "build": "vite build"
   },
   "dependencies": {
+    "ag-grid-community": "^32.3.3",
+    "ag-grid-react": "^32.3.3",
     "react": "^18.3.0",
     "react-dom": "^18.3.0"
   },
