@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { barOf, buildScale, monthTicks, xOf, ZOOMS } from "../gantt";
-import { formatDateTime } from "../format";
+import { formatDateTime, formatDays, floatTone } from "../format";
 import type { Activity, Change } from "../types";
+import { STATUS_LABELS, TASK_TYPE_LABELS } from "../types";
 
 interface Props {
   all: Activity[];
@@ -11,22 +12,38 @@ interface Props {
   changedIds: Set<string>;
   dataDate: string | null;
   selectedId: string | null;
+  busy: boolean;
   onSelect: (activity: Activity) => void;
+  onPush: (taskId: string, days: number) => void;
 }
 
-const ROW = 22;
-const AXIS = 26;
-const LABELS = 210;
+const ROW = 24;
+const AXIS = 28;
+
+/** The grid on the left: the activity table, frozen while the chart scrolls. */
+const COLUMNS = [
+  { key: "code", label: "Code", width: 84 },
+  { key: "name", label: "Name", width: 196 },
+  { key: "start", label: "Start", width: 104 },
+  { key: "finish", label: "Finish", width: 104 },
+  { key: "float", label: "Float", width: 54 },
+] as const;
+
+const GRID = COLUMNS.reduce((w, c) => w + c.width, 0);
+
+/** Below this a drag is a click: a bar should be selectable without moving it. */
+const DRAG_THRESHOLD = 3;
 
 /**
- * Bars for the activities, and - once a change has been run - a hollow bar
- * showing where each one used to be. That comparison is the reason to draw a
- * Gantt in this tool at all; a chart of the current dates alone is something
- * P6 already does better.
+ * The programme as a table and a bar chart, in one scrolling plane.
  *
- * The scale is built from every activity rather than the filtered ones, so the
- * axis holds still when the list is narrowed and two filtered views stay
- * comparable.
+ * They are not two views side by side needing their scrolling kept in step -
+ * the grid is the frozen left of the same rows the bars are drawn on, so a row
+ * cannot drift out of line with itself.
+ *
+ * Bars are dragged to push or pull an activity. The drag is measured in whole
+ * days off the scale, and at the widest zoom one pixel is most of a day, so
+ * the finer zooms are where it is usable.
  */
 export function GanttChart({
   all,
@@ -35,12 +52,20 @@ export function GanttChart({
   changedIds,
   dataDate,
   selectedId,
+  busy,
   onSelect,
+  onPush,
 }: Props) {
-  const [zoom, setZoom] = useState(0);
+  const [zoom, setZoom] = useState(1);
   const scale = useMemo(() => buildScale(all, ZOOMS[zoom].pxPerDay), [all, zoom]);
   const scroller = useRef<HTMLDivElement>(null);
   const dataDateX = scale ? xOf(scale, dataDate) : null;
+
+  const [drag, setDrag] = useState<{ taskId: string; dx: number } | null>(null);
+  const started = useRef<{ taskId: string; x: number } | null>(null);
+  const pxPerDay = scale?.pxPerDay ?? 1;
+  const onPushRef = useRef(onPush);
+  onPushRef.current = onPush;
 
   /**
    * Open on the data date, and stay there when the zoom changes.
@@ -51,18 +76,44 @@ export function GanttChart({
    */
   useEffect(() => {
     if (scroller.current && dataDateX !== null) {
-      // scrollLeft is in content coordinates, but the frozen label column
-      // covers the first LABELS pixels of the view - so scrolling to the bar
-      // itself hides it behind the labels rather than showing it.
+      // scrollLeft is in content coordinates, but the frozen grid covers the
+      // first GRID pixels of the view - so scrolling to the bar itself hides
+      // it behind the grid rather than showing it.
       scroller.current.scrollLeft = Math.max(0, dataDateX - 60);
     }
   }, [dataDateX]);
+
+  useEffect(() => {
+    function move(e: MouseEvent) {
+      if (started.current) {
+        setDrag({ taskId: started.current.taskId, dx: e.clientX - started.current.x });
+      }
+    }
+    function release(e: MouseEvent) {
+      const from = started.current;
+      started.current = null;
+      setDrag(null);
+      if (!from) return;
+      const dx = e.clientX - from.x;
+      const days = Math.round(dx / pxPerDay);
+      if (Math.abs(dx) >= DRAG_THRESHOLD && days !== 0) {
+        onPushRef.current(from.taskId, days);
+      }
+    }
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", release);
+    return () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", release);
+    };
+  }, [pxPerDay]);
 
   if (!scale) return <p className="empty">Nothing here has dates to draw.</p>;
 
   const ticks = monthTicks(scale);
   const showingChanges = changes.size > 0;
   const bodyHeight = shown.length * ROW;
+  const draggedDays = drag ? Math.round(drag.dx / pxPerDay) : 0;
 
   return (
     <>
@@ -77,26 +128,35 @@ export function GanttChart({
             {z.label}
           </button>
         ))}
-        {showingChanges && (
-          <span className="legend muted">
-            <i className="swatch was" /> before
-            <i className="swatch now" /> after
-          </span>
-        )}
+        <span className="legend muted">
+          {showingChanges && (
+            <>
+              <i className="swatch was" /> before
+              <i className="swatch now" /> after
+            </>
+          )}
+          <span className="drag-hint">Drag a bar to push or pull it</span>
+        </span>
       </div>
 
-      <div className="gantt-scroll" ref={scroller}>
+      <div className={`gantt-scroll ${drag ? "dragging" : ""}`} ref={scroller}>
         <div
           className="gantt-inner"
-          style={{ width: LABELS + scale.width, height: AXIS + bodyHeight }}
+          style={{ width: GRID + scale.width, height: AXIS + bodyHeight }}
         >
           <div className="gantt-axis" style={{ height: AXIS }}>
-            <div className="gantt-axis-corner" style={{ width: LABELS }} />
+            <div className="gantt-head" style={{ width: GRID }}>
+              {COLUMNS.map((c) => (
+                <span key={c.key} style={{ width: c.width }} className={c.key}>
+                  {c.label}
+                </span>
+              ))}
+            </div>
             {ticks.map((t) => (
               <div
                 key={t.key}
                 className="gantt-month"
-                style={{ left: LABELS + t.x, width: t.width }}
+                style={{ left: GRID + t.x, width: t.width }}
               >
                 <span>{t.label}</span>
               </div>
@@ -107,14 +167,14 @@ export function GanttChart({
             <div
               key={t.key}
               className="gantt-grid"
-              style={{ left: LABELS + t.x, top: AXIS, height: bodyHeight }}
+              style={{ left: GRID + t.x, top: AXIS, height: bodyHeight }}
             />
           ))}
 
           {dataDateX !== null && (
             <div
               className="gantt-datadate"
-              style={{ left: LABELS + dataDateX, top: AXIS, height: bodyHeight }}
+              style={{ left: GRID + dataDateX, top: AXIS, height: bodyHeight }}
               title={`Data date ${formatDateTime(dataDate)}`}
             />
           )}
@@ -126,6 +186,9 @@ export function GanttChart({
             const wasEnd = change?.moved
               ? xOf(scale, change.early_finish_before)
               : null;
+            const movable = a.status !== "TK_Complete" && !busy;
+            const beingDragged = drag?.taskId === a.task_id;
+            const nudge = beingDragged ? draggedDays * scale.pxPerDay : 0;
 
             return (
               <div
@@ -139,23 +202,42 @@ export function GanttChart({
                   .join(" ")}
                 style={{ top: AXIS + row * ROW, height: ROW }}
                 onClick={() => onSelect(a)}
-                title={`${a.task_code}  ${a.task_name}\n${formatDateTime(
-                  a.early_start,
-                )} - ${formatDateTime(a.early_finish)}`}
               >
-                <div
-                  className={`gantt-label ${a.is_critical ? "critical" : ""}`}
-                  style={{ width: LABELS }}
-                >
-                  <span className="mono">{a.task_code}</span>
-                  <span className="gantt-name">{a.task_name}</span>
+                <div className="gantt-cells" style={{ width: GRID }}>
+                  <span
+                    className={`code mono ${a.is_critical ? "critical" : ""}`}
+                    style={{ width: COLUMNS[0].width }}
+                  >
+                    {a.task_code}
+                  </span>
+                  <span
+                    className="name"
+                    style={{ width: COLUMNS[1].width }}
+                    title={`${a.task_name}\n${
+                      TASK_TYPE_LABELS[a.task_type] ?? a.task_type
+                    } - ${STATUS_LABELS[a.status] ?? a.status}`}
+                  >
+                    {a.task_name}
+                  </span>
+                  <span className="mono" style={{ width: COLUMNS[2].width }}>
+                    {formatDateTime(a.early_start)}
+                  </span>
+                  <span className="mono" style={{ width: COLUMNS[3].width }}>
+                    {formatDateTime(a.early_finish)}
+                  </span>
+                  <span
+                    className={`mono right ${floatTone(a.total_float)}`}
+                    style={{ width: COLUMNS[4].width }}
+                  >
+                    {formatDays(a.total_float, a.hours_per_day)}
+                  </span>
                 </div>
 
                 {wasX !== null && wasEnd !== null && bar && (
                   <div
                     className={`gantt-was ${bar.isMilestone ? "milestone" : ""}`}
                     style={{
-                      left: LABELS + wasX,
+                      left: GRID + wasX,
                       width: bar.isMilestone ? undefined : Math.max(3, wasEnd - wasX),
                     }}
                   />
@@ -168,14 +250,32 @@ export function GanttChart({
                       a.is_critical ? "critical" : "",
                       a.status === "TK_Complete" ? "done" : "",
                       change?.moved ? "moved" : "",
+                      movable ? "movable" : "",
+                      beingDragged ? "dragging" : "",
                     ]
                       .filter(Boolean)
                       .join(" ")}
                     style={{
-                      left: LABELS + bar.x,
+                      left: GRID + bar.x + nudge,
                       width: bar.isMilestone ? undefined : bar.width,
                     }}
-                  />
+                    title={`${a.task_code}  ${a.task_name}\n${formatDateTime(
+                      a.early_start,
+                    )} - ${formatDateTime(a.early_finish)}${
+                      movable ? "\nDrag to push or pull" : ""
+                    }`}
+                    onMouseDown={(e) => {
+                      if (!movable) return;
+                      e.preventDefault();
+                      started.current = { taskId: a.task_id, x: e.clientX };
+                    }}
+                  >
+                    {beingDragged && draggedDays !== 0 && (
+                      <span className="drag-label">
+                        {draggedDays > 0 ? `+${draggedDays}` : draggedDays}d
+                      </span>
+                    )}
+                  </div>
                 )}
               </div>
             );

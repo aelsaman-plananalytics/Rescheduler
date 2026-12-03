@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { floatTone, formatDays, formatSlip, toInputDate } from "./format";
+import { addDays, floatTone, formatDays, formatSlip, toInputDate } from "./format";
 
 /**
  * These convert P6's working hours into what a planner reads. They are the
@@ -57,5 +57,33 @@ describe("toInputDate", () => {
 
   it("survives an activity with no date", () => {
     expect(toInputDate(null)).toBe("");
+  });
+});
+
+describe("addDays", () => {
+  it("moves a day forwards and back", () => {
+    expect(addDays("2027-11-15", 7)).toBe("2027-11-22");
+    expect(addDays("2027-11-22", -7)).toBe("2027-11-15");
+  });
+
+  it("rolls over a month and a year", () => {
+    expect(addDays("2027-01-31", 1)).toBe("2027-02-01");
+    expect(addDays("2027-12-31", 1)).toBe("2028-01-01");
+  });
+
+  it("knows February's length, leap year or not", () => {
+    expect(addDays("2027-02-28", 1)).toBe("2027-03-01");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+  });
+
+  it("survives a clock change, which arithmetic on milliseconds does not", () => {
+    // Britain springs forward on 28 March 2027; that day is 23 hours long.
+    expect(addDays("2027-03-27", 1)).toBe("2027-03-28");
+    expect(addDays("2027-03-28", 1)).toBe("2027-03-29");
+    expect(addDays("2027-10-30", 1)).toBe("2027-10-31");
+  });
+
+  it("stands still for nothing", () => {
+    expect(addDays("2027-06-01", 0)).toBe("2027-06-01");
   });
 });

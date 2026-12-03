@@ -8,7 +8,7 @@ import { LogicPanel } from "./components/LogicPanel";
 import { MovePanel } from "./components/MovePanel";
 import { ReportView } from "./components/ReportView";
 import { applyChanges, importProgramme } from "./api";
-import { formatDateTime } from "./format";
+import { addDays, formatDateTime, toInputDate } from "./format";
 import { rescheduled } from "./rescheduled";
 import type { Diff, Link, PendingEdit, PendingLink, Programme } from "./types";
 
@@ -113,6 +113,47 @@ export default function App() {
   const remove = (taskId: string) =>
     run(edits.filter((e) => e.task_id !== taskId), links);
 
+  /**
+   * Push or pull an activity by whole days, from a drag on its bar.
+   *
+   * Measured from where the activity already stands in the change set, not
+   * from the baseline, so a second drag carries on from the first instead of
+   * starting over. Any duration change already proposed for it is kept.
+   */
+  function push(taskId: string, days: number) {
+    if (!programme) return;
+    const baseline = programme.activities.find((a) => a.task_id === taskId);
+    if (!baseline || baseline.status === "TK_Complete") return;
+
+    const existing = edits.find((e) => e.task_id === taskId);
+    const anchor = existing?.anchor ?? "start";
+    const standing =
+      existing?.to ??
+      toInputDate(anchor === "start" ? baseline.early_start : baseline.early_finish);
+    if (!standing) return;
+
+    setSelectedId(taskId);
+    run(
+      [
+        ...edits.filter((e) => e.task_id !== taskId),
+        {
+          task_id: taskId,
+          task_code: baseline.task_code,
+          task_name: baseline.task_name,
+          to: addDays(standing, days),
+          anchor,
+          hard: existing?.hard ?? false,
+          from:
+            anchor === "start" ? baseline.early_start : baseline.early_finish,
+          durationHours: existing?.durationHours ?? null,
+          fromDurationHours: baseline.remaining_hours,
+          hoursPerDay: baseline.hours_per_day,
+        },
+      ],
+      links,
+    );
+  }
+
   const keyOf = (l: { pred_task_id: string; task_id: string; pred_type: string }) =>
     `${l.pred_task_id}|${l.task_id}|${l.pred_type}`;
 
@@ -209,12 +250,13 @@ export default function App() {
         <main>
           <ActivityPanel
             activities={current}
-            hoursPerDay={programme.hours_per_day}
             dataDate={programme.data_date}
             diff={diff}
             changedIds={new Set(edits.map((e) => e.task_id))}
             selectedId={selectedId}
+            busy={busy}
             onSelect={(a) => setSelectedId(a.task_id)}
+            onPush={push}
           />
           <div className="side">
             {baselineSelected ? (

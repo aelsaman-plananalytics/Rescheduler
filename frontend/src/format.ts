@@ -51,3 +51,19 @@ export function floatTone(hours: number | null): string {
   if (hours === 0) return "critical";
   return "";
 }
+
+/**
+ * Shift a date-input day by whole days.
+ *
+ * Built from the parts rather than from a timestamp: adding 86,400,000
+ * milliseconds is wrong twice a year, and a drag across a clock change would
+ * land a day out without anything looking wrong.
+ */
+export function addDays(day: string, delta: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const shifted = new Date(y, m - 1, d + delta);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${shifted.getFullYear()}-${pad(shifted.getMonth() + 1)}-${pad(
+    shifted.getDate(),
+  )}`;
+}

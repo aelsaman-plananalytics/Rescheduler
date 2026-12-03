@@ -363,3 +363,29 @@ The tests themselves were fine and had always passed. What had never been run wa
 **Why:** the Dockerfile built the frontend, copied it into the image and said "One public origin for the UI and API" at the top - and nothing served it. The container gave you an API and a 404 at `/`.
 
 Found immediately after the pytest failure, looking for the same shape of defect: a path that is written down, is relied on by someone else, and that nobody has ever actually walked. The precedence test asserts the body of the API's 404 rather than its status, because a static mount would answer 404 as well and the test would pass while the API had become unreachable.
+
+## 49. The table and the bars are one grid, not two views
+
+The activity table is the frozen left of the Gantt. There is no longer a Table / Gantt toggle.
+
+**Why:** they were two views of the same rows behind a switch, which made the obvious question - where is this row's bar - a matter of flipping across and finding it again. As the frozen columns of the chart, a row and its bar are the same row and cannot drift apart. It is also what P6 and every other planning tool does, so it needs no explaining.
+
+Two panes kept in step by synchronised scrolling would have been the other way, and is strictly worse: it can be out of step, so it eventually will be.
+
+## 50. Bars are dragged to push and pull
+
+A drag on a bar moves the activity by whole days, measured off the scale, and lands as the same constraint a typed date would.
+
+It is measured from where the activity already stands in the change set rather than from the baseline, so a second drag carries on from the first instead of starting over - while the edit itself still replaces rather than stacks, because the server applies one change per activity to the baseline.
+
+Below three pixels a drag is a click, so a bar can be selected without being moved. Completed activities cannot be dragged. At the widest zoom one pixel is most of a day, so the finer zooms are where this is usable.
+
+Dropping a bar on a Saturday is not a problem to guard against: the constraint resolves to the first working instant on that activity's calendar (decision 26), which is how a drag onto 20 November landed on Monday the 22nd.
+
+## 51. A grid track must be told it may be narrower than its contents
+
+`main` uses `minmax(0, 1fr)` and its children `min-width: 0`.
+
+**Why:** `1fr` means `minmax(auto, 1fr)`, and that auto floor is the widest thing inside the track. With the whole programme in there the track grew to three thousand pixels, the scroll container grew with it, and the chart had nothing left to scroll - it simply ran off the side of the window. Both the track and the item in it have to be told, because either one alone still blows out.
+
+The stacked layout under 1100px had the same `1fr` and the same fault, which is what the browser pane was showing.
