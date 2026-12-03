@@ -52,6 +52,8 @@ export interface Change {
   total_float_before: number | null;
   total_float_after: number | null;
   float_lost: number | null;
+  critical_before: boolean;
+  critical_after: boolean;
   moved: boolean;
   became_critical: boolean;
   went_negative: boolean;

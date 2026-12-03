@@ -239,3 +239,23 @@ It also states that the programme of record is unchanged and no schedule file ha
 `@testing-library/react` and jsdom were added for this and nothing else.
 
 **Why it was worth the dependencies:** the section of the report that matters most is the one that could not be seen in a browser. Programme A reports no limitations, so "Not accounted for" never renders against the one real programme available - and that section is precisely what stops a confidently wrong document reaching a client. A component test is the only way to exercise it, along with the negative-float wording on a change that breaks the programme.
+
+## 33. The views show the programme as rescheduled, not the baseline
+
+Importing returns the baseline; a move returns only a diff. Neither on its own is what the user is looking at, so the two are composed in `rescheduled.ts` and both the table and the chart draw from the result.
+
+**Why it matters:** before this, running a move left the activity list showing pre-move dates while the impact panel described the change. Every figure on screen was correct and the screen as a whole said something false - the same failure as colouring a negative-float result green, and found the same way, by looking at it rather than at the tests.
+
+The selection is now held as an id rather than an activity object, because an object captured from the list goes stale the moment a change is run, and a stale date presented as current is precisely what this tool exists to prevent.
+
+The move panel still works from **baseline** dates, because the server applies every move to the baseline rather than stacking it on the last one. Showing it the composed view would invite a move relative to a state the server is about to discard.
+
+## 34. The Gantt exists for the comparison, not for the bars
+
+Each activity draws where it is now; anything the change moved also draws a hollow bar where it was.
+
+**Why build one at all:** a chart of current dates is something P6 already does better. What P6 cannot show is this programme against the same programme after a proposed change, and that is the whole point of the tool. The legend only appears once there is something to compare.
+
+Two things the chart makes visible that a table does not. A bar that lengthens without its duration changing is work spanning a shutdown - moving PA-3530 from 15 November to 20 December stretches it across Christmas and costs 25 days rather than the five the drag suggests. And the span of the whole programme, which is how you see that a change has pushed work past a date that matters.
+
+The chart opens on the data date rather than at the left edge: the scale runs from the earliest actual start in the programme, which on a part-built job is months of finished work with nothing drawn in it.

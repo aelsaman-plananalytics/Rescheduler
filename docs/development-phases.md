@@ -50,6 +50,8 @@ Done. A FastAPI layer (`backend/app/api/`) imports an XER, holds it in memory an
 
 Verified in the browser against the real programme: 432 activities, the two critical ones P6 flags, and a move of PA-3530 reporting the same 5-day slip the API tests assert.
 
+The impact also becomes a change report to send on, and the programme draws as a Gantt chart showing each activity against where it was before the change.
+
 ## Later (v2)
 
 - Resource dependent activities and resource levelling

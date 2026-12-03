@@ -64,6 +64,8 @@ function diff(over: Partial<Diff> = {}): Diff {
         total_float_before: 0,
         total_float_after: 0,
         float_lost: 0,
+        critical_before: true,
+        critical_after: true,
         moved: true,
         became_critical: false,
         went_negative: false,
