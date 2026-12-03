@@ -1,0 +1,72 @@
+/** Mirrors backend/app/api/schemas.py. Dates arrive as ISO strings. */
+
+export interface Activity {
+  task_id: string;
+  task_code: string;
+  task_name: string;
+  task_type: string;
+  status: string;
+  remaining_hours: number | null;
+  early_start: string | null;
+  early_finish: string | null;
+  total_float: number | null;
+  is_critical: boolean;
+  constraint: string | null;
+  constraint_date: string | null;
+}
+
+export interface Programme {
+  id: string;
+  name: string;
+  data_date: string | null;
+  completion: string | null;
+  hours_per_day: number;
+  activity_count: number;
+  relationship_count: number;
+  critical_count: number;
+  activities: Activity[];
+}
+
+export interface Change {
+  task_id: string;
+  task_code: string;
+  task_name: string;
+  early_start_before: string | null;
+  early_start_after: string | null;
+  early_finish_before: string | null;
+  early_finish_after: string | null;
+  total_float_before: number | null;
+  total_float_after: number | null;
+  float_lost: number | null;
+  moved: boolean;
+  became_critical: boolean;
+  went_negative: boolean;
+}
+
+export interface Diff {
+  completion_before: string | null;
+  completion_after: string | null;
+  slip_hours: number | null;
+  slip_days: number | null;
+  replaced_constraint: string | null;
+  moved_count: number;
+  unchanged_count: number;
+  changes: Change[];
+  newly_critical: string[];
+  newly_negative: string[];
+}
+
+export const TASK_TYPE_LABELS: Record<string, string> = {
+  TT_Task: "Task",
+  TT_Mile: "Start milestone",
+  TT_FinMile: "Finish milestone",
+  TT_LOE: "Level of effort",
+  TT_WBS: "WBS summary",
+  TT_Rsrc: "Resource dependent",
+};
+
+export const STATUS_LABELS: Record<string, string> = {
+  TK_NotStart: "Not started",
+  TK_Active: "In progress",
+  TK_Complete: "Complete",
+};

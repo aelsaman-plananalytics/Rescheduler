@@ -74,6 +74,39 @@ def test_replacing_an_existing_constraint_is_reported_not_silent():
     assert result.replaced_constraint == ("CS_MSOA", TUE)
 
 
+def test_a_date_dropped_on_a_weekend_lands_on_the_next_working_morning():
+    """A user picks a day; a constraint needs an instant work can happen in."""
+    saturday = datetime(2027, 1, 9, 0, 0)
+    moved = apply_move(chain(), DateMove("A", saturday)).programme
+    assert moved.activities["A"].cstr_date == datetime(2027, 1, 11, 8, 0)
+
+
+def test_a_date_dropped_on_a_working_day_lands_at_the_start_of_it():
+    midnight = datetime(2027, 1, 6, 0, 0)
+    moved = apply_move(chain(), DateMove("A", midnight)).programme
+    assert moved.activities["A"].cstr_date == WED
+
+
+def test_a_finish_drag_lands_on_the_last_working_instant_instead():
+    saturday = datetime(2027, 1, 9, 0, 0)
+    move = DateMove("A", saturday, anchor="finish")
+    moved = apply_move(chain(), move).programme
+    assert moved.activities["A"].cstr_date == datetime(2027, 1, 8, 16, 0)
+
+
+def test_an_exact_datetime_can_be_demanded():
+    """Constraints read from elsewhere carry their own time and must survive.
+
+    The pass honours a constraint date exactly, which is what puts the eleven
+    CS_MEOA milestones in BLSS where P6 puts them. Snapping is about what a
+    drag means, so a caller that is not dragging turns it off.
+    """
+    noon_on_a_sunday = datetime(2027, 1, 10, 12, 0)
+    move = DateMove("A", noon_on_a_sunday, snap_to_working_time=False)
+    moved = apply_move(chain(), move).programme
+    assert moved.activities["A"].cstr_date == noon_on_a_sunday
+
+
 def test_moving_an_activity_that_is_not_there_is_an_error():
     with pytest.raises(KeyError):
         apply_move(chain(), DateMove("NOPE", WED))

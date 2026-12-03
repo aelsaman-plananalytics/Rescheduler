@@ -24,9 +24,9 @@ It is validated against the real programme rather than against the documentation
 
 Not yet covered, because BLSS exercises none of it: LOE and WBS summary activities, ALAP, expected finish, and the Actual Dates out-of-sequence mode.
 
-**Phase 4 (validation) is satisfied and Phase 5 (move and diff) is in.** Dragging an activity writes a constraint onto a copy of the programme and re-runs the same pass; the diff reports the completion slip in working hours and days, which activities moved, float eroded, newly critical work and new negative float. No date arithmetic lives outside the scheduler, so every number in a diff comes from the pass that matches P6.
+**All six phases are in.** Import an XER, pick an activity, drag it to a date, and read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. No date arithmetic lives outside the scheduler, so every number on screen comes from the pass that matches P6.
 
-Next: Phase 6, the UI.
+Not yet covered, because BLSS exercises none of it: LOE and WBS summary activities, ALAP, expected finish, and the Actual Dates out-of-sequence mode.
 
 ```
 cd backend
@@ -34,7 +34,13 @@ venv\Scripts\activate
 pytest
 ```
 
-191 tests with the real fixture present, 143 without it - the private-fixture tests skip rather than fail, so a fresh clone is green.
+207 backend tests with the real fixture present, 159 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 10 of its own:
+
+```
+cd frontend
+npm install
+npm test
+```
 
 ## Running locally
 

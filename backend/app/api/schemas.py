@@ -1,0 +1,166 @@
+"""What the API sends over the wire.
+
+These are a view of the engine's own objects, not a second model of the
+programme. Nothing here calculates anything: a field that holds a date holds a
+date the scheduler produced.
+"""
+
+from datetime import datetime
+
+from pydantic import BaseModel
+
+from app.engine.diff import ActivityChange, ScheduleDiff
+from app.engine.scheduler import Schedule
+from app.parsing.model import Activity, Programme
+
+
+class ActivityOut(BaseModel):
+    """One row in the activity table."""
+
+    task_id: str
+    task_code: str
+    task_name: str
+    task_type: str
+    status: str
+    remaining_hours: float | None
+    early_start: datetime | None
+    early_finish: datetime | None
+    total_float: float | None
+    is_critical: bool
+    constraint: str | None
+    constraint_date: datetime | None
+
+    @classmethod
+    def build(cls, activity: Activity, schedule: Schedule) -> "ActivityOut":
+        computed = schedule[activity.task_id]
+        return cls(
+            task_id=activity.task_id,
+            task_code=activity.task_code,
+            task_name=activity.task_name,
+            task_type=activity.task_type,
+            status=activity.status_code,
+            remaining_hours=activity.remain_drtn_hr_cnt,
+            early_start=computed.early_start,
+            early_finish=computed.early_finish,
+            total_float=computed.total_float,
+            is_critical=computed.is_critical,
+            constraint=activity.cstr_type,
+            constraint_date=activity.cstr_date,
+        )
+
+
+class ProgrammeOut(BaseModel):
+    """What the user gets back after importing a file."""
+
+    id: str
+    name: str
+    data_date: datetime | None
+    completion: datetime | None
+    hours_per_day: float
+    activity_count: int
+    relationship_count: int
+    critical_count: int
+    activities: list[ActivityOut]
+
+    @classmethod
+    def build(cls, programme_id: str, programme: Programme, schedule: Schedule, name: str):
+        rows = [
+            ActivityOut.build(a, schedule)
+            for a in sorted(programme.activities.values(), key=lambda a: a.task_code)
+        ]
+        calendar = programme.calendars.get(programme.project.clndr_id)
+        return cls(
+            id=programme_id,
+            name=name,
+            data_date=programme.data_date,
+            completion=schedule.project_finish,
+            hours_per_day=(calendar.day_hr_cnt if calendar and calendar.day_hr_cnt else 8.0),
+            activity_count=len(programme.activities),
+            relationship_count=len(programme.relationships),
+            critical_count=sum(1 for r in rows if r.is_critical),
+            activities=rows,
+        )
+
+
+class MoveIn(BaseModel):
+    """A drag, as the UI reports it."""
+
+    task_id: str
+    to: datetime
+    anchor: str = "start"
+    constraint: str | None = None
+
+
+class ChangeOut(BaseModel):
+    task_id: str
+    task_code: str
+    task_name: str
+    early_start_before: datetime | None
+    early_start_after: datetime | None
+    early_finish_before: datetime | None
+    early_finish_after: datetime | None
+    total_float_before: float | None
+    total_float_after: float | None
+    float_lost: float | None
+    moved: bool
+    became_critical: bool
+    went_negative: bool
+
+    @classmethod
+    def build(cls, change: ActivityChange, name: str) -> "ChangeOut":
+        return cls(
+            task_id=change.task_id,
+            task_code=change.task_code,
+            task_name=name,
+            early_start_before=change.early_start_before,
+            early_start_after=change.early_start_after,
+            early_finish_before=change.early_finish_before,
+            early_finish_after=change.early_finish_after,
+            total_float_before=change.total_float_before,
+            total_float_after=change.total_float_after,
+            float_lost=change.float_lost,
+            moved=change.moved,
+            became_critical=change.became_critical,
+            went_negative=change.went_negative,
+        )
+
+
+class DiffOut(BaseModel):
+    """The answer to "what did that do?"."""
+
+    completion_before: datetime | None
+    completion_after: datetime | None
+    slip_hours: float | None
+    slip_days: float | None
+    replaced_constraint: str | None
+    moved_count: int
+    unchanged_count: int
+    changes: list[ChangeOut]
+    newly_critical: list[str]
+    newly_negative: list[str]
+
+    @classmethod
+    def build(
+        cls,
+        diff: ScheduleDiff,
+        programme: Programme,
+        replaced: tuple[str, datetime] | None,
+    ) -> "DiffOut":
+        def name(task_id: str) -> str:
+            activity = programme.activities.get(task_id)
+            return activity.task_name if activity else ""
+
+        return cls(
+            completion_before=diff.completion_before,
+            completion_after=diff.completion_after,
+            slip_hours=diff.completion_slip_hours,
+            slip_days=diff.completion_slip_days,
+            replaced_constraint=(
+                f"{replaced[0]} {replaced[1]:%Y-%m-%d %H:%M}" if replaced else None
+            ),
+            moved_count=len(diff.moved),
+            unchanged_count=diff.unchanged,
+            changes=[ChangeOut.build(c, name(c.task_id)) for c in diff.changes],
+            newly_critical=[c.task_code for c in diff.newly_critical],
+            newly_negative=[c.task_code for c in diff.newly_negative],
+        )

@@ -44,6 +44,10 @@ Done, by `backend/tests/test_scheduler_blss.py`: rescheduling BLSS unchanged rep
 
 - Import, pick an activity, move it, read the diff
 
+Done. A FastAPI layer (`backend/app/api/`) imports an XER, holds it in memory and runs moves against it; a React page lists the activities, filters to critical or unfinished work, and shows the impact. The browser never does schedule arithmetic - it renders what the pass returned, and the only numbers it computes are hours-to-days for display.
+
+Verified in the browser against the real programme: 432 activities, the two critical ones P6 flags, and a move of BSS-3530 reporting the same 5-day slip the API tests assert.
+
 ## Later (v2)
 
 - Resource dependent activities and resource levelling

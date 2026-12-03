@@ -171,3 +171,27 @@ A move never edits the programme it is given, because the baseline has to stay s
 The consequences are real. A `CS_MANDSTART` on the last activity of a three-activity chain pulls it in front of its own predecessors, drives all three negative, and makes the *completion date improve*, because the constrained activity is no longer the last thing to finish. A diff that reported the slip without the negative float would be actively misleading, which is why it carries both.
 
 **What this does not rest on:** which constraint P6 itself writes when a planner drags a bar in the Gantt chart. The XER records constraints that exist, not how they were created, so a single exported file cannot settle it. Two exports of the same programme - one before a change made in P6, one after - would.
+
+## 25. An imported programme is held in memory and nowhere else
+
+The API keeps a bounded number of imported programmes in a process-local store, and writes nothing to disk.
+
+**Why:** the subject matter is real client programmes. The tool is a read-only viewer run locally, so an import is a working session rather than a record, and the safest place for a client's schedule is a place it never gets written to. The cap exists so a long session importing one file after another cannot grow without limit; the oldest is dropped first.
+
+The store holds the baseline schedule alongside the programme, so a move always starts from the original rather than compounding on the previous move.
+
+## 26. A drag names a day; the constraint it becomes names an instant
+
+The pass honours a constraint date exactly as written, time of day included - that is what puts the eleven `CS_MEOA` milestones in BLSS where P6 puts them, and it must not change. But a user dropping a bar picks a day, and a constraint at midnight on a Sunday would hold an activity to a moment no work can happen in.
+
+So the gesture is resolved in `moves.py`, where a move is interpreted: forward to the first working instant for a start drag, back to the last one for a finish drag, on the activity's own calendar. `snap_to_working_time=False` turns it off for a caller supplying a precise datetime.
+
+**Why there:** translating a gesture is part of what a move means. Doing it in the pass would change how constraints read from the file behave; doing it in the UI would put calendar arithmetic in the browser, where there is no calendar.
+
+This is a decision about what a drag means, not a claim about what P6 does with a constraint date that falls in non-working time. That remains unverified.
+
+## 27. An improvement bought with negative float is not shown as an improvement
+
+The impact headline is red whenever anything has gone negative, whatever the completion date did.
+
+**Why:** a mandatory constraint can pull the last activity in front of its own predecessors. The programme then *finishes earlier on paper* while being unbuildable - moving BSS-3530 to a mandatory February date shortens BLSS by five days and drives two activities negative. A green "5 days earlier" on that result would be the single most misleading thing the tool could say, so the diff reports the slip and the negative float together and colours the headline for the worse of the two.
