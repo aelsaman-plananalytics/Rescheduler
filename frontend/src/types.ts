@@ -32,7 +32,9 @@ export interface Limitation {
 
 export interface WbsNode {
   wbs_id: string;
+  parent_wbs_id: string | null;
   name: string;
+  short_name: string;
   path: string;
   activity_count: number;
 }

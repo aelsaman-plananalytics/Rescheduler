@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 
-import { ActivityPanel } from "./components/ActivityPanel";
+import { ProgrammeView } from "./components/ProgrammeView";
 import { ChangeSetPanel } from "./components/ChangeSetPanel";
 import { DiffPanel } from "./components/DiffPanel";
 import { LimitationsPanel } from "./components/LimitationsPanel";
@@ -269,16 +269,12 @@ export default function App() {
 
       {programme && (
         <main>
-          <ActivityPanel
-            activities={current}
-            wbs={programme.wbs}
-            dataDate={programme.data_date}
+          <ProgrammeView
+            programme={programme}
+            rows={current}
             diff={diff}
-            changedIds={new Set(edits.map((e) => e.task_id))}
-            selectedId={selectedId}
-            busy={busy}
-            onSelect={(a) => setSelectedId(a.task_id)}
-            onPush={push}
+            selectedCode={baselineSelected?.task_code ?? null}
+            onSelect={setSelectedId}
           />
           <div className="side">
             {baselineSelected ? (

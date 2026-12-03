@@ -423,8 +423,13 @@ def test_the_programme_comes_back_with_its_wbs(client, programme_a_xer):
     """The planner's way of navigating a programme, so the filter needs it."""
     body = upload(client, programme_a_xer, "programme-a.xer").json()
 
-    assert len(body["wbs"]) == 46
+    # The whole tree, not only the branches that hold activities: grouping
+    # needs the parents an activity hangs beneath.
+    assert len(body["wbs"]) == 73
+    assert sum(1 for w in body["wbs"] if w["activity_count"]) == 46
     assert sum(w["activity_count"] for w in body["wbs"]) == 432
+    assert any(w["parent_wbs_id"] for w in body["wbs"])
+    assert sum(1 for w in body["wbs"] if w["parent_wbs_id"] is None) == 1
     assert all(w["path"] for w in body["wbs"])
     assert body["wbs"] == sorted(body["wbs"], key=lambda w: w["path"])
     assert all(a["wbs_id"] for a in body["activities"])
