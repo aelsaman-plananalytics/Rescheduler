@@ -4,10 +4,11 @@ import type { Diff } from "../types";
 interface Props {
   diff: Diff;
   hoursPerDay: number;
+  stale: boolean;
   onReport?: () => void;
 }
 
-export function DiffPanel({ diff, hoursPerDay, onReport }: Props) {
+export function DiffPanel({ diff, hoursPerDay, stale, onReport }: Props) {
   const slip = diff.slip_hours ?? 0;
   // An earlier completion date bought with negative float is not an
   // improvement, and must not be coloured as one. A mandatory constraint can
@@ -20,10 +21,10 @@ export function DiffPanel({ diff, hoursPerDay, onReport }: Props) {
     .sort((a, b) => (b.float_lost ?? 0) - (a.float_lost ?? 0));
 
   return (
-    <section className="panel">
+    <section className={`panel ${stale ? "stale" : ""}`}>
       <header className="panel-head">
-        <h2>Impact</h2>
-        {onReport && (
+        <h2>Impact{stale ? " (out of date)" : ""}</h2>
+        {onReport && !stale && (
           <button className="link" onClick={onReport}>
             Report
           </button>

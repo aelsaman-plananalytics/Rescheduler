@@ -417,3 +417,21 @@ def test_an_export_with_circular_logic_is_refused_and_the_loop_named(
 
     assert response.status_code == 422
     assert "circular logic" in response.json()["detail"]
+
+
+def test_the_programme_comes_back_with_its_wbs(client, programme_a_xer):
+    """The planner's way of navigating a programme, so the filter needs it."""
+    body = upload(client, programme_a_xer, "programme-a.xer").json()
+
+    assert len(body["wbs"]) == 46
+    assert sum(w["activity_count"] for w in body["wbs"]) == 432
+    assert all(w["path"] for w in body["wbs"])
+    assert body["wbs"] == sorted(body["wbs"], key=lambda w: w["path"])
+    assert all(a["wbs_id"] for a in body["activities"])
+
+
+def test_a_wbs_path_names_its_whole_branch(client, programme_a_xer):
+    body = upload(client, programme_a_xer, "programme-a.xer").json()
+    deepest = max(body["wbs"], key=lambda w: w["path"].count(" / "))
+    assert deepest["path"].endswith(deepest["name"])
+    assert " / " in deepest["path"]

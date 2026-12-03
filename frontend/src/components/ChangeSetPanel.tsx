@@ -6,7 +6,9 @@ interface Props {
   edits: PendingEdit[];
   links: PendingLink[];
   busy: boolean;
+  unrun: boolean;
   selectedId: string | null;
+  onReschedule: () => void;
   onSelect: (taskId: string) => void;
   onRemove: (taskId: string) => void;
   onRemoveLink: (link: PendingLink) => void;
@@ -25,7 +27,9 @@ export function ChangeSetPanel({
   edits,
   links,
   busy,
+  unrun,
   selectedId,
+  onReschedule,
   onSelect,
   onRemove,
   onRemoveLink,
@@ -44,6 +48,19 @@ export function ChangeSetPanel({
           Clear all
         </button>
       </header>
+
+      <button
+        className="reschedule"
+        onClick={onReschedule}
+        disabled={busy || !unrun}
+      >
+        {busy ? "Rescheduling..." : unrun ? "Reschedule" : "Rescheduled"}
+      </button>
+      {unrun && (
+        <p className="hint">
+          Nothing below reflects these changes until the programme is run.
+        </p>
+      )}
 
       <ul className="changeset">
         {edits.map((e) => (

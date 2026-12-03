@@ -16,6 +16,7 @@ function activity(over: Partial<Activity> = {}): Activity {
     task_name: "An activity",
     task_type: "TT_Task",
     status: "TK_NotStart",
+    wbs_id: "w1",
     remaining_hours: 40,
     hours_per_day: 8,
     early_start: "2027-01-04T08:00:00",
