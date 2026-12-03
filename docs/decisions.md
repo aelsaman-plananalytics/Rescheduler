@@ -347,3 +347,19 @@ Importing an XER that fails to schedule returns 422 with the reason, whatever th
 An unknown `sched_calendar_on_relationship_lag` or `critical_path_type` is reported as unsupported, with what will happen instead.
 
 **Why:** both silently fall back - to the predecessor's calendar, and to total float. The checker used to describe an unrecognised lag calendar as "implemented, but never checked", which claims the tool does something it does not. Overstating coverage in the one place built to state coverage honestly is worse than the gap it was describing.
+
+## 47. The documented way to run the tests is the way they get run
+
+`backend/pytest.ini` puts the backend directory on `sys.path`, so `pytest` works from there.
+
+**Why it was needed:** `python -m pytest` adds the working directory to `sys.path`; bare `pytest` does not. There was no pytest configuration at all, so the suite could only ever be collected through the first form - and the README told you to use the second. Sixteen modules failed to import on `ModuleNotFoundError: No module named 'app'`.
+
+The tests themselves were fine and had always passed. What had never been run was the command written down for someone else to run, because the only person running them was using a different one. A count of passing tests is a claim about an invocation as much as about the code.
+
+## 48. The image serves the UI it builds
+
+`app.main` mounts the compiled frontend at the root when `frontend/dist` exists, after the API routes so they are matched first. Absent in development, where Vite serves the UI itself.
+
+**Why:** the Dockerfile built the frontend, copied it into the image and said "One public origin for the UI and API" at the top - and nothing served it. The container gave you an API and a 404 at `/`.
+
+Found immediately after the pytest failure, looking for the same shape of defect: a path that is written down, is relied on by someone else, and that nobody has ever actually walked. The precedence test asserts the body of the API's 404 rather than its status, because a static mount would answer 404 as well and the test would pass while the API had become unreachable.
