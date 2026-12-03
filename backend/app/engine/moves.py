@@ -12,9 +12,10 @@ it overrides logic and can drive the programme negative, so it is not what an
 unqualified drag should mean.
 """
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from datetime import datetime
 
+from app.engine.calendars import build_work_calendars
 from app.parsing.model import Activity, Programme
 
 __all__ = ["DateMove", "MoveResult", "apply_move"]
@@ -36,6 +37,7 @@ class DateMove:
     to: datetime
     anchor: str = "start"
     constraint: str | None = None
+    snap_to_working_time: bool = True
 
     @property
     def constraint_type(self) -> str:
@@ -76,7 +78,11 @@ def apply_move(programme: Programme, move: DateMove) -> MoveResult:
         else None
     )
 
-    moved = replace(target, cstr_type=move.constraint_type, cstr_date=move.to)
+    moved = replace(
+        target,
+        cstr_type=move.constraint_type,
+        cstr_date=_constraint_date(programme, target, move),
+    )
     activities = dict(programme.activities)
     activities[move.task_id] = moved
 
@@ -85,3 +91,31 @@ def apply_move(programme: Programme, move: DateMove) -> MoveResult:
         move=move,
         replaced_constraint=displaced,
     )
+
+
+def _constraint_date(programme: Programme, target: Activity, move: DateMove) -> datetime:
+    """Turn "dropped on this day" into a constraint the pass can honour.
+
+    The scheduler takes a constraint date exactly as written, time of day
+    included - that is what makes the eleven `CS_MEOA` milestones in Programme A come
+    out right, and it must not change. But a user dropping a bar picks a day,
+    not an instant, and a constraint at midnight on a Sunday would hold an
+    activity to a moment no work can happen in.
+
+    So the gesture is resolved here, where a move is interpreted, rather than
+    in the pass: forwards to the first working instant for a start, back to the
+    last one for a finish. A caller that means a precise datetime - a
+    constraint read from another file, say - turns this off.
+
+    This is a decision about what a drag means, not a claim about what P6 does
+    with a constraint date in non-working time. That is unverified.
+    """
+    if not move.snap_to_working_time:
+        return move.to
+    clndr_id = target.clndr_id or programme.project.clndr_id
+    calendar = build_work_calendars(programme.calendars).get(clndr_id)
+    if calendar is None:
+        return move.to
+    if move.anchor == "start":
+        return calendar.next_working_start(move.to)
+    return calendar.previous_working_finish(move.to)
