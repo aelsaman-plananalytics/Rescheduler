@@ -279,3 +279,25 @@ The client sends the entire set on every call rather than adding to what went be
 Activities carrying a change are marked in both views; the rest simply show their new dates.
 
 **Why:** with one move the distinction is obvious, because only one thing was dragged. With several it stops being obvious, and "this activity moved" and "I moved this activity" are different claims. The report keeps them apart too - *activities changed directly* sits above *activities whose dates moved* in the summary, and on the set that was tested the first was two and the second was nine.
+
+## 38. A change can be a date, a duration, or both - so it is an edit, not a move
+
+`DateMove` became `Edit`, `apply_moves` became `apply_edits`, and the API takes `edits` rather than `moves`.
+
+**Why rename rather than add a field:** "moves" carrying a duration change would be a name that lies, and the cost of that is paid later by whoever reads it. The rename is mechanical and the concept genuinely changed.
+
+**Why both in one edit:** shortening an activity and pulling it forward is one change to the programme, not two. Keeping them separate would also collide with one-change-per-activity (decision 36) - the user would have to choose which half to express.
+
+Duration needed no new scheduling. The pass already reads `remain_drtn_hr_cnt`; an edit simply writes a different one. The original duration follows on work that has not started, which is what P6 does, and is left alone once it has - at that point the original is history and only the remainder is a scheduling input.
+
+## 39. Days in, hours out, on the activity's own calendar
+
+Durations are typed in days and stored in hours, converted using the calendar the activity actually uses - so `ActivityOut` carries its own `hours_per_day` rather than the project's.
+
+**Why not the project's:** five days means forty hours on an eight-hour calendar and sixty on a twelve-hour one. Programme A has a single calendar so the two can never disagree there, which is exactly the kind of place a wrong assumption would sit undetected until a programme with two calendars arrived.
+
+## 40. A four-hour activity frees up the afternoon
+
+Shortening an activity to half a day lets its FS successor start at noon, not the next morning.
+
+**Why this is written down:** the test asserting otherwise was written first, from the shift-end rule in decision 18, and it was wrong. That rule sends a successor to 08:00 when the predecessor finishes at a shift *end* - because no work remains that day. Noon is ordinary working time, so the successor picks up there and the whole chain comes in by half a day. The rule is about where work can begin, not about days.

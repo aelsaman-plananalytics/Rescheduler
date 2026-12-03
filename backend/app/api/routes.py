@@ -10,7 +10,7 @@ from fastapi import APIRouter, File, HTTPException, UploadFile
 from app.api.schemas import ChangesIn, DiffOut, ProgrammeOut
 from app.api.store import store
 from app.engine.diff import diff_schedules
-from app.engine.moves import DateMove, apply_moves
+from app.engine.edits import Edit, apply_edits
 from app.engine.scheduler import schedule
 from app.parsing import XerParseError, parse_programme
 
@@ -60,31 +60,32 @@ def apply_changes(programme_id: str, changes: ChangesIn) -> DiffOut:
 
     They go on in one pass and the programme is rescheduled once, because a
     change event is a set of things that happen rather than a sequence of
-    reschedules - moving two activities and rescheduling between them answers
+    reschedules - changing two activities and rescheduling between them answers
     a different question.
 
-    The held programme is never modified; apply_moves works on a copy, so the
+    The held programme is never modified; apply_edits works on a copy, so the
     baseline stays available and the next set starts from the original rather
     than compounding on this one.
     """
     held = _held(programme_id)
-    for move in changes.moves:
-        if move.task_id not in held.programme.activities:
-            raise HTTPException(404, f"no activity {move.task_id!r} in this programme")
-        if move.anchor not in ("start", "finish"):
+    for edit in changes.edits:
+        if edit.task_id not in held.programme.activities:
+            raise HTTPException(404, f"no activity {edit.task_id!r} in this programme")
+        if edit.anchor not in ("start", "finish"):
             raise HTTPException(400, "anchor must be 'start' or 'finish'")
 
     try:
-        result = apply_moves(
+        result = apply_edits(
             held.programme,
             [
-                DateMove(
-                    task_id=m.task_id,
-                    to=m.to,
-                    anchor=m.anchor,
-                    constraint=m.constraint,
+                Edit(
+                    task_id=e.task_id,
+                    to=e.to,
+                    anchor=e.anchor,
+                    constraint=e.constraint,
+                    duration_hours=e.duration_hours,
                 )
-                for m in changes.moves
+                for e in changes.edits
             ],
         )
         after = schedule(result.programme)

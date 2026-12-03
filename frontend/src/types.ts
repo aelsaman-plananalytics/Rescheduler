@@ -7,6 +7,8 @@ export interface Activity {
   task_type: string;
   status: string;
   remaining_hours: number | null;
+  /** The activity's own calendar: days typed in convert on this, not the project's. */
+  hours_per_day: number;
   early_start: string | null;
   early_finish: string | null;
   total_float: number | null;
@@ -44,18 +46,23 @@ export interface Programme {
 /**
  * One proposed change, held by the browser until it is sent.
  *
- * `from` is the baseline date at that anchor, kept for display: the report and
- * the change list both have to say what the activity is being moved *from*,
- * and the baseline is what the server applies every change against.
+ * `to` moves the activity, `durationHours` changes how long it takes, and
+ * either may be null - a change can be one, the other, or both. The `from`
+ * fields are the baseline values, kept for display: the report and the change
+ * list both have to say what is being changed *from*, and the baseline is what
+ * the server applies every change against.
  */
-export interface PendingMove {
+export interface PendingEdit {
   task_id: string;
   task_code: string;
   task_name: string;
-  to: string;
+  to: string | null;
   anchor: "start" | "finish";
   hard: boolean;
   from: string | null;
+  durationHours: number | null;
+  fromDurationHours: number | null;
+  hoursPerDay: number;
 }
 
 export interface Change {

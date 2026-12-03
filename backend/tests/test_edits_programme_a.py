@@ -11,7 +11,7 @@ from datetime import datetime
 import pytest
 
 from app.engine.diff import diff_schedules
-from app.engine.moves import DateMove, apply_move
+from app.engine.edits import Edit, apply_edit
 from app.engine.scheduler import schedule
 from app.parsing import parse_programme
 
@@ -35,7 +35,7 @@ def ids(programme_a):
 
 
 def move(programme_a, ids, code, to):
-    return schedule(apply_move(programme_a, DateMove(ids[code], to)).programme)
+    return schedule(apply_edit(programme_a, Edit(ids[code], to)).programme)
 
 
 def test_the_baseline_is_not_disturbed_by_a_move(programme_a, baseline, ids):
@@ -116,8 +116,8 @@ def test_a_move_onto_a_constrained_activity_reports_what_it_displaced(programme_
     constrained = next(
         a for a in programme_a.activities.values() if a.cstr_type and a.cstr_date
     )
-    result = apply_move(
-        programme_a, DateMove(constrained.task_id, datetime(2027, 7, 1, 8, 0))
+    result = apply_edit(
+        programme_a, Edit(constrained.task_id, datetime(2027, 7, 1, 8, 0))
     )
     assert result.replaced_anything
     assert [(r.task_code, r.constraint, r.date) for r in result.replaced] == [

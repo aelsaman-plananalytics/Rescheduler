@@ -17,6 +17,7 @@ function activity(over: Partial<Activity> = {}): Activity {
     task_type: "TT_Task",
     status: "TK_NotStart",
     remaining_hours: 40,
+    hours_per_day: 8,
     early_start: "2027-01-04T08:00:00",
     early_finish: "2027-01-08T16:00:00",
     total_float: 0,
