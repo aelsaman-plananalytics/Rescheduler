@@ -4,6 +4,8 @@ import { ActivityTable } from "./components/ActivityTable";
 import { DiffPanel } from "./components/DiffPanel";
 import { LimitationsPanel } from "./components/LimitationsPanel";
 import { MovePanel } from "./components/MovePanel";
+import { ReportView } from "./components/ReportView";
+import type { AppliedMove } from "./components/ReportView";
 import { importProgramme, moveActivity } from "./api";
 import { formatDateTime } from "./format";
 import type { Activity, Diff, Programme } from "./types";
@@ -12,6 +14,10 @@ export default function App() {
   const [programme, setProgramme] = useState<Programme | null>(null);
   const [selected, setSelected] = useState<Activity | null>(null);
   const [diff, setDiff] = useState<Diff | null>(null);
+  // What the diff is a diff of. The report has to describe the change, not
+  // just its consequences, and the selection can move on afterwards.
+  const [applied, setApplied] = useState<AppliedMove | null>(null);
+  const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -48,11 +54,25 @@ export default function App() {
           hard ? (anchor === "start" ? "CS_MANDSTART" : "CS_MANDFIN") : null,
         ),
       );
+      setApplied({ activity: selected, anchor, hard });
     } catch (e) {
       setError(e instanceof Error ? e.message : "That move could not be run.");
     } finally {
       setBusy(false);
     }
+  }
+
+  if (reporting && programme && applied && diff) {
+    return (
+      <div className="app">
+        <ReportView
+          programme={programme}
+          move={applied}
+          diff={diff}
+          onClose={() => setReporting(false)}
+        />
+      </div>
+    );
   }
 
   return (
@@ -140,7 +160,11 @@ export default function App() {
               </section>
             )}
             {diff && (
-              <DiffPanel diff={diff} hoursPerDay={programme.hours_per_day} />
+              <DiffPanel
+                diff={diff}
+                hoursPerDay={programme.hours_per_day}
+                onReport={applied ? () => setReporting(true) : undefined}
+              />
             )}
           </div>
         </main>

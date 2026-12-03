@@ -485,3 +485,195 @@ button.link {
   font-size: 0.78rem;
   margin: 10px 0 0;
 }
+
+/* The change report. On screen it is a preview of a document; in print it is
+   the document, so the application around it is removed entirely. */
+.report-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+
+.report {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 40px 44px;
+  max-width: 920px;
+  margin: 0 auto 40px;
+  line-height: 1.55;
+  font-size: 0.88rem;
+}
+
+.report h1 {
+  font-size: 1.35rem;
+  margin: 0 0 18px;
+}
+
+.report h2 {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--muted);
+  margin: 30px 0 10px;
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--line);
+}
+
+.report h3 {
+  font-size: 0.86rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+  margin: 16px 0 6px;
+  border: 0;
+  padding: 0;
+}
+
+.report header {
+  border-bottom: 2px solid var(--ink);
+  padding-bottom: 14px;
+}
+
+.report .meta {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: start;
+  gap: 4px 48px;
+}
+
+.report .meta > div {
+  display: block;
+}
+
+.report .meta dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.report .meta dd {
+  font-size: 0.9rem;
+}
+
+.report p {
+  margin: 8px 0;
+}
+
+.report .change-line {
+  font-size: 1rem;
+}
+
+.report .report-headline {
+  font-size: 1.3rem;
+  font-weight: 600;
+  margin: 4px 0 10px;
+}
+
+.report .basis,
+.report .footnote {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.report .footnote {
+  margin-top: 22px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.report-alarm {
+  border: 1px solid var(--critical);
+  border-left-width: 3px;
+  border-radius: 4px;
+  padding: 10px 14px;
+  margin: 14px 0;
+}
+
+.report-alarm p {
+  margin: 6px 0;
+}
+
+.report table {
+  margin: 10px 0 4px;
+  font-size: 0.82rem;
+}
+
+.report thead th {
+  background: none;
+  border-bottom: 1px solid var(--ink);
+}
+
+.report tbody tr {
+  cursor: default;
+}
+
+.report tbody tr:hover {
+  background: none;
+}
+
+.report td {
+  white-space: normal;
+}
+
+.report .summary-table {
+  max-width: 420px;
+}
+
+.report ul {
+  margin: 6px 0;
+  padding-left: 20px;
+}
+
+.report li {
+  margin-bottom: 5px;
+}
+
+@media print {
+  /* Only the document prints: no application chrome, no buttons, and the
+     report's own frame disappears because the page is the frame. */
+  .app > .top,
+  .app > main,
+  .app > .limitations,
+  .app > .error,
+  .app > .placeholder,
+  .report-actions {
+    display: none !important;
+  }
+
+  .app {
+    padding: 0;
+    max-width: none;
+  }
+
+  .report {
+    border: 0;
+    border-radius: 0;
+    padding: 0;
+    margin: 0;
+    max-width: none;
+    background: #fff;
+    color: #000;
+    font-size: 10.5pt;
+  }
+
+  .report section {
+    break-inside: avoid;
+  }
+
+  .report tr,
+  .report .report-alarm {
+    break-inside: avoid;
+  }
+
+  .report thead {
+    display: table-header-group;
+  }
+
+  @page {
+    margin: 18mm;
+  }
+}
