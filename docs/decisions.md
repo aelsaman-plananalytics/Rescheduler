@@ -153,3 +153,21 @@ Two activities in one programme is thin evidence. The rule is principled rather 
 The pass sorts the network topologically and raises `CircularLogicError`, naming the activities in the loop. It does not sweep repeatedly until the dates stop moving.
 
 **Why:** both approaches agree on an acyclic network, so the choice only matters when there is a loop - and there the repeat-until-stable form either fails to terminate or quietly settles on dates that mean nothing. P6 reports circular logic and declines to schedule. For a what-if tool the silent version is the worse failure: the user moves an activity, gets a plausible set of dates back, and nothing says the answer is meaningless.
+
+## 23. A move is an input change, and the diff invents nothing
+
+Dragging an activity writes a constraint onto a *copy* of the programme and re-runs the same pass that is validated against P6. The diff only reads two finished schedules; there is no scheduling logic anywhere outside `scheduler.py`.
+
+**Why:** the goal is to behave exactly as P6 does, and the pass is the only part that has been proved to. Any date arithmetic living in the move or the diff would be a second, unvalidated scheduler - and it would be the one producing the numbers the user actually reads. Keeping those layers inert means every date in a diff came out of the pass that matches P6 on 243 activities.
+
+A move never edits the programme it is given, because the baseline has to stay schedulable to compare against.
+
+## 24. A drag is a soft start constraint by default
+
+`CS_MSOA` (start on or after), with the constraint type a parameter so a caller can ask for `CS_MANDSTART` instead.
+
+**Why:** a soft constraint bends around the logic; a mandatory one overrides it and can drive the programme negative. Dragging a bar should mean the first unless the user says otherwise - the second is a deliberate act with consequences that need showing.
+
+The consequences are real. A `CS_MANDSTART` on the last activity of a three-activity chain pulls it in front of its own predecessors, drives all three negative, and makes the *completion date improve*, because the constrained activity is no longer the last thing to finish. A diff that reported the slip without the negative float would be actively misleading, which is why it carries both.
+
+**What this does not rest on:** which constraint P6 itself writes when a planner drags a bar in the Gantt chart. The XER records constraints that exist, not how they were created, so a single exported file cannot settle it. Two exports of the same programme - one before a change made in P6, one after - would.

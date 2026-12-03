@@ -33,6 +33,8 @@ Still outstanding, because Programme A contains no instance of any of them and c
 - Re-schedule each fixture XER unchanged; compare early/late dates and float per activity against P6's stored values
 - Pass = match to the hour. Every mismatch is investigated, not tolerated
 
+Done, by `backend/tests/test_scheduler_programme_a.py`: rescheduling Programme A unchanged reproduces P6's own stored output for all 243 unfinished activities - every early and late date, total and free float, the critical path and the project finish. One programme is one programme, though; a second exported XER would test it against a different shape of network.
+
 ## Phase 5: The move action and diff
 
 - A move = a temporary constraint, duration change or logic change, then a full re-run
