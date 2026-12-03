@@ -24,6 +24,10 @@ export default function App() {
   const [edits, setEdits] = useState<PendingEdit[]>([]);
   const [links, setLinks] = useState<PendingLink[]>([]);
   const [diff, setDiff] = useState<Diff | null>(null);
+  // A signature of the set that produced `diff`. The programme reproduces F9,
+  // so changes are collected and then run; this is how the screen can tell
+  // that what it is showing is no longer the answer to what is proposed.
+  const [ranAs, setRanAs] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -52,6 +56,7 @@ export default function App() {
       setEdits([]);
       setLinks([]);
       setDiff(null);
+      setRanAs(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file could not be read.");
     } finally {
@@ -59,22 +64,36 @@ export default function App() {
     }
   }
 
-  /** Send the whole set and keep what came back. An empty set clears the diff. */
-  async function run(nextEdits: PendingEdit[], nextLinks: PendingLink[]) {
-    if (!programme) return;
+  const signature = (e: PendingEdit[], l: PendingLink[]) => JSON.stringify([e, l]);
+  /** True when the set has changed since it was last scheduled. */
+  const unrun = signature(edits, links) !== ranAs;
+
+  /** Collect a change. Nothing is scheduled until Reschedule is pressed. */
+  function propose(nextEdits: PendingEdit[], nextLinks: PendingLink[]) {
     setEdits(nextEdits);
     setLinks(nextLinks);
-    // Cleared up front, not just before a request. Undoing the change that
-    // failed empties the set and returns early, and a stale error left on
-    // screen then says the tool is still broken when it is not.
+    // Cleared up front: undoing the change that failed should not leave an
+    // error on screen saying the tool is still broken when it is not.
     setError(null);
     if (nextEdits.length === 0 && nextLinks.length === 0) {
       setDiff(null);
+      setRanAs(null);
+    }
+  }
+
+  /** Run the whole set against the baseline, in one pass. */
+  async function reschedule() {
+    if (!programme) return;
+    if (edits.length === 0 && links.length === 0) {
+      setDiff(null);
+      setRanAs(null);
       return;
     }
     setBusy(true);
+    setError(null);
     try {
-      setDiff(await applyChanges(programme.id, nextEdits, nextLinks));
+      setDiff(await applyChanges(programme.id, edits, links));
+      setRanAs(signature(edits, links));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Those changes could not be run.");
     } finally {
@@ -107,11 +126,11 @@ export default function App() {
     // One change per activity: editing replaces, it never stacks. The server
     // refuses two edits on one activity, and so should the thing that builds
     // the set.
-    run([...edits.filter((e) => e.task_id !== edit.task_id), edit], links);
+    propose([...edits.filter((e) => e.task_id !== edit.task_id), edit], links);
   }
 
   const remove = (taskId: string) =>
-    run(edits.filter((e) => e.task_id !== taskId), links);
+    propose(edits.filter((e) => e.task_id !== taskId), links);
 
   /**
    * Push or pull an activity by whole days, from a drag on its bar.
@@ -133,7 +152,7 @@ export default function App() {
     if (!standing) return;
 
     setSelectedId(taskId);
-    run(
+    propose(
       [
         ...edits.filter((e) => e.task_id !== taskId),
         {
@@ -158,13 +177,13 @@ export default function App() {
     `${l.pred_task_id}|${l.task_id}|${l.pred_type}`;
 
   const addLink = (link: PendingLink) =>
-    run(edits, [...links.filter((l) => keyOf(l) !== keyOf(link)), link]);
+    propose(edits, [...links.filter((l) => keyOf(l) !== keyOf(link)), link]);
 
   function cutLink(link: Link) {
     if (!programme) return;
     const codeOf = (id: string) =>
       programme.activities.find((a) => a.task_id === id)?.task_code ?? id;
-    run(edits, [
+    propose(edits, [
       ...links.filter((l) => keyOf(l) !== keyOf(link)),
       {
         ...link,
@@ -176,9 +195,11 @@ export default function App() {
   }
 
   const undoLink = (link: PendingLink) =>
-    run(edits, links.filter((l) => keyOf(l) !== keyOf(link)));
+    propose(edits, links.filter((l) => keyOf(l) !== keyOf(link)));
 
-  if (reporting && programme && diff && (edits.length > 0 || links.length > 0)) {
+  // Never report a set that has not been scheduled: the figures would be
+  // the answer to a different question than the changes listed beside them.
+  if (reporting && programme && diff && !unrun) {
     return (
       <div className="app">
         <ReportView
@@ -250,6 +271,7 @@ export default function App() {
         <main>
           <ActivityPanel
             activities={current}
+            wbs={programme.wbs}
             dataDate={programme.data_date}
             diff={diff}
             changedIds={new Set(edits.map((e) => e.task_id))}
@@ -293,17 +315,20 @@ export default function App() {
               edits={edits}
               links={links}
               busy={busy}
+              unrun={unrun}
+              onReschedule={reschedule}
               selectedId={selectedId}
               onSelect={setSelectedId}
               onRemove={remove}
               onRemoveLink={undoLink}
-              onClear={() => run([], [])}
+              onClear={() => propose([], [])}
             />
 
             {diff && (
               <DiffPanel
                 diff={diff}
                 hoursPerDay={programme.hours_per_day}
+                stale={unrun}
                 onReport={() => setReporting(true)}
               />
             )}

@@ -1,10 +1,15 @@
 import { useMemo, useState } from "react";
 
 import { GanttChart } from "./GanttChart";
-import type { Activity, Diff } from "../types";
+import { activeCount, applyFilters, CLEARED, NO_FILTERS } from "../filtering";
+import type { Filters } from "../filtering";
+import { nextKeys, sortActivities } from "../sorting";
+import type { SortField, SortKey } from "../sorting";
+import type { Activity, Diff, WbsNode } from "../types";
 
 interface Props {
   activities: Activity[];
+  wbs: WbsNode[];
   dataDate: string | null;
   diff: Diff | null;
   /** Activities the user changed, as against those that moved because of it. */
@@ -25,6 +30,7 @@ interface Props {
  */
 export function ActivityPanel({
   activities,
+  wbs,
   dataDate,
   diff,
   changedIds,
@@ -33,28 +39,25 @@ export function ActivityPanel({
   onSelect,
   onPush,
 }: Props) {
-  const [query, setQuery] = useState("");
-  const [criticalOnly, setCriticalOnly] = useState(false);
-  const [hideComplete, setHideComplete] = useState(true);
+  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
+  const [sort, setSort] = useState<SortKey[]>([]);
+  const [open, setOpen] = useState(false);
 
-  const shown = useMemo(() => {
-    const needle = query.trim().toLowerCase();
-    return activities.filter((a) => {
-      if (criticalOnly && !a.is_critical) return false;
-      if (hideComplete && a.status === "TK_Complete") return false;
-      if (!needle) return true;
-      return (
-        a.task_code.toLowerCase().includes(needle) ||
-        a.task_name.toLowerCase().includes(needle)
-      );
-    });
-  }, [activities, query, criticalOnly, hideComplete]);
+  const set = <K extends keyof Filters>(key: K, value: Filters[K]) =>
+    setFilters({ ...filters, [key]: value });
+
+  const shown = useMemo(
+    () => sortActivities(applyFilters(activities, filters), sort),
+    [activities, filters, sort],
+  );
 
   const changes = useMemo(() => {
     const map = new Map<string, Diff["changes"][number]>();
     for (const c of diff?.changes ?? []) map.set(c.task_id, c);
     return map;
   }, [diff]);
+
+  const on = activeCount(filters);
 
   return (
     <section className="panel activities">
@@ -68,28 +71,102 @@ export function ActivityPanel({
       <div className="filters">
         <input
           type="search"
-          value={query}
+          value={filters.query}
           placeholder="Search code or name"
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => set("query", e.target.value)}
           aria-label="Search activities"
         />
-        <label>
-          <input
-            type="checkbox"
-            checked={criticalOnly}
-            onChange={(e) => setCriticalOnly(e.target.checked)}
-          />
-          Critical only
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={hideComplete}
-            onChange={(e) => setHideComplete(e.target.checked)}
-          />
-          Hide complete
-        </label>
+        <button className={`chip ${on ? "on" : ""}`} onClick={() => setOpen(!open)}>
+          Filters{on ? ` (${on})` : ""}
+        </button>
+        {on > 0 && (
+          <button className="link" onClick={() => setFilters(CLEARED)}>
+            Clear
+          </button>
+        )}
+        {sort.length > 0 && (
+          <button className="link" onClick={() => setSort([])}>
+            Unsort
+          </button>
+        )}
       </div>
+
+      {open && (
+        <div className="filter-panel">
+          <label className="field">
+            <span>Status</span>
+            <select
+              value={filters.status}
+              onChange={(e) => set("status", e.target.value as Filters["status"])}
+            >
+              <option value="">Any status</option>
+              <option value="incomplete">Not finished</option>
+              <option value="notStarted">Not started</option>
+              <option value="inProgress">In progress</option>
+              <option value="complete">Complete</option>
+            </select>
+          </label>
+
+          <label className="field">
+            <span>Float</span>
+            <select
+              value={filters.criticality}
+              onChange={(e) =>
+                set("criticality", e.target.value as Filters["criticality"])
+              }
+            >
+              <option value="">Any float</option>
+              <option value="critical">Critical</option>
+              <option value="nonCritical">Not critical</option>
+              <option value="negative">Negative float</option>
+            </select>
+          </label>
+
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={filters.milestonesOnly}
+              onChange={(e) => set("milestonesOnly", e.target.checked)}
+            />
+            Milestones only
+          </label>
+
+          <div className="wbs">
+            <div className="wbs-head">
+              <span className="muted">
+                WBS{filters.wbsIds.length ? ` (${filters.wbsIds.length})` : ""}
+              </span>
+              {filters.wbsIds.length > 0 && (
+                <button className="link" onClick={() => set("wbsIds", [])}>
+                  All
+                </button>
+              )}
+            </div>
+            <ul>
+              {wbs.map((node) => (
+                <li key={node.wbs_id}>
+                  <label title={node.path}>
+                    <input
+                      type="checkbox"
+                      checked={filters.wbsIds.includes(node.wbs_id)}
+                      onChange={() =>
+                        set(
+                          "wbsIds",
+                          filters.wbsIds.includes(node.wbs_id)
+                            ? filters.wbsIds.filter((id) => id !== node.wbs_id)
+                            : [...filters.wbsIds, node.wbs_id],
+                        )
+                      }
+                    />
+                    <span className="wbs-path">{node.path}</span>
+                    <span className="muted">{node.activity_count}</span>
+                  </label>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
 
       {shown.length === 0 ? (
         <p className="empty">Nothing matches that.</p>
@@ -102,6 +179,8 @@ export function ActivityPanel({
           dataDate={dataDate}
           selectedId={selectedId}
           busy={busy}
+          sort={sort}
+          onSort={(field: SortField) => setSort(nextKeys(sort, field))}
           onSelect={onSelect}
           onPush={onPush}
         />

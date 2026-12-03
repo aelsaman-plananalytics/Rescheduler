@@ -6,6 +6,7 @@ export interface Activity {
   task_name: string;
   task_type: string;
   status: string;
+  wbs_id: string | null;
   remaining_hours: number | null;
   /** The activity's own calendar: days typed in convert on this, not the project's. */
   hours_per_day: number;
@@ -27,6 +28,13 @@ export interface Limitation {
   severity: "unsupported" | "unverified";
   message: string;
   count: number;
+}
+
+export interface WbsNode {
+  wbs_id: string;
+  name: string;
+  path: string;
+  activity_count: number;
 }
 
 export interface Link {
@@ -61,6 +69,7 @@ export interface Programme {
   critical_by: string;
   limitations: Limitation[];
   activities: Activity[];
+  wbs: WbsNode[];
   links: Link[];
 }
 

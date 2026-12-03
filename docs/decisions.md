@@ -389,3 +389,31 @@ Dropping a bar on a Saturday is not a problem to guard against: the constraint r
 **Why:** `1fr` means `minmax(auto, 1fr)`, and that auto floor is the widest thing inside the track. With the whole programme in there the track grew to three thousand pixels, the scroll container grew with it, and the chart had nothing left to scroll - it simply ran off the side of the window. Both the track and the item in it have to be told, because either one alone still blows out.
 
 The stacked layout under 1100px had the same `1fr` and the same fault, which is what the browser pane was showing.
+
+## 52. Changes are collected, then run - the tool has an F9
+
+Editing an activity, dragging a bar or changing a link adds to the change set. Nothing is scheduled until **Reschedule** is pressed.
+
+**Why:** the whole tool reproduces what P6 does when you press F9, so it should have an F9. Running on every keystroke was mine, not P6's, and it answers a different question - it makes each change look like it stands alone when the point of a change set is the effect of the set.
+
+It also makes the stale case explicit rather than impossible. Once the set has moved on from what produced the figures on screen, the impact panel is dimmed and titled *out of date*, and **the Report button is withdrawn**: a document stating figures that are not the answer to the changes listed beside them is the worst thing this tool could hand someone.
+
+## 53. Missing is not zero, in sorting as in parsing
+
+The grid sorts on any column, ascending then descending then off. Values that are not there sort last in both directions, and that decision is taken before the direction is applied.
+
+**Why:** an activity with no total float is unknown, not zero. Sorting it as zero files it among the most critical work in the programme - the most misleading place it could go. And negating the missing-value answer along with everything else would sweep unknowns to the top the moment the column is reversed, which is the opposite of the intent.
+
+This is the same rule as decision 13, which is about reading blanks out of the XER. It applies again wherever an absent value meets an ordering.
+
+Ties break on the activity code, so clicking a header twice cannot shuffle rows that tie on the sorted column.
+
+## 54. The filters are the ones a planner reaches for
+
+Status, float, milestones, WBS and text, with a count of how many are on and one control to clear them.
+
+Taken from the reference tool's own filter panel rather than invented: that project had already worked out that these are the questions people ask of a programme. Three of them - status, criticality, text - were all this had, which is enough to look at a programme and not enough to work on one.
+
+**Negative float is its own choice, not a shade of critical.** On a programme where critical means float at or below zero, negative work is buried among hundreds of activities sitting exactly on zero - and negative float is the first thing a planner goes looking for after a change.
+
+The WBS list shows only branches that actually hold activities, each by its full path. A filter offering branches that can select nothing wastes the reader's time.

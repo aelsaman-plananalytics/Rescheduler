@@ -23,6 +23,7 @@ class ActivityOut(BaseModel):
     task_name: str
     task_type: str
     status: str
+    wbs_id: str | None
     remaining_hours: float | None
     # The activity's own calendar, not the project's: a duration typed in days
     # means different hours on a 8-hour calendar than on a 12-hour one.
@@ -48,6 +49,7 @@ class ActivityOut(BaseModel):
             task_name=activity.task_name,
             task_type=activity.task_type,
             status=activity.status_code,
+            wbs_id=activity.wbs_id,
             remaining_hours=activity.remain_drtn_hr_cnt,
             hours_per_day=(
                 calendar.day_hr_cnt if calendar and calendar.day_hr_cnt else 8.0
@@ -79,6 +81,20 @@ class LimitationOut(BaseModel):
         )
 
 
+class WbsOut(BaseModel):
+    """A WBS node that holds activities, named by its full path.
+
+    Only nodes with activities of their own are sent: the rest are structure,
+    and a filter listing branches that can select nothing is a filter that
+    wastes the reader's time.
+    """
+
+    wbs_id: str
+    name: str
+    path: str
+    activity_count: int
+
+
 class LinkOut(BaseModel):
     """One relationship, as the UI needs to show and cut it."""
 
@@ -102,6 +118,7 @@ class ProgrammeOut(BaseModel):
     critical_by: str
     limitations: list[LimitationOut]
     activities: list[ActivityOut]
+    wbs: list[WbsOut]
     # The logic, so the browser can show an activity's links and cut them.
     links: list[LinkOut]
 
@@ -130,6 +147,7 @@ class ProgrammeOut(BaseModel):
                 LimitationOut.build(limit) for limit in check_support(programme)
             ],
             activities=rows,
+            wbs=_wbs_with_activities(programme),
             links=[
                 LinkOut(
                     pred_task_id=r.pred_task_id,
@@ -251,3 +269,43 @@ class DiffOut(BaseModel):
             newly_critical=[c.task_code for c in diff.newly_critical],
             newly_negative=[c.task_code for c in diff.newly_negative],
         )
+
+
+def _wbs_with_activities(programme: Programme) -> list[WbsOut]:
+    """The WBS nodes activities actually hang from, each with its full path.
+
+    The path is built by walking parents, with a guard on the walk: a parent
+    chain that loops would otherwise hang the import, and nothing in an XER
+    guarantees it does not.
+    """
+    counts: dict[str, int] = {}
+    for a in programme.activities.values():
+        if a.wbs_id:
+            counts[a.wbs_id] = counts.get(a.wbs_id, 0) + 1
+
+    def path_of(wbs_id: str) -> str:
+        parts: list[str] = []
+        seen: set[str] = set()
+        current: str | None = wbs_id
+        while current and current not in seen and current in programme.wbs:
+            seen.add(current)
+            node = programme.wbs[current]
+            parts.append(node.wbs_name or node.wbs_short_name)
+            current = node.parent_wbs_id
+        return " / ".join(reversed(parts))
+
+    rows = [
+        WbsOut(
+            wbs_id=wbs_id,
+            name=(
+                programme.wbs[wbs_id].wbs_name
+                or programme.wbs[wbs_id].wbs_short_name
+            )
+            if wbs_id in programme.wbs
+            else wbs_id,
+            path=path_of(wbs_id),
+            activity_count=count,
+        )
+        for wbs_id, count in counts.items()
+    ]
+    return sorted(rows, key=lambda r: r.path)

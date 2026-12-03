@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { barOf, buildScale, monthTicks, xOf, ZOOMS } from "../gantt";
 import { formatDateTime, formatDays, floatTone } from "../format";
+import type { SortField, SortKey } from "../sorting";
 import type { Activity, Change } from "../types";
 import { STATUS_LABELS, TASK_TYPE_LABELS } from "../types";
 
@@ -13,6 +14,8 @@ interface Props {
   dataDate: string | null;
   selectedId: string | null;
   busy: boolean;
+  sort: SortKey[];
+  onSort: (field: SortField) => void;
   onSelect: (activity: Activity) => void;
   onPush: (taskId: string, days: number) => void;
 }
@@ -21,13 +24,14 @@ const ROW = 24;
 const AXIS = 28;
 
 /** The grid on the left: the activity table, frozen while the chart scrolls. */
-const COLUMNS = [
+const COLUMNS: { key: SortField; label: string; width: number }[] = [
   { key: "code", label: "Code", width: 84 },
-  { key: "name", label: "Name", width: 196 },
+  { key: "name", label: "Name", width: 180 },
   { key: "start", label: "Start", width: 104 },
   { key: "finish", label: "Finish", width: 104 },
+  { key: "duration", label: "Dur", width: 52 },
   { key: "float", label: "Float", width: 54 },
-] as const;
+];
 
 const GRID = COLUMNS.reduce((w, c) => w + c.width, 0);
 
@@ -53,6 +57,8 @@ export function GanttChart({
   dataDate,
   selectedId,
   busy,
+  sort,
+  onSort,
   onSelect,
   onPush,
 }: Props) {
@@ -146,11 +152,23 @@ export function GanttChart({
         >
           <div className="gantt-axis" style={{ height: AXIS }}>
             <div className="gantt-head" style={{ width: GRID }}>
-              {COLUMNS.map((c) => (
-                <span key={c.key} style={{ width: c.width }} className={c.key}>
-                  {c.label}
-                </span>
-              ))}
+              {COLUMNS.map((c) => {
+                const key = sort.find((k) => k.field === c.key);
+                return (
+                  <button
+                    key={c.key}
+                    style={{ width: c.width }}
+                    className={`col ${c.key} ${key ? "sorted" : ""}`}
+                    onClick={() => onSort(c.key)}
+                    title={`Sort by ${c.label.toLowerCase()}`}
+                  >
+                    {c.label}
+                    <i className="arrow">
+                      {key ? (key.direction === "asc" ? "↑" : "↓") : ""}
+                    </i>
+                  </button>
+                );
+              })}
             </div>
             {ticks.map((t) => (
               <div
@@ -225,9 +243,12 @@ export function GanttChart({
                   <span className="mono" style={{ width: COLUMNS[3].width }}>
                     {formatDateTime(a.early_finish)}
                   </span>
+                  <span className="mono right" style={{ width: COLUMNS[4].width }}>
+                    {formatDays(a.remaining_hours, a.hours_per_day)}
+                  </span>
                   <span
                     className={`mono right ${floatTone(a.total_float)}`}
-                    style={{ width: COLUMNS[4].width }}
+                    style={{ width: COLUMNS[5].width }}
                   >
                     {formatDays(a.total_float, a.hours_per_day)}
                   </span>

@@ -24,6 +24,7 @@ const activity: Activity = {
   task_name: "Review of survey data",
   task_type: "TT_Task",
   status: "TK_NotStart",
+  wbs_id: "w1",
   remaining_hours: 40,
   hours_per_day: 8,
   early_start: "2027-11-15T08:00:00",
@@ -47,6 +48,7 @@ function programme(limitations: Limitation[] = []): Programme {
     critical_by: "total float",
     limitations,
     activities: [activity],
+    wbs: [],
     links: [],
   };
 }
