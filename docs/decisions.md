@@ -195,3 +195,31 @@ This is a decision about what a drag means, not a claim about what P6 does with 
 The impact headline is red whenever anything has gone negative, whatever the completion date did.
 
 **Why:** a mandatory constraint can pull the last activity in front of its own predecessors. The programme then *finishes earlier on paper* while being unbuildable - moving BSS-3530 to a mandatory February date shortens BLSS by five days and drives two activities negative. A green "5 days earlier" on that result would be the single most misleading thing the tool could say, so the diff reports the slip and the negative float together and colours the headline for the worse of the two.
+
+## 28. P6 drives a start-to-start link from the predecessor's actual start, with sched_lag_early_start_flag set
+
+BLSS sets `sched_lag_early_start_flag=Y`, carries five SS links whose predecessor has already started, and the lags on them run from 80 to 232 hours. Driving those links from the predecessor's **actual** start reproduces P6 on all 243 unfinished activities. Driving them from the early start instead puts 15 activities wrong.
+
+**Why this is written down:** the flag reads as "calculate start-to-start lag from the early start", and that reading is measurably not what happens here. The behaviour was already correct before the flag was noticed, which is the only reason it was never a bug.
+
+It was found by the support checker warning about it. The warning was wrong - the first thing that check did was flag working, verified code - and the useful part was investigating it rather than believing it. The flag is now deliberately not checked, and what it does govern is unknown.
+
+## 29. The tool says what it cannot do, before the dates are read
+
+Every import is checked against what is actually implemented, and anything unsupported or unverified is reported with the programme rather than discovered later.
+
+**Why:** a schedule this tool gets wrong looks exactly like one it gets right. There is no cue in a set of dates that says the LOE activities were never scheduled. Coverage gaps are acceptable in a simple engine; silent ones are not, and the silence was the real defect rather than any individual missing feature.
+
+Two severities, because the difference is real: `unsupported` means the numbers will be wrong, `unverified` means implemented but never compared against P6's own output. BLSS reports neither, which is the check's own regression test - if it ever reports something, either the checker has become too eager or the engine has stopped covering the one programme it is known to match.
+
+Importing is not refused. A programme with two stray LOE activities among four hundred is still worth looking at, as long as the two are named.
+
+## 30. Criticality follows critical_path_type, and the longest path is always computed
+
+`CT_LongestPath` walks back from the project finish through driving relationships; `CT_TotFloat` compares total float against `critical_drtn_hr_cnt`. The longest path is computed either way and kept on the schedule.
+
+**Why always:** it costs almost nothing - the forward pass already knows which predecessor won - and it means the two definitions can be compared on any programme rather than only on one configured for longest path. They are genuinely different questions. Raise the float threshold to two days on a programme with a two-day-float branch and total float calls that branch critical while the longest path does not, because it is not what sets the end date.
+
+The walk stops at an activity pinned by a constraint or sitting at the data date, since neither is driven by anything upstream.
+
+On BLSS the two agree exactly, and both match the activities P6 flags with `driving_path_flag`. That is a real check on the walk - a broken one would return a wildly different set - but it does not tell the two definitions apart, because this programme is one where they coincide.

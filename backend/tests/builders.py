@@ -66,6 +66,9 @@ def activity(
     cstr_type2: str | None = None,
     cstr_date2: datetime | None = None,
     clndr_id: str = "1",
+    expect_end: datetime | None = None,
+    suspend: datetime | None = None,
+    resume: datetime | None = None,
 ) -> Activity:
     return Activity(
         task_id=task_code,
@@ -88,9 +91,9 @@ def activity(
         cstr_date=cstr_date,
         cstr_type2=cstr_type2,
         cstr_date2=cstr_date2,
-        expect_end_date=None,
-        suspend_date=None,
-        resume_date=None,
+        expect_end_date=expect_end,
+        suspend_date=suspend,
+        resume_date=resume,
         external_early_start_date=None,
         external_late_end_date=None,
     )
@@ -112,6 +115,9 @@ def programme(
     relationships=(),
     data_date: datetime = DATA_DATE,
     must_finish_by: datetime | None = None,
+    critical_path_type: str = "CT_TotFloat",
+    critical_hours: float = 0.0,
+    calendars: dict | None = None,
     **options,
 ) -> Programme:
     return Programme(
@@ -121,11 +127,11 @@ def programme(
             clndr_id="1",
             scd_end_date=None,
             plan_end_date=must_finish_by,
-            critical_path_type="CT_TotFloat",
-            critical_drtn_hr_cnt=0.0,
+            critical_path_type=critical_path_type,
+            critical_drtn_hr_cnt=critical_hours,
         ),
         schedule_options=ScheduleOptions(**options),
-        calendars={"1": calendar()},
+        calendars=calendars or {"1": calendar()},
         activities={a.task_id: a for a in activities},
         relationships=list(relationships),
     )

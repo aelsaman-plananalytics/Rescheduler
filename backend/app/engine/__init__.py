@@ -10,6 +10,7 @@ from .calendars import (
 )
 from .clndr_data import ClndrDataError, Node, parse_clndr_data
 from .diff import ActivityChange, ScheduleDiff, diff_schedules
+from .limitations import Limitation, check_support
 from .moves import DateMove, MoveResult, apply_move
 from .network import CircularLogicError, Network, build_network
 from .scheduler import Schedule, ScheduledActivity, schedule
@@ -20,6 +21,7 @@ __all__ = [
     "CircularLogicError",
     "ClndrDataError",
     "DateMove",
+    "Limitation",
     "MoveResult",
     "Network",
     "Node",
@@ -32,6 +34,7 @@ __all__ = [
     "build_network",
     "build_work_calendar",
     "build_work_calendars",
+    "check_support",
     "diff_schedules",
     "excel_serial_to_date",
     "parse_clndr_data",

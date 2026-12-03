@@ -1,0 +1,293 @@
+"""What this tool cannot tell you about a given programme.
+
+The engine reproduces P6 exactly on programmes shaped like the one it was
+built against. It does not cover every programme, and the defect that matters
+is not the missing coverage - it is that a schedule which is wrong looks
+exactly like one that is right. A planner has no way to tell from the output
+that their LOE activities were never scheduled.
+
+So every import is checked against what is actually implemented, and anything
+the tool would get wrong or has never verified is said plainly, before the
+dates are read rather than after.
+
+Two severities, and the difference is real:
+
+- `unsupported` - not implemented. The numbers will be wrong.
+- `unverified` - implemented, but never checked against P6's own output,
+  because the fixture contains no instance of it. Probably right. Not proven.
+
+Everything in `unverified` moves to proven the day a programme using it can be
+compared against P6, which is why each one names what it needs.
+"""
+
+from dataclasses import dataclass
+
+from app.parsing.model import Programme
+
+__all__ = ["Limitation", "check_support", "UNSUPPORTED", "UNVERIFIED"]
+
+UNSUPPORTED = "unsupported"
+UNVERIFIED = "unverified"
+
+
+@dataclass(frozen=True)
+class Limitation:
+    code: str
+    severity: str
+    message: str
+    count: int = 0
+
+    @property
+    def is_blocking(self) -> bool:
+        return self.severity == UNSUPPORTED
+
+
+def check_support(programme: Programme) -> list[Limitation]:
+    """Everything about this programme the tool cannot do or has not proved.
+
+    An empty list means the programme is entirely within what has been
+    validated against P6 to the hour.
+    """
+    found: list[Limitation] = []
+    activities = list(programme.activities.values())
+    options = programme.schedule_options
+
+    found += _activity_types(activities)
+    found += _constraints(activities)
+    found += _progress(activities, options)
+    found += _options(programme, options)
+    found += _shape(programme, activities)
+
+    order = {UNSUPPORTED: 0, UNVERIFIED: 1}
+    return sorted(found, key=lambda limit: (order[limit.severity], limit.code))
+
+
+def _count(activities, predicate) -> int:
+    return sum(1 for a in activities if predicate(a))
+
+
+def _plural(n: int, singular: str, plural: str | None = None) -> str:
+    """"1 activity" / "2 activities".
+
+    These messages are the whole product of this check - they are what stands
+    between a planner and a wrong schedule they cannot see - so they should
+    read like someone wrote them.
+    """
+    return f"{n} {singular if n == 1 else (plural or singular + 's')}"
+
+
+def _activity_types(activities) -> list[Limitation]:
+    found = []
+    loe = _count(activities, lambda a: a.task_type == "TT_LOE")
+    if loe:
+        found.append(
+            Limitation(
+                "loe",
+                UNSUPPORTED,
+                f"{_plural(loe, 'level-of-effort activity is', 'level-of-effort activities are')} "
+                "scheduled as ordinary tasks. In P6 their dates are spanned by their "
+                "predecessors and successors and they contribute no float, so the "
+                "dates here are wrong and anything driven by them may be too.",
+                loe,
+            )
+        )
+    wbs = _count(activities, lambda a: a.task_type == "TT_WBS")
+    if wbs:
+        found.append(
+            Limitation(
+                "wbs_summary",
+                UNSUPPORTED,
+                f"{_plural(wbs, 'WBS summary activity is', 'WBS summary activities are')} "
+                "scheduled as an ordinary task rather than spanning the work beneath it.",
+                wbs,
+            )
+        )
+    rsrc = _count(activities, lambda a: a.task_type == "TT_Rsrc")
+    if rsrc:
+        found.append(
+            Limitation(
+                "resource_dependent",
+                UNVERIFIED,
+                f"{_plural(rsrc, 'resource-dependent activity is', 'resource-dependent activities are')} "
+                "scheduled on its own calendar rather than its resources'. Needs a "
+                "programme with resource calendars to check.",
+                rsrc,
+            )
+        )
+    return found
+
+
+def _constraints(activities) -> list[Limitation]:
+    found = []
+    alap = _count(
+        activities, lambda a: "CS_ALAP" in (a.cstr_type or "", a.cstr_type2 or "")
+    )
+    if alap:
+        found.append(
+            Limitation(
+                "alap",
+                UNSUPPORTED,
+                f"{_plural(alap, 'activity is', 'activities are')} set as-late-as-possible, "
+                "which is ignored. They will be scheduled as early as their logic "
+                "allows instead.",
+                alap,
+            )
+        )
+    mandatory = _count(
+        activities,
+        lambda a: {a.cstr_type, a.cstr_type2} & {"CS_MANDSTART", "CS_MANDFIN"},
+    )
+    if mandatory:
+        found.append(
+            Limitation(
+                "mandatory_constraints",
+                UNVERIFIED,
+                f"{_plural(mandatory, 'activity carries', 'activities carry')} a mandatory "
+                "constraint. These override logic and can produce negative float; the "
+                "behaviour is implemented and unit-tested but has never been compared "
+                "against P6.",
+                mandatory,
+            )
+        )
+    return found
+
+
+def _progress(activities, options) -> list[Limitation]:
+    found = []
+    # The flag alone is inert: BLSS sets sched_use_expect_end_flag=Y and no
+    # activity carries an expected finish, so there is nothing for it to act on
+    # and nothing to warn about. Only the dates matter.
+    expected = _count(activities, lambda a: a.expect_end_date is not None)
+    if expected and options.use_expect_end:
+        found.append(
+            Limitation(
+                "expected_finish",
+                UNSUPPORTED,
+                f"{_plural(expected, 'activity carries', 'activities carry')} an expected "
+                "finish date, which is ignored. P6 recalculates the remaining "
+                "duration from it.",
+                expected,
+            )
+        )
+    suspended = _count(activities, lambda a: a.suspend_date or a.resume_date)
+    if suspended:
+        found.append(
+            Limitation(
+                "suspend_resume",
+                UNSUPPORTED,
+                f"{_plural(suspended, 'activity is', 'activities are')} suspended and resumed. "
+                "The gap is not taken out of the remaining work, so they will finish "
+                "too early.",
+                suspended,
+            )
+        )
+    if not options.retained_logic and not options.progress_override:
+        found.append(
+            Limitation(
+                "actual_dates_mode",
+                UNSUPPORTED,
+                "This programme schedules out-of-sequence progress by actual dates. "
+                "Only retained logic and progress override are implemented, and "
+                "retained logic will be used instead.",
+            )
+        )
+    return found
+
+
+def _options(programme, options) -> list[Limitation]:
+    found = []
+    # sched_lag_early_start_flag is deliberately not checked. BLSS sets it to Y
+    # and carries five SS links whose predecessor has started and whose lag runs
+    # to 232 hours, and the pass reproduces P6 on all 243 activities while
+    # driving those links from the predecessor's *actual* start. Measuring from
+    # the early start instead puts 15 activities wrong. So whatever the flag
+    # governs, the behaviour it could plausibly govern is already verified, and
+    # warning about it would be warning about working code. See decisions 28.
+    if options.open_critical:
+        found.append(
+            Limitation(
+                "open_ends_critical",
+                UNSUPPORTED,
+                "Open-ended activities are set to count as critical. That setting is "
+                "ignored, so the critical path may be smaller than P6 shows.",
+            )
+        )
+    if options.enable_multiple_longest_path_calc:
+        found.append(
+            Limitation(
+                "multiple_float_paths",
+                UNSUPPORTED,
+                "Multiple float paths are not calculated. Only the single longest "
+                "path or total float criticality is available.",
+            )
+        )
+    if options.float_type == "FT_SF":
+        found.append(
+            Limitation(
+                "start_float",
+                UNVERIFIED,
+                "Float is measured from the start dates. Implemented, but the "
+                "fixture uses finish float, so this has never been checked.",
+            )
+        )
+    if options.calendar_on_relationship_lag != "rcal_Predecessor":
+        found.append(
+            Limitation(
+                "lag_calendar",
+                UNVERIFIED,
+                f"Lag is measured on {options.calendar_on_relationship_lag}. "
+                "Implemented, but the fixture measures lag on the predecessor's "
+                "calendar, so this path has never been checked.",
+            )
+        )
+    if programme.project.critical_path_type == "CT_LongestPath":
+        found.append(
+            Limitation(
+                "longest_path",
+                UNVERIFIED,
+                "Criticality comes from the longest path. Implemented, but the "
+                "fixture uses total float, where the two happen to agree - so this "
+                "has not been told apart from total-float criticality on real data.",
+            )
+        )
+    return found
+
+
+def _shape(programme, activities) -> list[Limitation]:
+    found = []
+    calendars = {a.clndr_id or programme.project.clndr_id for a in activities}
+    if len(calendars) > 1:
+        found.append(
+            Limitation(
+                "multiple_calendars",
+                UNVERIFIED,
+                f"This programme uses {len(calendars)} calendars. The calendar engine "
+                "is validated, but every programme checked against P6 so far has used "
+                "a single calendar, so scheduling across several is unproven - and it "
+                "is where float and the critical path get subtle.",
+                len(calendars),
+            )
+        )
+    external = sum(1 for r in programme.relationships if r.is_external)
+    if external:
+        found.append(
+            Limitation(
+                "external_links",
+                UNVERIFIED,
+                f"{_plural(external, 'relationship comes', 'relationships come')} from another "
+                "project. They are read through the successor's external dates; the "
+                "fixture has none, so this has never been checked.",
+                external,
+            )
+        )
+    if programme.project.must_finish_by:
+        found.append(
+            Limitation(
+                "must_finish_by",
+                UNVERIFIED,
+                "This programme has a must-finish-by date, which drives the backward "
+                "pass and can produce negative float. Unit-tested, but the fixture "
+                "has none.",
+            )
+        )
+    return found
