@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ReportView } from "./ReportView";
-import type { Activity, Diff, Limitation, PendingMove, Programme } from "../types";
+import type { Activity, Diff, Limitation, PendingEdit, Programme } from "../types";
 
 /**
  * The report is the thing that leaves the tool, so it has to stand on its own
@@ -18,6 +18,7 @@ const activity: Activity = {
   task_type: "TT_Task",
   status: "TK_NotStart",
   remaining_hours: 40,
+  hours_per_day: 8,
   early_start: "2027-11-15T08:00:00",
   early_finish: "2027-11-19T16:00:00",
   total_float: 0,
@@ -76,7 +77,7 @@ function diff(over: Partial<Diff> = {}): Diff {
   };
 }
 
-const move: PendingMove = {
+const move: PendingEdit = {
   task_id: activity.task_id,
   task_code: activity.task_code,
   task_name: activity.task_name,
@@ -84,10 +85,13 @@ const move: PendingMove = {
   anchor: "start",
   hard: false,
   from: activity.early_start,
+  durationHours: null,
+  fromDurationHours: 40,
+  hoursPerDay: 8,
 };
 
-function show(p = programme(), d = diff(), m: PendingMove[] = [move]) {
-  render(<ReportView programme={p} moves={m} diff={d} onClose={() => {}} />);
+function show(p = programme(), d = diff(), e: PendingEdit[] = [move]) {
+  render(<ReportView programme={p} edits={e} diff={d} onClose={() => {}} />);
 }
 
 describe("the document stands on its own", () => {
@@ -124,7 +128,7 @@ describe("the document stands on its own", () => {
     render(
       <ReportView
         programme={programme()}
-        moves={[{ ...move, hard: true }]}
+        edits={[{ ...move, hard: true }]}
         diff={diff()}
         onClose={() => {}}
       />,
@@ -134,7 +138,7 @@ describe("the document stands on its own", () => {
 });
 
 describe("a set of changes rather than one", () => {
-  const second: PendingMove = {
+  const second: PendingEdit = {
     ...move,
     task_id: "2",
     task_code: "BSS-0100",
@@ -227,5 +231,36 @@ describe("a programme the tool cannot fully account for", () => {
     show();
     expect(screen.queryByText("Not accounted for")).toBeNull();
     expect(screen.queryByText("Implemented but unverified")).toBeNull();
+  });
+});
+
+describe("a change to how long something takes", () => {
+  const shorten: PendingEdit = {
+    ...move,
+    to: null,
+    durationHours: 16,
+    fromDurationHours: 40,
+  };
+
+  it("states the duration rather than a date", () => {
+    show(programme(), diff(), [shorten]);
+    expect(screen.getByText("Duration")).toBeDefined();
+    expect(screen.getByText("5d")).toBeDefined();
+    expect(screen.getByText("2d")).toBeDefined();
+  });
+
+  it("does not claim a constraint was added", () => {
+    show(programme(), diff(), [shorten]);
+    expect(
+      screen.getByText(/Durations are changed in place; no constraint was added/),
+    ).toBeDefined();
+  });
+
+  it("gives a date and a duration on one activity a row each", () => {
+    show(programme(), diff(), [{ ...shorten, to: "2027-11-22" }]);
+    expect(screen.getByText("Start")).toBeDefined();
+    expect(screen.getByText("Duration")).toBeDefined();
+    // The code is named once, on the first of the two rows.
+    expect(screen.getAllByText("BSS-3530")).toHaveLength(2);
   });
 });

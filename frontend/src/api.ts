@@ -1,4 +1,4 @@
-import type { Diff, PendingMove, Programme } from "./types";
+import type { Diff, PendingEdit, Programme } from "./types";
 
 /** Vite proxies /api to the backend in development (see vite.config.ts). */
 const BASE = "/api";
@@ -34,24 +34,25 @@ export async function importProgramme(file: File): Promise<Programme> {
  */
 export async function applyChanges(
   programmeId: string,
-  moves: PendingMove[],
+  edits: PendingEdit[],
 ): Promise<Diff> {
   return unwrap<Diff>(
     await fetch(`${BASE}/programmes/${programmeId}/changes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        moves: moves.map((m) => ({
-          task_id: m.task_id,
+        edits: edits.map((e) => ({
+          task_id: e.task_id,
           // The user picked a day; the backend resolves it to a working
           // instant on the activity's own calendar.
-          to: `${m.to}T00:00:00`,
-          anchor: m.anchor,
-          constraint: m.hard
-            ? m.anchor === "start"
+          to: e.to ? `${e.to}T00:00:00` : null,
+          anchor: e.anchor,
+          constraint: e.hard
+            ? e.anchor === "start"
               ? "CS_MANDSTART"
               : "CS_MANDFIN"
             : null,
+          duration_hours: e.durationHours,
         })),
       }),
     }),

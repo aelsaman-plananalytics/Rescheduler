@@ -1,4 +1,4 @@
-"""Scheduling engine: calendars (Phase 2), the CPM pass (Phase 3), moves and the diff (Phase 5)."""
+"""Scheduling engine: calendars, the CPM pass, proposed edits and the diff."""
 
 from .calendars import (
     CalendarError,
@@ -10,8 +10,8 @@ from .calendars import (
 )
 from .clndr_data import ClndrDataError, Node, parse_clndr_data
 from .diff import ActivityChange, ScheduleDiff, diff_schedules
+from .edits import Edit, EditResult, Replaced, apply_edit, apply_edits
 from .limitations import Limitation, check_support
-from .moves import DateMove, MoveResult, Replaced, apply_move, apply_moves
 from .network import CircularLogicError, Network, build_network
 from .scheduler import Schedule, ScheduledActivity, schedule
 
@@ -20,9 +20,9 @@ __all__ = [
     "CalendarError",
     "CircularLogicError",
     "ClndrDataError",
-    "DateMove",
+    "Edit",
+    "EditResult",
     "Limitation",
-    "MoveResult",
     "Network",
     "Node",
     "Replaced",
@@ -31,8 +31,8 @@ __all__ = [
     "ScheduledActivity",
     "Shift",
     "WorkCalendar",
-    "apply_move",
-    "apply_moves",
+    "apply_edit",
+    "apply_edits",
     "build_network",
     "build_work_calendar",
     "build_work_calendars",

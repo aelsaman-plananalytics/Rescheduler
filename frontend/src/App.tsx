@@ -9,7 +9,7 @@ import { ReportView } from "./components/ReportView";
 import { applyChanges, importProgramme } from "./api";
 import { formatDateTime } from "./format";
 import { rescheduled } from "./rescheduled";
-import type { Diff, PendingMove, Programme } from "./types";
+import type { Diff, PendingEdit, Programme } from "./types";
 
 export default function App() {
   const [programme, setProgramme] = useState<Programme | null>(null);
@@ -20,7 +20,7 @@ export default function App() {
   // Everything being proposed. The server takes the whole set each time and
   // applies it to the baseline, so this is the single source of truth for what
   // the diff below is a diff of.
-  const [moves, setMoves] = useState<PendingMove[]>([]);
+  const [edits, setEdits] = useState<PendingEdit[]>([]);
   const [diff, setDiff] = useState<Diff | null>(null);
   const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -38,7 +38,7 @@ export default function App() {
    */
   const baselineSelected =
     programme?.activities.find((a) => a.task_id === selectedId) ?? null;
-  const pending = moves.find((m) => m.task_id === selectedId);
+  const pending = edits.find((e) => e.task_id === selectedId);
 
   async function onFile(file: File) {
     setBusy(true);
@@ -47,7 +47,7 @@ export default function App() {
       const loaded = await importProgramme(file);
       setProgramme(loaded);
       setSelectedId(null);
-      setMoves([]);
+      setEdits([]);
       setDiff(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file could not be read.");
@@ -57,9 +57,9 @@ export default function App() {
   }
 
   /** Send the whole set and keep what came back. An empty set clears the diff. */
-  async function run(next: PendingMove[]) {
+  async function run(next: PendingEdit[]) {
     if (!programme) return;
-    setMoves(next);
+    setEdits(next);
     if (next.length === 0) {
       setDiff(null);
       return;
@@ -75,9 +75,14 @@ export default function App() {
     }
   }
 
-  function onApply(day: string, anchor: "start" | "finish", hard: boolean) {
+  function onApply(
+    day: string | null,
+    anchor: "start" | "finish",
+    hard: boolean,
+    durationHours: number | null,
+  ) {
     if (!baselineSelected) return;
-    const move: PendingMove = {
+    const edit: PendingEdit = {
       task_id: baselineSelected.task_id,
       task_code: baselineSelected.task_code,
       task_name: baselineSelected.task_name,
@@ -88,22 +93,25 @@ export default function App() {
         anchor === "start"
           ? baselineSelected.early_start
           : baselineSelected.early_finish,
+      durationHours,
+      fromDurationHours: baselineSelected.remaining_hours,
+      hoursPerDay: baselineSelected.hours_per_day,
     };
     // One change per activity: editing replaces, it never stacks. The server
-    // refuses two moves on one activity, and so should the thing that builds
+    // refuses two edits on one activity, and so should the thing that builds
     // the set.
-    run([...moves.filter((m) => m.task_id !== move.task_id), move]);
+    run([...edits.filter((e) => e.task_id !== edit.task_id), edit]);
   }
 
   const remove = (taskId: string) =>
-    run(moves.filter((m) => m.task_id !== taskId));
+    run(edits.filter((e) => e.task_id !== taskId));
 
-  if (reporting && programme && diff && moves.length > 0) {
+  if (reporting && programme && diff && edits.length > 0) {
     return (
       <div className="app">
         <ReportView
           programme={programme}
-          moves={moves}
+          edits={edits}
           diff={diff}
           onClose={() => setReporting(false)}
         />
@@ -172,7 +180,7 @@ export default function App() {
             hoursPerDay={programme.hours_per_day}
             dataDate={programme.data_date}
             diff={diff}
-            changedIds={new Set(moves.map((m) => m.task_id))}
+            changedIds={new Set(edits.map((e) => e.task_id))}
             selectedId={selectedId}
             onSelect={(a) => setSelectedId(a.task_id)}
           />
@@ -181,7 +189,6 @@ export default function App() {
               <MovePanel
                 activity={baselineSelected}
                 pending={pending}
-                hoursPerDay={programme.hours_per_day}
                 busy={busy}
                 onApply={onApply}
                 onRemove={() => remove(baselineSelected.task_id)}
@@ -196,7 +203,7 @@ export default function App() {
             )}
 
             <ChangeSetPanel
-              moves={moves}
+              edits={edits}
               busy={busy}
               selectedId={selectedId}
               onSelect={setSelectedId}

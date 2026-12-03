@@ -1,9 +1,9 @@
 import { formatDate, formatDateTime, formatDays, formatSlip } from "../format";
-import type { Diff, PendingMove, Programme } from "../types";
+import type { Diff, PendingEdit, Programme } from "../types";
 
 interface Props {
   programme: Programme;
-  moves: PendingMove[];
+  edits: PendingEdit[];
   diff: Diff;
   onClose: () => void;
 }
@@ -20,7 +20,7 @@ interface Props {
  * on screen, so anything the tool could not account for is stated in the
  * document itself rather than left behind in the session that made it.
  */
-export function ReportView({ programme, moves, diff, onClose }: Props) {
+export function ReportView({ programme, edits, diff, onClose }: Props) {
   const slip = diff.slip_hours ?? 0;
   const eroded = diff.changes
     .filter((c) => (c.float_lost ?? 0) > 0)
@@ -28,8 +28,9 @@ export function ReportView({ programme, moves, diff, onClose }: Props) {
   const moved = diff.changes.filter((c) => c.moved);
   const wrong = programme.limitations.filter((l) => l.severity === "unsupported");
   const unproven = programme.limitations.filter((l) => l.severity === "unverified");
-  const anyMandatory = moves.some((m) => m.hard);
-  const one = moves.length === 1;
+  const anyMandatory = edits.some((e) => e.hard && e.to);
+  const anyMoved = edits.some((e) => e.to);
+  const one = edits.length === 1;
 
   return (
     <div className="report-overlay">
@@ -60,36 +61,59 @@ export function ReportView({ programme, moves, diff, onClose }: Props) {
         </header>
 
         <section>
-          <h2>{one ? "The change" : `The changes (${moves.length})`}</h2>
+          <h2>{one ? "The change" : `The changes (${edits.length})`}</h2>
           <table>
             <thead>
               <tr>
                 <th>Code</th>
                 <th>Activity</th>
-                <th>Moved</th>
+                <th>Change</th>
                 <th>From</th>
                 <th>To</th>
               </tr>
             </thead>
             <tbody>
-              {moves.map((m) => (
-                <tr key={m.task_id}>
-                  <td className="mono">{m.task_code}</td>
-                  <td>{m.task_name}</td>
-                  <td>
-                    {m.anchor === "start" ? "Start" : "Finish"}
-                    {m.hard ? " (mandatory)" : ""}
-                  </td>
-                  <td className="mono">{formatDateTime(m.from)}</td>
-                  <td className="mono">{formatDate(`${m.to}T00:00:00`)}</td>
-                </tr>
-              ))}
+              {edits.flatMap((e) => {
+                const rows = [];
+                if (e.to) {
+                  rows.push(
+                    <tr key={`${e.task_id}-date`}>
+                      <td className="mono">{e.task_code}</td>
+                      <td>{e.task_name}</td>
+                      <td>
+                        {e.anchor === "start" ? "Start" : "Finish"}
+                        {e.hard ? " (mandatory)" : ""}
+                      </td>
+                      <td className="mono">{formatDateTime(e.from)}</td>
+                      <td className="mono">{formatDate(`${e.to}T00:00:00`)}</td>
+                    </tr>,
+                  );
+                }
+                if (e.durationHours !== null) {
+                  rows.push(
+                    <tr key={`${e.task_id}-duration`}>
+                      <td className="mono">{e.to ? "" : e.task_code}</td>
+                      <td>{e.to ? "" : e.task_name}</td>
+                      <td>Duration</td>
+                      <td className="mono">
+                        {formatDays(e.fromDurationHours, e.hoursPerDay)}
+                      </td>
+                      <td className="mono">
+                        {formatDays(e.durationHours, e.hoursPerDay)}
+                      </td>
+                    </tr>,
+                  );
+                }
+                return rows;
+              })}
             </tbody>
           </table>
           <p className="basis">
             {anyMandatory
               ? "Mandatory dates override the logic: an activity will sit on its date even if its predecessors have not finished, and the float can go negative. Other dates are applied as on-or-after constraints, which hold the logic intact."
-              : "Applied as on-or-after constraints, which hold the logic intact."}{" "}
+              : anyMoved
+                ? "Dates are applied as on-or-after constraints, which hold the logic intact."
+                : "Durations are changed in place; no constraint was added."}{" "}
             {one
               ? "The programme was then rescheduled in full."
               : "All of them were applied together and the programme was rescheduled once, so the figures below are the effect of the set rather than of any single change."}
@@ -143,7 +167,7 @@ export function ReportView({ programme, moves, diff, onClose }: Props) {
             <tbody>
               <tr>
                 <td>Activities changed directly</td>
-                <td className="right">{moves.length}</td>
+                <td className="right">{edits.length}</td>
               </tr>
               <tr>
                 <td>Activities whose dates moved</td>

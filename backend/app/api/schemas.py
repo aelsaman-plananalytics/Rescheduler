@@ -24,6 +24,9 @@ class ActivityOut(BaseModel):
     task_type: str
     status: str
     remaining_hours: float | None
+    # The activity's own calendar, not the project's: a duration typed in days
+    # means different hours on a 8-hour calendar than on a 12-hour one.
+    hours_per_day: float
     early_start: datetime | None
     early_finish: datetime | None
     total_float: float | None
@@ -32,8 +35,13 @@ class ActivityOut(BaseModel):
     constraint_date: datetime | None
 
     @classmethod
-    def build(cls, activity: Activity, schedule: Schedule) -> "ActivityOut":
+    def build(
+        cls, activity: Activity, schedule: Schedule, programme: Programme
+    ) -> "ActivityOut":
         computed = schedule[activity.task_id]
+        calendar = programme.calendars.get(
+            activity.clndr_id or programme.project.clndr_id
+        )
         return cls(
             task_id=activity.task_id,
             task_code=activity.task_code,
@@ -41,6 +49,9 @@ class ActivityOut(BaseModel):
             task_type=activity.task_type,
             status=activity.status_code,
             remaining_hours=activity.remain_drtn_hr_cnt,
+            hours_per_day=(
+                calendar.day_hr_cnt if calendar and calendar.day_hr_cnt else 8.0
+            ),
             early_start=computed.early_start,
             early_finish=computed.early_finish,
             total_float=computed.total_float,
@@ -86,7 +97,7 @@ class ProgrammeOut(BaseModel):
     @classmethod
     def build(cls, programme_id: str, programme: Programme, schedule: Schedule, name: str):
         rows = [
-            ActivityOut.build(a, schedule)
+            ActivityOut.build(a, schedule, programme)
             for a in sorted(programme.activities.values(), key=lambda a: a.task_code)
         ]
         calendar = programme.calendars.get(programme.project.clndr_id)
@@ -111,19 +122,24 @@ class ProgrammeOut(BaseModel):
         )
 
 
-class MoveIn(BaseModel):
-    """A drag, as the UI reports it."""
+class EditIn(BaseModel):
+    """One proposed change, as the UI reports it.
+
+    `to` moves the activity and `duration_hours` changes how much work is left.
+    Either may stand alone; both together is one change, not two.
+    """
 
     task_id: str
-    to: datetime
+    to: datetime | None = None
     anchor: str = "start"
     constraint: str | None = None
+    duration_hours: float | None = None
 
 
 class ChangesIn(BaseModel):
     """Everything being proposed, applied together in one reschedule."""
 
-    moves: list[MoveIn] = []
+    edits: list[EditIn] = []
 
 
 class ChangeOut(BaseModel):

@@ -1,53 +1,70 @@
 import { useEffect, useState } from "react";
 
 import { formatDateTime, formatDays, toInputDate } from "../format";
-import type { Activity, PendingMove } from "../types";
+import type { Activity, PendingEdit } from "../types";
 import { STATUS_LABELS, TASK_TYPE_LABELS } from "../types";
 
 interface Props {
   activity: Activity;
-  pending: PendingMove | undefined;
-  hoursPerDay: number;
+  pending: PendingEdit | undefined;
   busy: boolean;
-  onApply: (day: string, anchor: "start" | "finish", hard: boolean) => void;
+  onApply: (
+    day: string | null,
+    anchor: "start" | "finish",
+    hard: boolean,
+    durationHours: number | null,
+  ) => void;
   onRemove: () => void;
   onReset: () => void;
 }
 
+/** Days in, hours out. P6 stores hours; planners work in days. */
+const toDays = (hours: number | null, perDay: number) =>
+  hours === null || hours === undefined ? "" : String(hours / (perDay || 8));
+
 /**
  * Where a change is defined.
  *
- * The dates shown are the activity's in the **baseline**, because that is what
- * the server applies every change against. Showing it where the current change
- * set has put it would invite a move relative to a state that is about to be
- * discarded and recomputed.
+ * The dates and duration shown are the activity's in the **baseline**, because
+ * that is what the server applies every change against. Showing it where the
+ * current change set has put it would invite a change relative to a state
+ * that is about to be discarded and recomputed.
  */
 export function MovePanel({
   activity,
   pending,
-  hoursPerDay,
   busy,
   onApply,
   onRemove,
   onReset,
 }: Props) {
+  const perDay = activity.hours_per_day || 8;
   const [anchor, setAnchor] = useState<"start" | "finish">("start");
   const [hard, setHard] = useState(false);
   const [day, setDay] = useState("");
+  const [days, setDays] = useState("");
 
   const anchored = anchor === "start" ? activity.early_start : activity.early_finish;
+  const baselineDay = toInputDate(anchored);
+  const baselineDays = toDays(activity.remaining_hours, perDay);
 
   // Changing activity picks up that activity's pending change, if it has one,
   // so the panel edits what is already proposed rather than silently adding a
-  // second move the server would refuse.
+  // second the server would refuse.
   useEffect(() => {
     if (pending) {
       setAnchor(pending.anchor);
       setHard(pending.hard);
-      setDay(pending.to);
+      setDay(pending.to ?? toInputDate(anchored));
+      setDays(
+        pending.durationHours === null
+          ? baselineDays
+          : toDays(pending.durationHours, perDay),
+      );
     } else {
       setHard(false);
-      setDay(toInputDate(anchored));
+      setDay(baselineDay);
+      setDays(baselineDays);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activity.task_id]);
@@ -57,12 +74,19 @@ export function MovePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [anchor]);
 
-  const unchanged = day === toInputDate(anchored) && !pending;
+  const movedTo = day && day !== baselineDay ? day : null;
+  const typed = days === "" ? null : Number(days);
+  const reduration =
+    typed !== null && !Number.isNaN(typed) && toDays(typed * perDay, perDay) !== baselineDays
+      ? typed * perDay
+      : null;
+  const nothingToDo = movedTo === null && reduration === null;
+  const invalid = typed !== null && (Number.isNaN(typed) || typed < 0);
 
   return (
     <section className="panel">
       <header className="panel-head">
-        <h2>{pending ? "Change" : "Move"}</h2>
+        <h2>{pending ? "Change" : "Move or reduration"}</h2>
         <button className="link" onClick={onReset}>
           Clear
         </button>
@@ -89,11 +113,17 @@ export function MovePanel({
             <dd className="mono">{formatDateTime(activity.early_finish)}</dd>
           </div>
           <div>
+            <dt>Remaining</dt>
+            <dd className="mono">
+              {formatDays(activity.remaining_hours, perDay)}
+            </dd>
+          </div>
+          <div>
             <dt>Total float</dt>
-            <dd className="mono">{formatDays(activity.total_float, hoursPerDay)}</dd>
+            <dd className="mono">{formatDays(activity.total_float, perDay)}</dd>
           </div>
         </dl>
-        <p className="hint">Dates as they stand in the imported programme.</p>
+        <p className="hint">Values as they stand in the imported programme.</p>
         {activity.constraint && (
           <p className="note">
             Already constrained: {activity.constraint} on{" "}
@@ -105,7 +135,7 @@ export function MovePanel({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (day) onApply(day, anchor, hard);
+          if (!nothingToDo && !invalid) onApply(movedTo, anchor, hard, reduration);
         }}
       >
         <fieldset>
@@ -134,8 +164,20 @@ export function MovePanel({
             type="date"
             value={day}
             onChange={(e) => setDay(e.target.value)}
-            required
           />
+        </label>
+
+        <label className="field">
+          <span>Duration</span>
+          <input
+            type="number"
+            min="0"
+            step="0.5"
+            value={days}
+            onChange={(e) => setDays(e.target.value)}
+            aria-label="Remaining duration in days"
+          />
+          <span className="muted">days</span>
         </label>
 
         <label className="checkbox">
@@ -153,12 +195,8 @@ export function MovePanel({
         </p>
 
         <div className="actions">
-          <button type="submit" disabled={busy || !day || unchanged}>
-            {busy
-              ? "Rescheduling..."
-              : pending
-                ? "Update change"
-                : "Add change"}
+          <button type="submit" disabled={busy || nothingToDo || invalid}>
+            {busy ? "Rescheduling..." : pending ? "Update change" : "Add change"}
           </button>
           {pending && (
             <button
@@ -171,7 +209,10 @@ export function MovePanel({
             </button>
           )}
         </div>
-        {unchanged && <p className="hint">That is where it already sits.</p>}
+        {invalid && <p className="hint">A duration cannot be negative.</p>}
+        {nothingToDo && !invalid && (
+          <p className="hint">Change the date or the duration.</p>
+        )}
       </form>
     </section>
   );

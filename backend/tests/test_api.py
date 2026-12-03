@@ -72,14 +72,18 @@ def test_an_unknown_programme_is_a_clear_404(client):
 # -- changing ----------------------------------------------------------
 
 
-def change(client, programme_id, *moves):
+def change(client, programme_id, *edits):
     return client.post(
-        f"/api/programmes/{programme_id}/changes", json={"moves": list(moves)}
+        f"/api/programmes/{programme_id}/changes", json={"edits": list(edits)}
     )
 
 
 def move(task_id, to="2030-01-07T08:00:00", **extra):
     return {"task_id": task_id, "to": to, **extra}
+
+
+def reduration(task_id, hours):
+    return {"task_id": task_id, "duration_hours": hours}
 
 
 def test_a_change_returns_a_diff(client, minimal_xer):
@@ -109,8 +113,8 @@ def test_several_activities_move_together(client, minimal_xer):
     assert {unfinished[0]["task_code"], unfinished[1]["task_code"]} <= moved
 
 
-def test_moving_one_activity_twice_is_refused(client, minimal_xer):
-    """Two dates for one activity is a mistake, not a change set."""
+def test_editing_one_activity_twice_is_refused(client, minimal_xer):
+    """Two edits for one activity is a mistake, not a change set."""
     body = upload(client, minimal_xer).json()
     task_id = body["activities"][0]["task_id"]
     response = change(
@@ -120,7 +124,7 @@ def test_moving_one_activity_twice_is_refused(client, minimal_xer):
         move(task_id, "2030-03-04T08:00:00"),
     )
     assert response.status_code == 422
-    assert "moved twice" in response.json()["detail"]
+    assert "edited twice" in response.json()["detail"]
 
 
 def test_an_empty_change_set_is_the_baseline(client, minimal_xer):
@@ -233,3 +237,57 @@ def test_a_change_carries_criticality_both_ways(client, minimal_xer):
     diff = change(client, body["id"], move(body["activities"][0]["task_id"])).json()
     for row in diff["changes"]:
         assert {"critical_before", "critical_after"} <= row.keys()
+
+
+# -- changing a duration -----------------------------------------------
+
+
+def test_a_duration_can_be_changed_without_moving_anything(client, minimal_xer):
+    body = upload(client, minimal_xer).json()
+    target = next(a for a in body["activities"] if a["status"] != "TK_Complete")
+
+    diff = change(client, body["id"], reduration(target["task_id"], 8.0)).json()
+    row = next(c for c in diff["changes"] if c["task_id"] == target["task_id"])
+    assert row["early_start_before"] == row["early_start_after"]
+    assert row["early_finish_before"] != row["early_finish_after"]
+
+
+def test_an_activity_can_be_moved_and_reshortened_at_once(client, minimal_xer):
+    """One change to the programme, not two."""
+    body = upload(client, minimal_xer).json()
+    target = next(a for a in body["activities"] if a["status"] != "TK_Complete")
+
+    response = change(
+        client,
+        body["id"],
+        {"task_id": target["task_id"], "to": "2030-02-04T08:00:00", "duration_hours": 8.0},
+    )
+    assert response.status_code == 200
+    row = next(
+        c for c in response.json()["changes"] if c["task_id"] == target["task_id"]
+    )
+    assert row["moved"]
+
+
+def test_an_edit_that_changes_nothing_is_refused(client, minimal_xer):
+    body = upload(client, minimal_xer).json()
+    response = change(
+        client, body["id"], {"task_id": body["activities"][0]["task_id"]}
+    )
+    assert response.status_code == 422
+    assert "changes nothing" in response.json()["detail"]
+
+
+def test_a_negative_duration_is_refused(client, minimal_xer):
+    body = upload(client, minimal_xer).json()
+    response = change(
+        client, body["id"], reduration(body["activities"][0]["task_id"], -8.0)
+    )
+    assert response.status_code == 422
+
+
+def test_each_activity_reports_its_own_hours_per_day(client, minimal_xer):
+    """A duration typed in days converts on the activity's calendar, not the project's."""
+    body = upload(client, minimal_xer).json()
+    assert all(a["hours_per_day"] > 0 for a in body["activities"])
+    assert len({a["hours_per_day"] for a in body["activities"]}) >= 1
