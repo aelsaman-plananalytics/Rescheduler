@@ -186,3 +186,24 @@ def test_the_messages_read_properly_for_a_single_item():
     )
     message = next(limit for limit in check_support(two) if limit.code == "loe").message
     assert message.startswith("2 level-of-effort activities are")
+
+
+def test_a_setting_the_tool_does_not_recognise_is_unsupported_not_unproven():
+    """Saying "implemented, just unverified" about a value that is ignored
+    overstates what the tool does, which is the one thing this check exists
+    to prevent."""
+    odd_lag = programme([activity("A")], calendar_on_relationship_lag="rcal_Invented")
+    assert severity(odd_lag, "lag_calendar_unknown") == UNSUPPORTED
+    assert "lag_calendar" not in codes(odd_lag)
+
+    odd_critical = programme([activity("A")], critical_path_type="CT_Invented")
+    assert severity(odd_critical, "criticality_unknown") == UNSUPPORTED
+
+
+def test_the_recognised_settings_are_not_flagged_as_unknown():
+    for mode in ("rcal_Predecessor", "rcal_Successor", "rcal_24Hour", "rcal_Project"):
+        prog = programme([activity("A")], calendar_on_relationship_lag=mode)
+        assert "lag_calendar_unknown" not in codes(prog), mode
+    for kind in ("CT_TotFloat", "CT_LongestPath"):
+        prog = programme([activity("A")], critical_path_type=kind)
+        assert "criticality_unknown" not in codes(prog), kind

@@ -329,3 +329,21 @@ Following successors looks equivalent and is not. An activity downstream of a lo
 The original docstring stated the predecessor guarantee correctly and the code below it followed successors. The tests passed because every one of them put the whole stuck set inside the loop; a four-activity network with one activity hanging off the loop is now in the suite.
 
 **Found by** adding a loop through the UI on the real programme - the first time the message had ever been read rather than merely asserted on.
+
+## 44. A file the tool cannot schedule is a fact about the file, not a fault
+
+Importing an XER that fails to schedule returns 422 with the reason, whatever the reason is - the import now catches `ValueError`, which covers circular logic and a bad calendar alike.
+
+**Why it was not:** the clause read `except CircularLogicError` and the import for that name had been removed when the routes were rewired for edits. The clause only runs when something goes wrong, so it sat there raising `NameError` instead of handling anything, and no test noticed because none of them imported a file that fails to schedule. There is one now, for each reason.
+
+## 45. An activity whose calendar is not in the file is told so by name
+
+`SYN-110 uses calendar '9999', which is not in this file - the export is missing its CALENDAR rows`.
+
+**Why:** a TASK row can name a calendar a trimmed or partial export does not contain. Reaching for it by subscript made that a `KeyError` carrying an id and nothing else, which reached the user as a server fault. The same guard is on the diff's project-calendar lookup.
+
+## 46. A setting the tool does not recognise is unsupported, not merely unproven
+
+An unknown `sched_calendar_on_relationship_lag` or `critical_path_type` is reported as unsupported, with what will happen instead.
+
+**Why:** both silently fall back - to the predecessor's calendar, and to total float. The checker used to describe an unrecognised lag calendar as "implemented, but never checked", which claims the tool does something it does not. Overstating coverage in the one place built to state coverage honestly is worse than the gap it was describing.

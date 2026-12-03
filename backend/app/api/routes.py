@@ -40,7 +40,9 @@ async def import_programme(file: UploadFile = File(...)) -> ProgrammeOut:
 
     try:
         baseline = schedule(programme)
-    except CircularLogicError as exc:
+    except ValueError as exc:
+        # Circular logic and a bad calendar are both ValueErrors, and both are
+        # facts about the file that the user needs told rather than a fault.
         raise HTTPException(422, str(exc))
 
     name = file.filename or "programme"

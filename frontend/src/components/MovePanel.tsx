@@ -76,12 +76,22 @@ export function MovePanel({
 
   const movedTo = day && day !== baselineDay ? day : null;
   const typed = days === "" ? null : Number(days);
+  const invalid = typed !== null && (Number.isNaN(typed) || typed < 0);
+
+  // Compared as hours, not as the text in the box: "5.0" and "5" are the same
+  // duration, and comparing the strings offered to add a change that changes
+  // nothing and then listed it as "5d -> 5d".
+  // An activity with no duration recorded is always a change, handled apart:
+  // every comparison against NaN is false, so folding it into the arithmetic
+  // would silently refuse to let one be given a duration at all.
+  const asHours = typed !== null && !invalid ? typed * perDay : null;
+  const baselineHours = activity.remaining_hours;
   const reduration =
-    typed !== null && !Number.isNaN(typed) && toDays(typed * perDay, perDay) !== baselineDays
-      ? typed * perDay
+    asHours !== null &&
+    (baselineHours === null || Math.abs(asHours - baselineHours) > 1e-6)
+      ? asHours
       : null;
   const nothingToDo = movedTo === null && reduration === null;
-  const invalid = typed !== null && (Number.isNaN(typed) || typed < 0);
 
   return (
     <section className="panel">

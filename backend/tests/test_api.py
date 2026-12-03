@@ -367,3 +367,53 @@ def test_logic_and_activity_changes_go_in_one_request(client, programme_a_xer):
         edits=[{"task_id": target["task_id"], "duration_hours": 16.0}],
     )
     assert response.status_code == 200
+
+
+# -- files the tool cannot schedule ------------------------------------
+
+
+def patched(xer: bytes, old: str, new: str) -> bytes:
+    text = xer.decode("utf-8")
+    assert text.count(old) == 1, old
+    return text.replace(old, new).encode("utf-8")
+
+
+def test_an_export_missing_a_calendar_is_told_which_activity_lost_it(
+    client, minimal_xer
+):
+    """A TASK row can name a calendar the CALENDAR table does not contain.
+
+    Reaching for it by subscript made that a KeyError carrying nothing but an
+    id, which reached the user as a server fault rather than as a fact about
+    their file.
+    """
+    broken = patched(
+        minimal_xer,
+        "%R\tTK_Active\tEnabling works\t2\t900\t",
+        "%R\tTK_Active\tEnabling works\t2\t9999\t",
+    )
+    response = upload(client, broken, "broken.xer")
+
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert "SYN-110" in detail and "9999" in detail
+
+
+def test_an_export_with_circular_logic_is_refused_and_the_loop_named(
+    client, minimal_xer
+):
+    """Importing something unschedulable must not be a server fault.
+
+    This is the regression test for an `except CircularLogicError` whose
+    import had been removed: the clause raised NameError when it fired, and
+    nothing noticed because no test imported a file that fails to schedule.
+    """
+    looped = patched(
+        minimal_xer,
+        "%R\t3\t4\t3\t100\t100\tPR_FS\t0",
+        "%R\t3\t4\t3\t100\t100\tPR_FS\t0\n%R\t6\t1\t4\t100\t100\tPR_FS\t0",
+    )
+    response = upload(client, looped, "looped.xer")
+
+    assert response.status_code == 422
+    assert "circular logic" in response.json()["detail"]

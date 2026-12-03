@@ -164,8 +164,11 @@ def _slip(before: Schedule, after: Schedule, programme: Programme) -> float | No
     """
     if before.project_finish is None or after.project_finish is None:
         return None
-    calendars = build_work_calendars(programme.calendars)
-    calendar = calendars[programme.project.clndr_id]
+    calendar = build_work_calendars(programme.calendars).get(
+        programme.project.clndr_id
+    )
+    if calendar is None:
+        return None
     return calendar.work_hours_between(before.project_finish, after.project_finish)
 
 

@@ -29,6 +29,14 @@ __all__ = ["Limitation", "check_support", "UNSUPPORTED", "UNVERIFIED"]
 UNSUPPORTED = "unsupported"
 UNVERIFIED = "unverified"
 
+_LAG_CALENDARS = (
+    "rcal_Predecessor",
+    "rcal_Successor",
+    "rcal_24Hour",
+    "rcal_Project",
+)
+_CRITICALITY = ("CT_TotFloat", "CT_LongestPath")
+
 
 @dataclass(frozen=True)
 class Limitation:
@@ -230,17 +238,39 @@ def _options(programme, options) -> list[Limitation]:
                 "fixture uses finish float, so this has never been checked.",
             )
         )
-    if options.calendar_on_relationship_lag != "rcal_Predecessor":
+    lag_calendar = options.calendar_on_relationship_lag
+    if lag_calendar not in _LAG_CALENDARS:
+        found.append(
+            Limitation(
+                "lag_calendar_unknown",
+                UNSUPPORTED,
+                f"Lag is set to be measured on {lag_calendar}, which this tool "
+                "does not recognise. It will fall back to the predecessor's "
+                "calendar, so lags may be out.",
+            )
+        )
+    elif lag_calendar != "rcal_Predecessor":
         found.append(
             Limitation(
                 "lag_calendar",
                 UNVERIFIED,
-                f"Lag is measured on {options.calendar_on_relationship_lag}. "
-                "Implemented, but the fixture measures lag on the predecessor's "
-                "calendar, so this path has never been checked.",
+                f"Lag is measured on {lag_calendar}. Implemented, but the "
+                "fixture measures lag on the predecessor's calendar, so this "
+                "path has never been checked.",
             )
         )
-    if programme.project.critical_path_type == "CT_LongestPath":
+    critical_by = programme.project.critical_path_type
+    if critical_by and critical_by not in _CRITICALITY:
+        found.append(
+            Limitation(
+                "criticality_unknown",
+                UNSUPPORTED,
+                f"Criticality is set to {critical_by}, which this tool does not "
+                "recognise. Total float will be used instead, so the critical "
+                "path may not be the one P6 shows.",
+            )
+        )
+    if critical_by == "CT_LongestPath":
         found.append(
             Limitation(
                 "longest_path",
