@@ -223,3 +223,19 @@ Importing is not refused. A programme with two stray LOE activities among four h
 The walk stops at an activity pinned by a constraint or sitting at the data date, since neither is driven by anything upstream.
 
 On BLSS the two agree exactly, and both match the activities P6 flags with `driving_path_flag`. That is a real check on the walk - a broken one would return a wildly different set - but it does not tell the two definitions apart, because this programme is one where they coincide.
+
+## 31. The change report is the deliverable, and it carries its own caveats
+
+The impact panel is a preview; the report is a document. It names the programme, the data date, when it was prepared, what was changed and on what basis, because the person reading it will not have the tool in front of them.
+
+**Why a printed document rather than a generated file:** the browser's own print-to-PDF produces it, so there is no PDF library in the stack and no second rendering path to keep in step with the screen. A print stylesheet removes the application around it and the document is the page.
+
+**What it must carry:** everything `limitations.py` found, reproduced in full under "Basis of this report". A report that goes into a claim or a client meeting is a far worse place for a silent error than a panel on screen - the panel is read by the person who made the change and knows what they did, the document is read by someone who does not. Anything the tool could not account for is stated in the document itself rather than left behind in the session that produced it.
+
+It also states that the programme of record is unchanged and no schedule file has been modified, which follows from decision 1 and is the first thing a recipient would otherwise have to ask.
+
+## 32. The report's own tests needed a DOM
+
+`@testing-library/react` and jsdom were added for this and nothing else.
+
+**Why it was worth the dependencies:** the section of the report that matters most is the one that could not be seen in a browser. BLSS reports no limitations, so "Not accounted for" never renders against the one real programme available - and that section is precisely what stops a confidently wrong document reaching a client. A component test is the only way to exercise it, along with the negative-float wording on a change that breaks the programme.

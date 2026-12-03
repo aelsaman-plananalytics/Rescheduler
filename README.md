@@ -18,11 +18,11 @@ A what-if rescheduler for Primavera P6 programmes (XER exports). Import an XER, 
 
 ## Status
 
-**All six phases are in.** Import an XER, pick an activity, drag it to a date, and read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. The scheduler reproduces what P6 does on F9 - both passes, all four relationship types with lags, constraints, milestones, progress, float and the critical path, by longest path or total float. No date arithmetic lives outside it, so every number on screen comes from the pass that matches P6.
+**All six phases are in.** Import an XER, pick an activity, drag it to a date, and read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. The impact then becomes a **change report** - a document naming the programme, the change, its effect and the basis it rests on, which prints or saves as a PDF to send on. The scheduler reproduces what P6 does on F9 - both passes, all four relationship types with lags, constraints, milestones, progress, float and the critical path, by longest path or total float. No date arithmetic lives outside it, so every number on screen comes from the pass that matches P6.
 
 **It is validated against a real programme rather than against the documentation.** Rescheduling BLSS unchanged reproduces P6's own stored output for all 243 unfinished activities: every early start, early finish, late start, late finish, total float and free float matches to the hour, the critical path is the one P6 flagged, and the project finish lands on P6's recorded end date. P6's results are quarantined on `Activity.p6` so the scheduler cannot read them.
 
-**The tool says what it cannot do.** A schedule it gets wrong would look exactly like one it gets right, so every import is checked against what is actually implemented. Anything unsupported - LOE and WBS summary activities, ALAP, expected finish, suspend and resume, the Actual Dates out-of-sequence mode - is named on screen before the dates are read, with a count of the activities affected. Anything implemented but never compared against P6, such as multiple calendars or external links, is marked unproven rather than presented as fact. BLSS reports neither, which is what that check is measured against.
+**The tool says what it cannot do.** A schedule it gets wrong would look exactly like one it gets right, so every import is checked against what is actually implemented. Anything unsupported - LOE and WBS summary activities, ALAP, expected finish, suspend and resume, the Actual Dates out-of-sequence mode - is named on screen before the dates are read, with a count of the activities affected. Anything implemented but never compared against P6, such as multiple calendars or external links, is marked unproven rather than presented as fact. BLSS reports neither, which is what that check is measured against. Whatever it does find is reproduced in the change report, so a document that leaves the tool carries its own caveats rather than leaving them behind on screen.
 
 ```
 cd backend
@@ -30,7 +30,7 @@ venv\Scripts\activate
 pytest
 ```
 
-237 backend tests with the real fixture present, 186 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 10 of its own:
+237 backend tests with the real fixture present, 186 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 20 of its own:
 
 ```
 cd frontend
