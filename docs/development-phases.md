@@ -24,6 +24,10 @@ Build order is strict: each phase must be solid before the next starts. The cale
 - Progress: data date, actuals, remaining duration, out-of-sequence handling (retained logic / progress override / actual dates)
 - Schedule options read from the XER (critical definition, float type, open ends, project end for float)
 
+Done and validated against BLSS to the hour: all four relationship types with lags, the lag calendar setting, both passes, total and free float, the critical path, start and finish milestones, the data date and actuals, retained logic and progress override, and the `CS_MSO*` / `CS_MEO*` / mandatory constraints.
+
+Still outstanding, because BLSS contains no instance of any of them and code written against the documentation alone is exactly what this project keeps having to correct: **LOE and WBS summary activities, ALAP, expected finish, and the Actual Dates out-of-sequence mode.** Each needs a fixture that exercises it before it is written.
+
 ## Phase 4: Validation against P6
 
 - Re-schedule each fixture XER unchanged; compare early/late dates and float per activity against P6's stored values

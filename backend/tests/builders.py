@@ -1,0 +1,131 @@
+"""Small synthetic programmes, built in Python rather than parsed from an XER.
+
+A unit test for one relationship type wants a two-activity network and nothing
+else. Writing that as an XER and parsing it back would test the parser again
+and bury the thing under examination; building the model directly keeps each
+test about the scheduler.
+
+The calendar here is deliberately the shape of the real one - Monday to Friday,
+08:00 to 16:00 - so the boundary conventions these tests pin down are the same
+conventions the BLSS comparison exercises.
+"""
+
+from datetime import datetime
+
+from app.parsing.model import (
+    Activity,
+    Calendar,
+    Programme,
+    Project,
+    Relationship,
+    ScheduleOptions,
+)
+
+# P6 numbers days 1-7 as Sunday-Saturday, so 2-6 is Monday to Friday.
+FIVE_DAY = (
+    "(0||CalendarData()("
+    "(0||DaysOfWeek()("
+    "(0||1()())"
+    "(0||2()((0||0(s|08:00|f|16:00)())))"
+    "(0||3()((0||0(s|08:00|f|16:00)())))"
+    "(0||4()((0||0(s|08:00|f|16:00)())))"
+    "(0||5()((0||0(s|08:00|f|16:00)())))"
+    "(0||6()((0||0(s|08:00|f|16:00)())))"
+    "(0||7()())"
+    "))))"
+)
+
+MONDAY = datetime(2027, 1, 4, 8, 0)
+DATA_DATE = datetime(2027, 1, 4, 0, 0)
+
+
+def calendar(clndr_id: str = "1") -> Calendar:
+    return Calendar(
+        clndr_id=clndr_id,
+        clndr_name="5 day 8 hour",
+        clndr_type="CA_Base",
+        base_clndr_id=None,
+        proj_id="P",
+        day_hr_cnt=8.0,
+        week_hr_cnt=40.0,
+        month_hr_cnt=None,
+        year_hr_cnt=None,
+        clndr_data=FIVE_DAY,
+    )
+
+
+def activity(
+    task_code: str,
+    duration: float = 8.0,
+    task_type: str = "TT_Task",
+    status: str = "TK_NotStart",
+    act_start: datetime | None = None,
+    act_end: datetime | None = None,
+    cstr_type: str | None = None,
+    cstr_date: datetime | None = None,
+    cstr_type2: str | None = None,
+    cstr_date2: datetime | None = None,
+    clndr_id: str = "1",
+) -> Activity:
+    return Activity(
+        task_id=task_code,
+        task_code=task_code,
+        task_name=task_code,
+        wbs_id=None,
+        clndr_id=clndr_id,
+        task_type=task_type,
+        status_code=status,
+        duration_type="DT_FixedDrtn",
+        complete_pct_type=None,
+        phys_complete_pct=None,
+        target_drtn_hr_cnt=duration,
+        remain_drtn_hr_cnt=duration,
+        act_start_date=act_start,
+        act_end_date=act_end,
+        target_start_date=None,
+        target_end_date=None,
+        cstr_type=cstr_type,
+        cstr_date=cstr_date,
+        cstr_type2=cstr_type2,
+        cstr_date2=cstr_date2,
+        expect_end_date=None,
+        suspend_date=None,
+        resume_date=None,
+        external_early_start_date=None,
+        external_late_end_date=None,
+    )
+
+
+def link(pred: str, succ: str, pred_type: str = "PR_FS", lag: float = 0.0) -> Relationship:
+    return Relationship(
+        task_id=succ,
+        pred_task_id=pred,
+        pred_type=pred_type,
+        lag_hr_cnt=lag,
+        proj_id="P",
+        pred_proj_id="P",
+    )
+
+
+def programme(
+    activities,
+    relationships=(),
+    data_date: datetime = DATA_DATE,
+    must_finish_by: datetime | None = None,
+    **options,
+) -> Programme:
+    return Programme(
+        project=Project(
+            proj_id="P",
+            data_date=data_date,
+            clndr_id="1",
+            scd_end_date=None,
+            plan_end_date=must_finish_by,
+            critical_path_type="CT_TotFloat",
+            critical_drtn_hr_cnt=0.0,
+        ),
+        schedule_options=ScheduleOptions(**options),
+        calendars={"1": calendar()},
+        activities={a.task_id: a for a in activities},
+        relationships=list(relationships),
+    )
