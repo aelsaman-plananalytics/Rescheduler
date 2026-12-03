@@ -55,9 +55,12 @@ export function DiffPanel({ diff, hoursPerDay, onReport }: Props) {
         </div>
       )}
 
-      {diff.replaced_constraint && (
+      {diff.replaced_constraints.length > 0 && (
         <p className="note">
-          This replaced an existing constraint: {diff.replaced_constraint}.
+          {diff.replaced_constraints.length === 1
+            ? "This replaced an existing constraint: "
+            : "These replaced existing constraints: "}
+          {diff.replaced_constraints.join("; ")}.
         </p>
       )}
 

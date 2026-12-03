@@ -120,4 +120,6 @@ def test_a_move_onto_a_constrained_activity_reports_what_it_displaced(blss, ids)
         blss, DateMove(constrained.task_id, datetime(2027, 7, 1, 8, 0))
     )
     assert result.replaced_anything
-    assert result.replaced_constraint == (constrained.cstr_type, constrained.cstr_date)
+    assert [(r.task_code, r.constraint, r.date) for r in result.replaced] == [
+        (constrained.task_code, constrained.cstr_type, constrained.cstr_date)
+    ]

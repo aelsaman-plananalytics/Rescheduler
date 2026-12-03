@@ -2,8 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { ReportView } from "./ReportView";
-import type { AppliedMove } from "./ReportView";
-import type { Activity, Diff, Limitation, Programme } from "../types";
+import type { Activity, Diff, Limitation, PendingMove, Programme } from "../types";
 
 /**
  * The report is the thing that leaves the tool, so it has to stand on its own
@@ -49,7 +48,7 @@ function diff(over: Partial<Diff> = {}): Diff {
     completion_after: "2027-11-26T16:00:00",
     slip_hours: 40,
     slip_days: 5,
-    replaced_constraint: null,
+    replaced_constraints: [],
     moved_count: 1,
     unchanged_count: 189,
     changes: [
@@ -77,10 +76,18 @@ function diff(over: Partial<Diff> = {}): Diff {
   };
 }
 
-const move: AppliedMove = { activity, anchor: "start", hard: false };
+const move: PendingMove = {
+  task_id: activity.task_id,
+  task_code: activity.task_code,
+  task_name: activity.task_name,
+  to: "2027-11-22",
+  anchor: "start",
+  hard: false,
+  from: activity.early_start,
+};
 
-function show(p = programme(), d = diff(), m = move) {
-  render(<ReportView programme={p} move={m} diff={d} onClose={() => {}} />);
+function show(p = programme(), d = diff(), m: PendingMove[] = [move]) {
+  render(<ReportView programme={p} moves={m} diff={d} onClose={() => {}} />);
 }
 
 describe("the document stands on its own", () => {
@@ -92,9 +99,9 @@ describe("the document stands on its own", () => {
 
   it("describes the change, not only its consequences", () => {
     show();
-    expect(screen.getByText(/Start moved from/)).toBeDefined();
-    // Once naming the change, once in the table of what moved.
+    // Once in the table of changes, once in the table of what moved.
     expect(screen.getAllByText("BSS-3530")).toHaveLength(2);
+    expect(screen.getByText("The change")).toBeDefined();
   });
 
   it("states the basis the figures rest on", () => {
@@ -112,17 +119,57 @@ describe("the document stands on its own", () => {
 
   it("says which kind of constraint was applied", () => {
     show();
-    expect(screen.getByText(/start-on-or-after constraint/)).toBeDefined();
+    expect(screen.getByText(/on-or-after constraints/)).toBeDefined();
 
     render(
       <ReportView
         programme={programme()}
-        move={{ ...move, hard: true }}
+        moves={[{ ...move, hard: true }]}
         diff={diff()}
         onClose={() => {}}
       />,
     );
-    expect(screen.getAllByText(/mandatory date/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Mandatory dates override the logic/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("a set of changes rather than one", () => {
+  const second: PendingMove = {
+    ...move,
+    task_id: "2",
+    task_code: "BSS-0100",
+    task_name: "Another activity",
+    to: "2027-06-01",
+  };
+
+  it("lists every change and counts them", () => {
+    show(programme(), diff(), [move, second]);
+    expect(screen.getByText("The changes (2)")).toBeDefined();
+    expect(screen.getByText("BSS-0100")).toBeDefined();
+  });
+
+  it("says the figures are the effect of the set, not of any one change", () => {
+    show(programme(), diff(), [move, second]);
+    expect(
+      screen.getByText(/the effect of the set rather than of any single change/),
+    ).toBeDefined();
+  });
+
+  it("counts the changes apart from what they moved", () => {
+    show(programme(), diff(), [move, second]);
+    expect(screen.getByText("Activities changed directly")).toBeDefined();
+  });
+
+  it("names every constraint the set displaced", () => {
+    show(
+      programme(),
+      diff({
+        replaced_constraints: ["BSS-3530: CS_MSOA 2027-01-04 08:00", "BSS-0100: CS_MEOA 2027-02-01 16:00"],
+      }),
+      [move, second],
+    );
+    expect(screen.getByText(/These replaced existing constraints/)).toBeDefined();
+    expect(screen.getByText(/BSS-0100: CS_MEOA/)).toBeDefined();
   });
 });
 
@@ -135,7 +182,7 @@ describe("a change that breaks the programme", () => {
   });
 
   it("does not let an earlier finish read as good news", () => {
-    show(programme(), broken, { ...move, hard: true });
+    show(programme(), broken, [{ ...move, hard: true }]);
     expect(screen.getByText(/5 days earlier/)).toBeDefined();
     expect(
       screen.getByText(/the programme as shown cannot be built/),
@@ -143,7 +190,7 @@ describe("a change that breaks the programme", () => {
   });
 
   it("names the activities that went negative", () => {
-    show(programme(), broken, { ...move, hard: true });
+    show(programme(), broken, [{ ...move, hard: true }]);
     expect(screen.getByText("BSS-3460, BSS-3530")).toBeDefined();
   });
 });

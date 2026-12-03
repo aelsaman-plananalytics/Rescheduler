@@ -54,7 +54,7 @@ function diff(changes: Change[]): Diff {
     completion_after: null,
     slip_hours: 0,
     slip_days: 0,
-    replaced_constraint: null,
+    replaced_constraints: [],
     moved_count: changes.filter((c) => c.moved).length,
     unchanged_count: 0,
     changes,

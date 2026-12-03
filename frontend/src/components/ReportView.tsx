@@ -1,15 +1,9 @@
 import { formatDate, formatDateTime, formatDays, formatSlip } from "../format";
-import type { Activity, Diff, Programme } from "../types";
-
-export interface AppliedMove {
-  activity: Activity;
-  anchor: "start" | "finish";
-  hard: boolean;
-}
+import type { Diff, PendingMove, Programme } from "../types";
 
 interface Props {
   programme: Programme;
-  move: AppliedMove;
+  moves: PendingMove[];
   diff: Diff;
   onClose: () => void;
 }
@@ -26,7 +20,7 @@ interface Props {
  * on screen, so anything the tool could not account for is stated in the
  * document itself rather than left behind in the session that made it.
  */
-export function ReportView({ programme, move, diff, onClose }: Props) {
+export function ReportView({ programme, moves, diff, onClose }: Props) {
   const slip = diff.slip_hours ?? 0;
   const eroded = diff.changes
     .filter((c) => (c.float_lost ?? 0) > 0)
@@ -34,13 +28,8 @@ export function ReportView({ programme, move, diff, onClose }: Props) {
   const moved = diff.changes.filter((c) => c.moved);
   const wrong = programme.limitations.filter((l) => l.severity === "unsupported");
   const unproven = programme.limitations.filter((l) => l.severity === "unverified");
-
-  const was = move.anchor === "start"
-    ? move.activity.early_start
-    : move.activity.early_finish;
-  const now = move.anchor === "start"
-    ? moved.find((c) => c.task_id === move.activity.task_id)?.early_start_after
-    : moved.find((c) => c.task_id === move.activity.task_id)?.early_finish_after;
+  const anyMandatory = moves.some((m) => m.hard);
+  const one = moves.length === 1;
 
   return (
     <div className="report-overlay">
@@ -71,34 +60,55 @@ export function ReportView({ programme, move, diff, onClose }: Props) {
         </header>
 
         <section>
-          <h2>The change</h2>
-          <p className="change-line">
-            <strong className="mono">{move.activity.task_code}</strong>{" "}
-            {move.activity.task_name}
-          </p>
-          <p>
-            {move.anchor === "start" ? "Start" : "Finish"} moved from{" "}
-            <span className="mono">{formatDateTime(was)}</span> to{" "}
-            <span className="mono">{formatDateTime(now ?? was)}</span>.
-          </p>
+          <h2>{one ? "The change" : `The changes (${moves.length})`}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Activity</th>
+                <th>Moved</th>
+                <th>From</th>
+                <th>To</th>
+              </tr>
+            </thead>
+            <tbody>
+              {moves.map((m) => (
+                <tr key={m.task_id}>
+                  <td className="mono">{m.task_code}</td>
+                  <td>{m.task_name}</td>
+                  <td>
+                    {m.anchor === "start" ? "Start" : "Finish"}
+                    {m.hard ? " (mandatory)" : ""}
+                  </td>
+                  <td className="mono">{formatDateTime(m.from)}</td>
+                  <td className="mono">{formatDate(`${m.to}T00:00:00`)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <p className="basis">
-            Applied as{" "}
-            {move.hard
-              ? "a mandatory date, which overrides the logic and may drive float negative"
-              : `a ${move.anchor === "start" ? "start" : "finish"}-on-or-after constraint, which holds the logic intact`}
-            . The programme was then rescheduled in full.
+            {anyMandatory
+              ? "Mandatory dates override the logic: an activity will sit on its date even if its predecessors have not finished, and the float can go negative. Other dates are applied as on-or-after constraints, which hold the logic intact."
+              : "Applied as on-or-after constraints, which hold the logic intact."}{" "}
+            {one
+              ? "The programme was then rescheduled in full."
+              : "All of them were applied together and the programme was rescheduled once, so the figures below are the effect of the set rather than of any single change."}
           </p>
-          {diff.replaced_constraint && (
+          {diff.replaced_constraints.length > 0 && (
             <p className="basis">
-              This replaced an existing constraint on the activity:{" "}
-              {diff.replaced_constraint}.
+              {diff.replaced_constraints.length === 1
+                ? "This replaced an existing constraint: "
+                : "These replaced existing constraints: "}
+              {diff.replaced_constraints.join("; ")}.
             </p>
           )}
         </section>
 
         <section>
           <h2>Effect on completion</h2>
-          <p className="report-headline">{formatSlip(diff.slip_hours, programme.hours_per_day)}</p>
+          <p className="report-headline">
+            {formatSlip(diff.slip_hours, programme.hours_per_day)}
+          </p>
           <p>
             Planned completion moves from{" "}
             <span className="mono">{formatDateTime(diff.completion_before)}</span> to{" "}
@@ -131,6 +141,10 @@ export function ReportView({ programme, move, diff, onClose }: Props) {
           <h2>Summary</h2>
           <table className="summary-table">
             <tbody>
+              <tr>
+                <td>Activities changed directly</td>
+                <td className="right">{moves.length}</td>
+              </tr>
               <tr>
                 <td>Activities whose dates moved</td>
                 <td className="right">{diff.moved_count}</td>
@@ -168,7 +182,7 @@ export function ReportView({ programme, move, diff, onClose }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {moved.map((c) => (
+                {moved.slice(0, 60).map((c) => (
                   <tr key={c.task_id}>
                     <td className="mono">{c.task_code}</td>
                     <td>{c.task_name}</td>
@@ -178,6 +192,11 @@ export function ReportView({ programme, move, diff, onClose }: Props) {
                 ))}
               </tbody>
             </table>
+            {moved.length > 60 && (
+              <p className="basis">
+                Showing 60 of {moved.length} activities whose dates moved.
+              </p>
+            )}
           </section>
         )}
 
@@ -259,8 +278,9 @@ export function ReportView({ programme, move, diff, onClose }: Props) {
           )}
 
           <p className="footnote">
-            This is an analysis of a proposed change. The programme of record is
-            unchanged and no schedule file has been modified.
+            This is an analysis of {one ? "a proposed change" : "proposed changes"}.
+            The programme of record is unchanged and no schedule file has been
+            modified.
           </p>
         </section>
       </article>

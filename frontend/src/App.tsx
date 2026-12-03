@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
 
 import { ActivityPanel } from "./components/ActivityPanel";
+import { ChangeSetPanel } from "./components/ChangeSetPanel";
 import { DiffPanel } from "./components/DiffPanel";
 import { LimitationsPanel } from "./components/LimitationsPanel";
 import { MovePanel } from "./components/MovePanel";
 import { ReportView } from "./components/ReportView";
-import type { AppliedMove } from "./components/ReportView";
-import { importProgramme, moveActivity } from "./api";
+import { applyChanges, importProgramme } from "./api";
 import { formatDateTime } from "./format";
 import { rescheduled } from "./rescheduled";
-import type { Diff, Programme } from "./types";
+import type { Diff, PendingMove, Programme } from "./types";
 
 export default function App() {
   const [programme, setProgramme] = useState<Programme | null>(null);
@@ -17,26 +17,28 @@ export default function App() {
   // stale the moment a change is run, and a stale copy of a date is exactly
   // the kind of thing this tool exists to stop people reading.
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Everything being proposed. The server takes the whole set each time and
+  // applies it to the baseline, so this is the single source of truth for what
+  // the diff below is a diff of.
+  const [moves, setMoves] = useState<PendingMove[]>([]);
   const [diff, setDiff] = useState<Diff | null>(null);
-  // What the diff is a diff of. The report has to describe the change, not
-  // just its consequences, and the selection can move on afterwards.
-  const [applied, setApplied] = useState<AppliedMove | null>(null);
   const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  /** What the programme looks like now: the baseline with the change applied. */
+  /** What the programme looks like now: the baseline with the changes applied. */
   const current = useMemo(
     () => (programme ? rescheduled(programme.activities, diff) : []),
     [programme, diff],
   );
 
   /**
-   * The move is always applied to the baseline on the server, so the panel
-   * that defines it works from baseline dates. The views show `current`.
+   * The changes are applied to the baseline on the server, so the panel that
+   * defines them works from baseline dates. The views show `current`.
    */
   const baselineSelected =
     programme?.activities.find((a) => a.task_id === selectedId) ?? null;
+  const pending = moves.find((m) => m.task_id === selectedId);
 
   async function onFile(file: File) {
     setBusy(true);
@@ -45,6 +47,7 @@ export default function App() {
       const loaded = await importProgramme(file);
       setProgramme(loaded);
       setSelectedId(null);
+      setMoves([]);
       setDiff(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file could not be read.");
@@ -53,38 +56,54 @@ export default function App() {
     }
   }
 
-  async function onMove(
-    day: string,
-    anchor: "start" | "finish",
-    hard: boolean,
-  ) {
-    if (!programme || !baselineSelected) return;
+  /** Send the whole set and keep what came back. An empty set clears the diff. */
+  async function run(next: PendingMove[]) {
+    if (!programme) return;
+    setMoves(next);
+    if (next.length === 0) {
+      setDiff(null);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      setDiff(
-        await moveActivity(
-          programme.id,
-          baselineSelected.task_id,
-          day,
-          anchor,
-          hard ? (anchor === "start" ? "CS_MANDSTART" : "CS_MANDFIN") : null,
-        ),
-      );
-      setApplied({ activity: baselineSelected, anchor, hard });
+      setDiff(await applyChanges(programme.id, next));
     } catch (e) {
-      setError(e instanceof Error ? e.message : "That move could not be run.");
+      setError(e instanceof Error ? e.message : "Those changes could not be run.");
     } finally {
       setBusy(false);
     }
   }
 
-  if (reporting && programme && applied && diff) {
+  function onApply(day: string, anchor: "start" | "finish", hard: boolean) {
+    if (!baselineSelected) return;
+    const move: PendingMove = {
+      task_id: baselineSelected.task_id,
+      task_code: baselineSelected.task_code,
+      task_name: baselineSelected.task_name,
+      to: day,
+      anchor,
+      hard,
+      from:
+        anchor === "start"
+          ? baselineSelected.early_start
+          : baselineSelected.early_finish,
+    };
+    // One change per activity: editing replaces, it never stacks. The server
+    // refuses two moves on one activity, and so should the thing that builds
+    // the set.
+    run([...moves.filter((m) => m.task_id !== move.task_id), move]);
+  }
+
+  const remove = (taskId: string) =>
+    run(moves.filter((m) => m.task_id !== taskId));
+
+  if (reporting && programme && diff && moves.length > 0) {
     return (
       <div className="app">
         <ReportView
           programme={programme}
-          move={applied}
+          moves={moves}
           diff={diff}
           onClose={() => setReporting(false)}
         />
@@ -153,25 +172,20 @@ export default function App() {
             hoursPerDay={programme.hours_per_day}
             dataDate={programme.data_date}
             diff={diff}
+            changedIds={new Set(moves.map((m) => m.task_id))}
             selectedId={selectedId}
-            // The diff survives changing the selection. It is what the before
-            // and after bars are drawn from, and wanting to look at another
-            // activity is exactly when you want to keep the comparison. A new
-            // move replaces it outright, because the server applies one change
-            // to the baseline rather than stacking them.
             onSelect={(a) => setSelectedId(a.task_id)}
           />
           <div className="side">
             {baselineSelected ? (
               <MovePanel
                 activity={baselineSelected}
+                pending={pending}
                 hoursPerDay={programme.hours_per_day}
                 busy={busy}
-                onMove={onMove}
-                onReset={() => {
-                  setSelectedId(null);
-                  setDiff(null);
-                }}
+                onApply={onApply}
+                onRemove={() => remove(baselineSelected.task_id)}
+                onReset={() => setSelectedId(null)}
               />
             ) : (
               <section className="panel">
@@ -180,11 +194,21 @@ export default function App() {
                 </p>
               </section>
             )}
+
+            <ChangeSetPanel
+              moves={moves}
+              busy={busy}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onRemove={remove}
+              onClear={() => run([])}
+            />
+
             {diff && (
               <DiffPanel
                 diff={diff}
                 hoursPerDay={programme.hours_per_day}
-                onReport={applied ? () => setReporting(true) : undefined}
+                onReport={() => setReporting(true)}
               />
             )}
           </div>

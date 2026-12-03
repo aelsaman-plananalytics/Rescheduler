@@ -7,11 +7,10 @@ API returns came out of the pass that matches P6.
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.api.schemas import DiffOut, MoveIn, ProgrammeOut
+from app.api.schemas import ChangesIn, DiffOut, ProgrammeOut
 from app.api.store import store
 from app.engine.diff import diff_schedules
-from app.engine.moves import DateMove, apply_move
-from app.engine.network import CircularLogicError
+from app.engine.moves import DateMove, apply_moves
 from app.engine.scheduler import schedule
 from app.parsing import XerParseError, parse_programme
 
@@ -55,37 +54,46 @@ def get_programme(programme_id: str) -> ProgrammeOut:
     return ProgrammeOut.build(programme_id, held.programme, held.baseline, held.name)
 
 
-@router.post("/programmes/{programme_id}/move", response_model=DiffOut)
-def move_activity(programme_id: str, move: MoveIn) -> DiffOut:
-    """Apply one drag and report what it did.
+@router.post("/programmes/{programme_id}/changes", response_model=DiffOut)
+def apply_changes(programme_id: str, changes: ChangesIn) -> DiffOut:
+    """Apply every proposed change together, then report what they did.
 
-    The held programme is never modified; apply_move works on a copy, so the
-    baseline stays available and a second move starts from the original rather
-    than compounding on the first.
+    They go on in one pass and the programme is rescheduled once, because a
+    change event is a set of things that happen rather than a sequence of
+    reschedules - moving two activities and rescheduling between them answers
+    a different question.
+
+    The held programme is never modified; apply_moves works on a copy, so the
+    baseline stays available and the next set starts from the original rather
+    than compounding on this one.
     """
     held = _held(programme_id)
-    if move.task_id not in held.programme.activities:
-        raise HTTPException(404, f"no activity {move.task_id!r} in this programme")
-    if move.anchor not in ("start", "finish"):
-        raise HTTPException(400, "anchor must be 'start' or 'finish'")
-
-    result = apply_move(
-        held.programme,
-        DateMove(
-            task_id=move.task_id,
-            to=move.to,
-            anchor=move.anchor,
-            constraint=move.constraint,
-        ),
-    )
+    for move in changes.moves:
+        if move.task_id not in held.programme.activities:
+            raise HTTPException(404, f"no activity {move.task_id!r} in this programme")
+        if move.anchor not in ("start", "finish"):
+            raise HTTPException(400, "anchor must be 'start' or 'finish'")
 
     try:
+        result = apply_moves(
+            held.programme,
+            [
+                DateMove(
+                    task_id=m.task_id,
+                    to=m.to,
+                    anchor=m.anchor,
+                    constraint=m.constraint,
+                )
+                for m in changes.moves
+            ],
+        )
         after = schedule(result.programme)
-    except CircularLogicError as exc:
+    except ValueError as exc:
+        # Circular logic is a ValueError too, and both are the user's to fix.
         raise HTTPException(422, str(exc))
 
     diff = diff_schedules(held.baseline, after, held.programme)
-    return DiffOut.build(diff, held.programme, result.replaced_constraint)
+    return DiffOut.build(diff, held.programme, result.replaced)
 
 
 def _held(programme_id: str):

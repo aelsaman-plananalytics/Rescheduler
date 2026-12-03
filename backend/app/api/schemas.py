@@ -120,6 +120,12 @@ class MoveIn(BaseModel):
     constraint: str | None = None
 
 
+class ChangesIn(BaseModel):
+    """Everything being proposed, applied together in one reschedule."""
+
+    moves: list[MoveIn] = []
+
+
 class ChangeOut(BaseModel):
     task_id: str
     task_code: str
@@ -165,7 +171,7 @@ class DiffOut(BaseModel):
     completion_after: datetime | None
     slip_hours: float | None
     slip_days: float | None
-    replaced_constraint: str | None
+    replaced_constraints: list[str]
     moved_count: int
     unchanged_count: int
     changes: list[ChangeOut]
@@ -177,7 +183,7 @@ class DiffOut(BaseModel):
         cls,
         diff: ScheduleDiff,
         programme: Programme,
-        replaced: tuple[str, datetime] | None,
+        replaced,
     ) -> "DiffOut":
         def name(task_id: str) -> str:
             activity = programme.activities.get(task_id)
@@ -188,9 +194,10 @@ class DiffOut(BaseModel):
             completion_after=diff.completion_after,
             slip_hours=diff.completion_slip_hours,
             slip_days=diff.completion_slip_days,
-            replaced_constraint=(
-                f"{replaced[0]} {replaced[1]:%Y-%m-%d %H:%M}" if replaced else None
-            ),
+            replaced_constraints=[
+                f"{r.task_code}: {r.constraint} {r.date:%Y-%m-%d %H:%M}"
+                for r in replaced
+            ],
             moved_count=len(diff.moved),
             unchanged_count=diff.unchanged,
             changes=[ChangeOut.build(c, name(c.task_id)) for c in diff.changes],

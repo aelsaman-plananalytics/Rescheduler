@@ -41,6 +41,23 @@ export interface Programme {
   activities: Activity[];
 }
 
+/**
+ * One proposed change, held by the browser until it is sent.
+ *
+ * `from` is the baseline date at that anchor, kept for display: the report and
+ * the change list both have to say what the activity is being moved *from*,
+ * and the baseline is what the server applies every change against.
+ */
+export interface PendingMove {
+  task_id: string;
+  task_code: string;
+  task_name: string;
+  to: string;
+  anchor: "start" | "finish";
+  hard: boolean;
+  from: string | null;
+}
+
 export interface Change {
   task_id: string;
   task_code: string;
@@ -64,7 +81,7 @@ export interface Diff {
   completion_after: string | null;
   slip_hours: number | null;
   slip_days: number | null;
-  replaced_constraint: string | null;
+  replaced_constraints: string[];
   moved_count: number;
   unchanged_count: number;
   changes: Change[];
