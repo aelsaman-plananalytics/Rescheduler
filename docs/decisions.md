@@ -477,3 +477,17 @@ The app is a viewport-height column: the grid fills what is left after the heade
 **Why:** the page had grown to 1,934 pixels against a 900 pixel window, so reading the impact of a change meant scrolling the chart that caused it off the screen. A planning tool's chrome stays put.
 
 The grid's height was a constant in the viewer this came from, where the page scrolled; it is now a prop that still defaults to the original, so nothing that does not care has to pass it.
+
+## 62. The page fills the window, and each layout rule is stated once
+
+`.app` no longer carries a max-width, and the layout is one block near the top of the stylesheet rather than four rounds of overrides.
+
+**Why the cap went:** it was left from the single-column layout this started as. On a wide monitor it left dead margin either side of the one thing the user opened the tool to look at, with the chart squeezed into a strip while the window sat empty.
+
+**Why it was stated four times:** each round of work appended a fresh `main` rule to the end of the file instead of changing the one already there, and the last one quietly won. Two `.app` blocks and four `main` blocks had accumulated, including a stacking breakpoint at 1000px and another at 1100px disagreeing with each other. A stylesheet where the rule that applies is whichever was appended last is one nobody can reason about, so they were collapsed into a single block with the reasoning attached.
+
+The table-and-chart split inside the grid is left alone: the ported grid already has a draggable divider, and a default that the user can move is better than a guess written into CSS.
+
+## 63. An empty panel fills its column
+
+Before an activity is picked, the prompt is the whole right-hand column rather than a short box adrift at the top of an empty one.
