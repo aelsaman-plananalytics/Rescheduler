@@ -14,6 +14,10 @@ import type { Activity } from "../grouping/types";
 export const ROLE_COLORS: Record<string, string> = {
   baseline: "var(--gv-baseline)",
   current: "var(--gv-accent)",
+  /** Added for Rescheduler: where a change has asked an activity to go,
+   * before the programme has been run. Drawn hollow rather than filled, so
+   * it reads as a request and not as a computed date - see GanttPane. */
+  proposed: "var(--gv-accent)",
 };
 
 export const MILESTONE_COLOR = "var(--gv-milestone)";
