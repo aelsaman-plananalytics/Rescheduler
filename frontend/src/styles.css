@@ -29,16 +29,53 @@
   box-sizing: border-box;
 }
 
+/*
+ * The window is the frame.
+ *
+ * No max-width: a programme is wide, and capping the page leaves dead margin
+ * either side of the one thing the user came to look at. The grid and the
+ * change panels each scroll inside the window, rather than the page scrolling
+ * around them.
+ *
+ * `minmax(0, 1fr)` on the track and `min-width: 0` on the item, because `1fr`
+ * means `minmax(auto, 1fr)` and that auto floor is the widest thing inside -
+ * which for a Gantt is the whole programme, so the track grows to three
+ * thousand pixels and the chart has nothing left to scroll.
+ */
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 14px;
+  gap: 12px;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 14px;
+}
+
+main > * {
+  min-width: 0;
+  min-height: 0;
+}
+
+@media (max-width: 1100px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+}
+
+
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
-}
-
-.app {
-  max-width: 1500px;
-  margin: 0 auto;
-  padding: 16px;
 }
 
 .top {
@@ -80,20 +117,6 @@ body {
   color: #fff;
   cursor: pointer;
   font-size: 0.85rem;
-}
-
-main {
-  display: grid;
-  grid-template-columns: minmax(0, 1.9fr) minmax(340px, 1fr);
-  gap: 16px;
-  margin-top: 16px;
-  align-items: start;
-}
-
-@media (max-width: 1000px) {
-  main {
-    grid-template-columns: 1fr;
-  }
 }
 
 .side {
@@ -1066,16 +1089,6 @@ tr.is-changed td.mono:first-child,
 
 /* The programme pane now carries the table as well as the bars, so it wants
    the width; the change panels beside it stay a fixed, readable column. */
-main {
-  grid-template-columns: minmax(0, 1fr) 360px;
-}
-
-@media (max-width: 1100px) {
-  main {
-    grid-template-columns: 1fr;
-  }
-}
-
 /* The frozen grid: the activity table, which is the left of the same rows the
    bars are drawn on rather than a separate pane to keep in step. */
 .gantt-head,
@@ -1180,20 +1193,6 @@ main {
    for a Gantt is the whole programme, so the track grew to three thousand
    pixels and the chart had nothing left to scroll. Both the track and the
    item in it need saying. */
-main {
-  grid-template-columns: minmax(0, 1fr) 360px;
-}
-
-main > * {
-  min-width: 0;
-}
-
-@media (max-width: 1100px) {
-  main {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 /* Sortable column headers. Buttons, not spans: a column you can reorder the
    programme by should be reachable from the keyboard. */
 .gantt-head .col {
@@ -1379,18 +1378,6 @@ button {
 
 /* The window is the frame: the grid and the change panels each scroll inside
    it, so neither scrolls the other off the screen. */
-.app {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-main {
-  flex: 1;
-  min-height: 0;
-}
-
 .side {
   overflow-y: auto;
   min-height: 0;
@@ -1400,4 +1387,25 @@ main {
 .panel.activities {
   min-height: 0;
   overflow: hidden;
+}
+
+/* The change column fills its height rather than leaving a short box adrift
+   in an empty column: before anything is selected the prompt is the column,
+   and once a panel appears the prompt gives way to it. */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.side > .panel:only-child {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+
+.side > .panel:only-child .empty {
+  max-width: 24ch;
+  line-height: 1.5;
 }
