@@ -218,3 +218,63 @@ describe("the WBS tree", () => {
     ]);
   });
 });
+
+describe("a change asked for but not yet run", () => {
+  const asked = {
+    task_id: "1",
+    task_code: "A-100",
+    task_name: "An activity",
+    to: "2027-01-18",
+    anchor: "start" as const,
+    hard: false,
+    from: "2027-01-04T08:00:00",
+    durationHours: null,
+    fromDurationHours: 40,
+    hoursPerDay: 8,
+  };
+
+  it("draws a hollow bar where the activity was asked to go", () => {
+    const [a] = toActivities(programme(), [row()], null, [asked]);
+    const proposed = a.bars!.find((b) => b.role === "proposed");
+    expect(proposed).toBeDefined();
+    expect(proposed!.start).toBe("2027-01-18T08:00:00");
+  });
+
+  it("keeps the span rather than inventing a finish", () => {
+    // The engine has not run, so the real finish on the new dates is not
+    // known; stating one would be a date nobody calculated.
+    const [a] = toActivities(programme(), [row()], null, [asked]);
+    const proposed = a.bars!.find((b) => b.role === "proposed")!;
+    const span = (s: string, f: string) =>
+      new Date(f).getTime() - new Date(s).getTime();
+    expect(span(proposed.start!, proposed.finish!)).toBe(
+      span("2027-01-04T08:00:00", "2027-01-08T16:00:00"),
+    );
+  });
+
+  it("anchors a finish drag on the finish", () => {
+    const [a] = toActivities(programme(), [row()], null, [
+      { ...asked, anchor: "finish" as const, to: "2027-01-22" },
+    ]);
+    const proposed = a.bars!.find((b) => b.role === "proposed")!;
+    expect(proposed.finish).toBe("2027-01-22T16:00:00");
+  });
+
+  it("leaves the current bar alone: the dates have not actually moved", () => {
+    const [a] = toActivities(programme(), [row()], null, [asked]);
+    const current = a.bars!.find((b) => b.role === "current")!;
+    expect(current.start).toBe("2027-01-04T08:00:00");
+  });
+
+  it("adds nothing once there is nothing outstanding", () => {
+    const [a] = toActivities(programme(), [row()], null, []);
+    expect(a.bars!.some((b) => b.role === "proposed")).toBe(false);
+  });
+
+  it("adds nothing for a change that only alters a duration", () => {
+    const [a] = toActivities(programme(), [row()], null, [
+      { ...asked, to: null, durationHours: 16 },
+    ]);
+    expect(a.bars!.some((b) => b.role === "proposed")).toBe(false);
+  });
+});

@@ -351,7 +351,8 @@ Drag to push or pull` : title}
                 height: 10,
                 marginLeft: -5,
                 marginTop: -5,
-                background: color,
+                background: bar.role === "proposed" ? "transparent" : color,
+                border: bar.role === "proposed" ? `1.5px dashed ${color}` : undefined,
                 transform: "rotate(45deg)",
                 // Milestones carry the critical outline too - a zero-float
                 // milestone is a contractual date with no slack, exactly the
@@ -404,7 +405,8 @@ Drag to push or pull`
               cursor: grabbable ? "grab" : undefined,
               top: isGroup ? "40%" : `${8 + i * 14}px`,
               height: isGroup ? "20%" : "12px",
-              background: color,
+              background: bar.role === "proposed" ? "transparent" : color,
+              border: bar.role === "proposed" ? `1.5px dashed ${color}` : undefined,
               borderRadius: 3,
               // Criticality is an additional fact about an activity, not an
               // alternative to role or comparison status, so it takes the

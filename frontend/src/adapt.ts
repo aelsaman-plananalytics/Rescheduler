@@ -27,6 +27,7 @@ import type {
   Change,
   Diff,
   Link,
+  PendingEdit,
   Programme,
   WbsNode as ApiWbs,
 } from "./types";
@@ -111,12 +112,27 @@ export function toActivities(
   programme: Programme,
   rows: Row[],
   diff: Diff | null,
+  /**
+   * Changes that have been asked for but not yet run.
+   *
+   * Each one adds a hollow `proposed` bar where the activity has been asked
+   * to go. Without it a drag looks like it did nothing: the bar springs back,
+   * because the dates really have not moved - the engine has not run - and the
+   * only sign left is a button somewhere down the page.
+   *
+   * The proposed bar keeps the current bar's span exactly rather than
+   * recomputing a finish. Its span on the new dates is the engine's answer and
+   * is not known yet, and guessing one would state a finish date nobody has
+   * calculated.
+   */
+  unrun: PendingEdit[] = [],
 ): Activity[] {
   const byId = new Map(rows.map((r) => [r.task_id, r]));
   const changes = new Map<string, Change>(
     (diff?.changes ?? []).filter((c) => c.moved).map((c) => [c.task_id, c]),
   );
   const { predecessors, successors } = relationshipsOf(programme.links, byId);
+  const proposals = new Map(unrun.filter((e) => e.to).map((e) => [e.task_id, e]));
 
   return rows.map((r) => {
     const change = changes.get(r.task_id);
@@ -128,6 +144,12 @@ export function toActivities(
           { role: "current", start: r.early_start, finish: r.early_finish },
         ]
       : [{ role: "current", start: r.early_start, finish: r.early_finish }];
+
+    const asked = proposals.get(r.task_id);
+    if (asked?.to) {
+      const span = shift(r.early_start, r.early_finish, asked.to, asked.anchor);
+      if (span) bars.push({ role: "proposed", ...span });
+    }
 
     return {
       activityId: r.task_code,
@@ -155,4 +177,35 @@ export function toActivities(
         : {}),
     };
   });
+}
+
+
+/**
+ * The same bar, moved to the day it was dragged to.
+ *
+ * Anchored on whichever end was dragged, keeping the span: a start drag fixes
+ * the start and carries the finish along, a finish drag the other way round.
+ */
+function shift(
+  start: string | null,
+  finish: string | null,
+  toDay: string,
+  anchor: "start" | "finish",
+): { start: string; finish: string } | null {
+  if (!start || !finish) return null;
+  const from = new Date(start).getTime();
+  const to = new Date(finish).getTime();
+  if (Number.isNaN(from) || Number.isNaN(to)) return null;
+
+  const span = to - from;
+  // Keep the time of day the activity already has; the drag chose a day.
+  const time = (anchor === "start" ? start : finish).slice(10);
+  const anchored = new Date(`${toDay}${time || "T00:00:00"}`).getTime();
+  if (Number.isNaN(anchored)) return null;
+
+  const movedStart = anchor === "start" ? anchored : anchored - span;
+  return {
+    start: new Date(movedStart).toISOString().slice(0, 19),
+    finish: new Date(movedStart + span).toISOString().slice(0, 19),
+  };
 }

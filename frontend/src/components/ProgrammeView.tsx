@@ -10,13 +10,15 @@ import { applyFilters, type FilterConfig } from "../table/filters";
 import { ScheduleTable } from "../table/ScheduleTable";
 import { buildComparator, buildGroupComparator, type SortKey } from "../table/sortKeys";
 import { ZOOM_LEVELS } from "../table/zoomLevels";
-import type { Activity as Row, Diff, Programme } from "../types";
+import type { Activity as Row, Diff, PendingEdit, Programme } from "../types";
 
 interface Props {
   programme: Programme;
   /** The rescheduled rows: the baseline with the change set applied. */
   rows: Row[];
   diff: Diff | null;
+  /** Changes asked for but not yet run; each draws a hollow bar. */
+  unrunEdits: PendingEdit[];
   onSelect: (taskId: string) => void;
   onPush: (taskId: string, days: number) => void;
 }
@@ -98,6 +100,7 @@ export function ProgrammeView({
   programme,
   rows,
   diff,
+  unrunEdits,
   onSelect,
   onPush,
 }: Props) {
@@ -117,8 +120,8 @@ export function ProgrammeView({
 
   const wbsNodes = useMemo(() => toWbsNodes(programme.wbs), [programme.wbs]);
   const all = useMemo(
-    () => toActivities(programme, rows, diff),
-    [programme, rows, diff],
+    () => toActivities(programme, rows, diff, unrunEdits),
+    [programme, rows, diff, unrunEdits],
   );
 
   const referenceDate = programme.data_date?.slice(0, 10) ?? "";

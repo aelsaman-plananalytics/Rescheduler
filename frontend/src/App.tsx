@@ -273,10 +273,27 @@ export default function App() {
             programme={programme}
             rows={current}
             diff={diff}
+            unrunEdits={unrun ? edits : []}
             onSelect={setSelectedId}
             onPush={push}
           />
           <div className="side">
+            {/* The change set leads the column. It holds Reschedule, which is
+                what a drag has just made necessary - below two other panels it
+                was off the bottom of the screen at the moment it was wanted. */}
+            <ChangeSetPanel
+              edits={edits}
+              links={links}
+              busy={busy}
+              unrun={unrun}
+              onReschedule={reschedule}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+              onRemove={remove}
+              onRemoveLink={undoLink}
+              onClear={() => propose([], [])}
+            />
+
             {baselineSelected ? (
               <MovePanel
                 activity={baselineSelected}
@@ -306,19 +323,6 @@ export default function App() {
                 onUndo={undoLink}
               />
             )}
-
-            <ChangeSetPanel
-              edits={edits}
-              links={links}
-              busy={busy}
-              unrun={unrun}
-              onReschedule={reschedule}
-              selectedId={selectedId}
-              onSelect={setSelectedId}
-              onRemove={remove}
-              onRemoveLink={undoLink}
-              onClear={() => propose([], [])}
-            />
 
             {diff && (
               <DiffPanel

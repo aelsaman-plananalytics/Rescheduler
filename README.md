@@ -18,7 +18,7 @@ A what-if rescheduler for Primavera P6 programmes (XER exports). Import an XER, 
 
 ## Status
 
-**All six phases are in.** Import an XER and change it - drag an activity to a new date, make another shorter or longer, cut a relationship or add one - then read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. Logic that closes a circle is refused and the loop is named. The whole change set applies together and the programme is rescheduled once, because a change event is a set of things that happen rather than a sequence of reschedules. **The viewer is Gantt-Viewer's**, ported in rather than rewritten: the programme grouped by WBS in collapsible bands with rolled-up spans, expand-to-level, a column chooser, relationship lines, multi-key sorting, filters by status, float, milestones, WBS branch, date range and overdue, CSV export and a print layout. A changed activity draws as two bars - where it was and where it is - because that model was already there for baseline comparison. Bars are dragged to push or pull an activity; only the current bar moves, and finished work does not.
+**All six phases are in.** Import an XER and change it - drag an activity to a new date, make another shorter or longer, cut a relationship or add one - then read the impact: completion slip, what moved, float eroded, newly critical work and new negative float. Logic that closes a circle is refused and the loop is named. The whole change set applies together and the programme is rescheduled once, because a change event is a set of things that happen rather than a sequence of reschedules. **The viewer is Gantt-Viewer's**, ported in rather than rewritten: the programme grouped by WBS in collapsible bands with rolled-up spans, expand-to-level, a column chooser, relationship lines, multi-key sorting, filters by status, float, milestones, WBS branch, date range and overdue, CSV export and a print layout. A changed activity draws as two bars - where it was and where it is - because that model was already there for baseline comparison. Bars are dragged to push or pull an activity; finished work cannot be. A drag that has not yet been run draws a hollow bar where it was dropped, beside the solid one the activity still occupies.
 
 Changes are collected and then **rescheduled**, the way F9 is pressed in P6 - so the impact is the effect of the whole set. Until it is run, the impact panel says it is out of date and will not produce a report. Once run, each changed activity also draws a hollow bar where it was. The impact then becomes a **change report** - a document naming the programme, the change, its effect and the basis it rests on, which prints or saves as a PDF to send on. The scheduler reproduces what P6 does on F9 - both passes, all four relationship types with lags, constraints, milestones, progress, float and the critical path, by longest path or total float. No date arithmetic lives outside it, so every number on screen comes from the pass that matches P6.
 
@@ -32,7 +32,7 @@ venv\Scripts\activate
 pytest
 ```
 
-289 backend tests with the real fixture present, 231 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 373 of its own, 314 of which came with the viewer:
+289 backend tests with the real fixture present, 231 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 379 of its own, 314 of which came with the viewer:
 
 ```
 cd frontend

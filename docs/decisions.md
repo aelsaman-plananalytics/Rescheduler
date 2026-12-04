@@ -491,3 +491,19 @@ The table-and-chart split inside the grid is left alone: the ported grid already
 ## 63. An empty panel fills its column
 
 Before an activity is picked, the prompt is the whole right-hand column rather than a short box adrift at the top of an empty one.
+
+## 64. A drag that has not been run still shows where it was dropped
+
+An activity with an outstanding change draws a second, hollow bar at the day it was dragged to, beside the solid one it still occupies.
+
+**Why:** collecting changes and running them together (decision 52) is right, but it made a drag look like it had failed. The bar sprang back - honestly, because the dates really had not moved - and the only evidence left was a button further down the page than the eye was. A gesture whose entire feedback is elsewhere on the screen reads as a gesture that did not take.
+
+Hollow rather than filled, because it is a request and not a computed date. The solid bar is where the activity *is* until the programme is run, and saying otherwise would be the same error as a stale impact panel claiming to be current.
+
+**It keeps the span of the bar it came from rather than working out a new finish.** The finish on the new dates is the engine's answer and is not known yet; drawing one would put a date on screen that nobody has calculated. A start drag anchors the start and carries the finish along, a finish drag the other way round.
+
+## 65. Reschedule leads the change column
+
+The change set, which carries the Reschedule button, is the first panel beside the programme rather than the third.
+
+**Why:** it is what a drag has just made necessary, and it was below the move and logic panels - off the bottom of the screen at the exact moment it was wanted. A control the user needs next belongs where they are already looking, not where it fits the reading order of the panels.
