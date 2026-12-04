@@ -1409,3 +1409,24 @@ button {
   max-width: 24ch;
   line-height: 1.5;
 }
+
+/* The print banner: repeated at the top and foot of every page. */
+.print-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2pt;
+  font-size: 7pt;
+  color: #475467;
+  text-align: left;
+}
+
+.print-head strong {
+  font-size: 11pt;
+  color: #1d2433;
+}
+
+/* A proposal has to say so on the paper, not only on the screen. */
+.print-head .print-change {
+  font-weight: 700;
+  color: #b42318;
+}

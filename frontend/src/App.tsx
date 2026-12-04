@@ -68,6 +68,22 @@ export default function App() {
   /** True when the set has changed since it was last scheduled. */
   const unrun = signature(edits, links) !== ranAs;
 
+  /**
+   * What the change set is doing to the dates on screen, in a line.
+   *
+   * Printed on every page. A sheet of rescheduled dates that does not say it
+   * is a proposal is the worst thing this tool could put on paper: it outlives
+   * the screen it was read on, and nothing on it would ever correct the
+   * reader.
+   */
+  const changes = edits.length + links.length;
+  const changeNote =
+    changes === 0
+      ? null
+      : unrun
+        ? `${changes} change${changes === 1 ? "" : "s"} proposed, NOT YET RESCHEDULED - dates are as imported`
+        : `PROPOSED: dates include ${changes} change${changes === 1 ? "" : "s"}, not the programme of record`;
+
   /** Collect a change. Nothing is scheduled until Reschedule is pressed. */
   function propose(nextEdits: PendingEdit[], nextLinks: PendingLink[]) {
     setEdits(nextEdits);
@@ -274,6 +290,7 @@ export default function App() {
             rows={current}
             diff={diff}
             unrunEdits={unrun ? edits : []}
+            changeNote={changeNote}
             onSelect={setSelectedId}
             onPush={push}
           />
