@@ -507,3 +507,15 @@ Hollow rather than filled, because it is a request and not a computed date. The 
 The change set, which carries the Reschedule button, is the first panel beside the programme rather than the third.
 
 **Why:** it is what a drag has just made necessary, and it was below the move and logic panels - off the bottom of the screen at the exact moment it was wanted. A control the user needs next belongs where they are already looking, not where it fits the reading order of the panels.
+
+## 66. The printed sheet says whether the dates are a proposal
+
+Printing is reachable: a Print button and an on-screen Preview, both of which the ported grid already supported and neither of which had been wired.
+
+Every page carries the programme, the data date, how it was grouped and sorted, and how much of the programme is on the sheet - the reference project's own header, whose comment explains why the count is there: "48 of 3,566" is the difference between a partial view and a schedule that has lost 3,500 activities.
+
+**Rescheduler adds one line to it**, in red, and it is the reason this is worth a decision. A printed Gantt of rescheduled dates that does not say so is the worst thing this tool could put on paper. Paper outlives the screen it was read on; nobody will be looking at the impact panel when they read it, and nothing on the sheet would ever correct them. So the banner states either that changes are proposed and *not yet run* - the dates are as imported - or that the dates shown include changes and are not the programme of record.
+
+**How this was found:** the ported grid takes four print props and the app passed none of them, so `PrintView`, `printGeometry`, `printLines` and three hundred lines of print stylesheet sat in the repository, tested, with no way to reach any of it. Checking which of a ported component's inputs are never supplied is a cheaper question than asking what a screen is missing, and it has a definite answer.
+
+Two of its inputs are still unsupplied: `colours` (painting activities) and `selection` (the tick column). Both belong with the saved-views panel that was not ported, and neither is stranded the way printing was.

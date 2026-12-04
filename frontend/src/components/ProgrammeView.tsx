@@ -19,6 +19,14 @@ interface Props {
   diff: Diff | null;
   /** Changes asked for but not yet run; each draws a hollow bar. */
   unrunEdits: PendingEdit[];
+  /**
+   * What the change set is doing to these dates, for the printed sheet.
+   *
+   * A printed Gantt of a rescheduled programme that does not say so is a
+   * schedule that looks real and is not - the paper outlives the screen it
+   * was read on, and nothing on it would ever say otherwise.
+   */
+  changeNote: string | null;
   onSelect: (taskId: string) => void;
   onPush: (taskId: string, days: number) => void;
 }
@@ -101,6 +109,7 @@ export function ProgrammeView({
   rows,
   diff,
   unrunEdits,
+  changeNote,
   onSelect,
   onPush,
 }: Props) {
@@ -108,6 +117,7 @@ export function ProgrammeView({
   const [sort, setSort] = useState<SortKey[]>([]);
   const [groupBy, setGroupBy] = useState<string[]>(["WBS"]);
   const [zoom, setZoom] = useState("month");
+  const [printPreview, setPrintPreview] = useState(false);
 
   // The grid fills what the window leaves it, rather than sitting at a fixed
   // height with the whole page scrolling around it.
@@ -184,6 +194,40 @@ export function ProgrammeView({
     [rows],
   );
 
+  /**
+   * Repeated at the top and foot of every printed page.
+   *
+   * Everything here is what the sheet cannot be read without: which
+   * programme, as of when, how it was grouped and sorted, how much of it is
+   * shown - and whether these dates are the imported ones or a proposal.
+   */
+  const printHeader = (
+    <div className="print-head">
+      <strong>{programme.name}</strong>
+      <span>
+        {programme.data_date
+          ? `Data date ${programme.data_date.slice(0, 10)}`
+          : "No data date in file"}
+        {groupBy.length > 0 && ` · Grouped by ${groupBy.join(" → ")}`}
+        {sort.length > 0 &&
+          ` · Sorted by ${sort.map((k) => `${k.field} ${k.direction}`).join(", ")}`}
+        {` · Showing ${shown.length} of ${all.length} activities`}
+        {activeCount > 0 &&
+          ` (${activeCount} filter${activeCount === 1 ? "" : "s"} applied)`}
+      </span>
+      {changeNote && <span className="print-change">{changeNote}</span>}
+    </div>
+  );
+
+  const printFooter = (
+    <div className="print-head">
+      <span>
+        {changeNote ?? "Dates as imported"} · Printed{" "}
+        {new Date().toISOString().slice(0, 10)}
+      </span>
+    </div>
+  );
+
   return (
     <section className="panel activities">
       <header className="panel-head">
@@ -223,6 +267,16 @@ export function ProgrammeView({
           </select>
         </label>
 
+        <button className="gv-button gv-button-secondary" onClick={() => window.print()}>
+          Print
+        </button>
+        <button
+          className="gv-button gv-button-secondary"
+          onClick={() => setPrintPreview(true)}
+        >
+          Preview
+        </button>
+
         <label className="field">
           <span>Zoom</span>
           <select className="gv-select" value={zoom} onChange={(e) => setZoom(e.target.value)}>
@@ -236,6 +290,10 @@ export function ProgrammeView({
       </div>
 
       <ScheduleTable
+        printHeader={printHeader}
+        printFooter={printFooter}
+        printPreview={printPreview}
+        onExitPrintPreview={() => setPrintPreview(false)}
         groups={groups}
         activities={shown}
         dataDate={programme.data_date}
