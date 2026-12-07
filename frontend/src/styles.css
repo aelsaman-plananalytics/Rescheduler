@@ -503,7 +503,20 @@ button.link {
 }
 
 /* The change report. On screen it is a preview of a document; in print it is
-   the document, so the application around it is removed entirely. */
+   the document, so the application around it is removed entirely.
+
+   .app is a 100vh column with its overflow hidden - right for a programme
+   view, where the grid does its own scrolling, and wrong for a document,
+   which is as long as it is. Without this the report was clipped at the
+   first screen and the rest of it could not be reached at all: the float
+   table, the basis and the limitations were on the page and unreachable.
+   A document scrolls. */
+.report-overlay {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .report-actions {
   display: flex;
   gap: 16px;
@@ -731,45 +744,6 @@ html.gv-report-printing .report table {
 
 html.gv-report-printing .report thead {
   display: table-header-group;
-}
-
-/* The preview is the same stylesheet on screen, so it needs the page's own
-   width to be worth looking at - otherwise the tables lay out against the
-   window and the line breaks are not the ones that print. A4 less the
-   margins below. */
-html.gv-report-printing.gv-preview .app {
-  padding: 24px 0;
-  background: var(--bg);
-}
-
-html.gv-report-printing.gv-preview .report {
-  width: 174mm;
-  margin: 0 auto;
-  padding: 18mm;
-  background: #fff;
-  box-shadow: 0 2px 18px rgba(16, 24, 40, 0.18);
-}
-
-html.gv-report-printing.gv-preview .report-preview-bar {
-  display: flex;
-  width: 174mm;
-  margin: 0 auto 16px;
-}
-
-/* Shown only in the preview, never on paper: the base state is hidden and
-   one rule above turns it on, so a real print cannot carry it however the
-   class ends up set. */
-.report-preview-bar {
-  display: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 14px;
-  background: var(--panel);
-  border: 1px solid var(--accent);
-  border-radius: 8px;
-  font-size: 0.8rem;
-  color: var(--muted);
 }
 
 @media print {

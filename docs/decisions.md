@@ -1028,11 +1028,27 @@ the previewed stylesheet and the printed one cannot diverge. `flushSync` and
 `useLayoutEffect` for the same reason the Gantt uses them: the class has to
 reach `<html>` before the browser paginates.
 
-The preview renders the document at page width - A4 less its margins - rather
-than against the window, because the line breaks and column widths against a
-1400px window are not the ones that print. It says in its own bar that page
-breaks are the printer's to place, which is the one thing an on-screen
-preview honestly cannot show.
-
 Only `@page` is left inside `@media print`. It is the one rule with no
 on-screen equivalent to look at.
+
+**The preview button that came with this lasted one round and was wrong.**
+It rendered the document at page width with an exit bar, and the question
+that killed it was "why is there a preview button when we could just enable
+scrolling in this page right here". Because the report screen could not
+scroll. `.app` is a 100vh column with its overflow hidden - right for a
+programme view, where the grid scrolls itself, and wrong for a document,
+which is as long as it is. The report was clipped at the first screen and
+the rest of it could not be reached at all, so a preview mode was the only
+way to see the end of a document that was sitting right there.
+
+A document scrolls. `.report-overlay` is now the scrolling box, this screen
+*is* the preview, and the button is gone. The only thing it could have added
+over scrolling is pagination, and the browser's own print dialog shows that
+properly while an on-screen preview cannot show it at all.
+
+What survives is the part that was worth having: the print layout still
+hangs off a class, still driven by the report's own `beforeprint` listener,
+so it can be switched on and inspected. That rule has no automated guard -
+vitest stubs stylesheets and jsdom computes no layout, so there is nothing
+to measure - and it was checked in a browser instead: 1,470px of document in
+a 572px box, scrolling to the footer that was previously unreachable.

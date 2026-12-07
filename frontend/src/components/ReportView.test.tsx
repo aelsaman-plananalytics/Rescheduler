@@ -364,46 +364,48 @@ describe("the summary and the tables have to agree", () => {
   });
 });
 
-describe("the preview shows the report, not the Gantt", () => {
+describe("the document can be read here, and printed from here", () => {
   /**
-   * The report's print rules lived in `@media print`, so the only Preview in
-   * the application - the Gantt's - could never show this document, and a
-   * print that clipped it to one screen went unnoticed until someone printed
-   * one and read it. The rules now hang off a class, the way viewer.css
-   * argued they should for the Gantt, and the report drives that class
-   * itself.
+   * `.app` is a 100vh column with its overflow hidden, which is right for a
+   * programme view and wrong for a document. The report was clipped at the
+   * first screen and the rest could not be reached, so the only way to read
+   * the whole thing was to print it - which is how a print bug that dropped
+   * the float table, the basis and the limitations stayed invisible.
+   *
+   * There is no preview mode and should not be one. This screen is the
+   * document; the only thing a preview could add over scrolling it is
+   * pagination, and only the browser's print dialog can show that.
    */
   afterEach(() => {
     document.documentElement.className = "";
   });
 
-  it("offers a preview at all", () => {
+  it("does not offer a preview mode", () => {
     show(programme(), diff(), [move]);
-    expect(screen.getByRole("button", { name: "Preview" })).toBeDefined();
+    expect(screen.queryByRole("button", { name: "Preview" })).toBeNull();
   });
 
-  it("puts the document into the printed layout", () => {
+  it("renders the whole document, which is then the scrolling box's job", () => {
+    show(programme(), diff(), [move]);
+    // Everything is in the DOM; what was missing was somewhere to scroll it.
+    // That part is one CSS rule on .report-overlay and has no automated
+    // guard: vitest stubs stylesheets and jsdom computes no layout, so
+    // there is nothing here to measure. Asserted by eye, in a browser.
+    expect(screen.getByText("Basis of this report")).toBeDefined();
+  });
+
+  it("puts the document into the printed layout when the browser prints", () => {
     show(programme(), diff(), [move]);
     expect(document.documentElement.classList.contains("gv-report-printing")).toBe(false);
-    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    fireEvent(window, new Event("beforeprint"));
     expect(document.documentElement.classList.contains("gv-report-printing")).toBe(true);
-    expect(document.documentElement.classList.contains("gv-preview")).toBe(true);
-  });
-
-  it("uses the same stylesheet the printer will, so the two cannot diverge", () => {
-    show(programme(), diff(), [move]);
-    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
-    // gv-preview is what adds the exit bar and the page-width sheet;
-    // gv-report-printing is the print layout itself, and a real print sets
-    // it without the former.
-    fireEvent.click(screen.getByRole("button", { name: "Leave preview" }));
+    fireEvent(window, new Event("afterprint"));
     expect(document.documentElement.classList.contains("gv-report-printing")).toBe(false);
-    expect(document.documentElement.classList.contains("gv-preview")).toBe(false);
   });
 
   it("does not leave the print layout behind when the report closes", () => {
     const { unmount } = show(programme(), diff(), [move]);
-    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    fireEvent(window, new Event("beforeprint"));
     unmount();
     expect(document.documentElement.classList.contains("gv-report-printing")).toBe(false);
   });
