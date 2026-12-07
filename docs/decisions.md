@@ -964,3 +964,38 @@ it. A flat ungrouped list is a real thing to want and is not this.
 Checkboxes in the builder gained an `aria-label`. They had a `<span>` beside
 them and no label element, so nothing could address them by name - a test
 noticed first, but a screen reader would have had the same problem.
+
+## 80. The report printed one page and threw the rest away
+
+The first real print of a change report stopped partway down the float
+table. Everything after it - the basis of the report, and the limitations the
+document carries precisely so they cannot be left behind on screen - was not
+on the paper at all.
+
+**`.app` is a 100vh flex column with its overflow hidden, and print never
+undid it.** On screen the window is the frame, which is the right call for a
+programme view that fills it. On paper the *page* is the frame and there are
+as many of them as the document needs. The print stylesheet reset the
+padding and the max-width and left the height and the overflow, so the
+browser clipped the document to one screen's worth and printed that. Nothing
+warns about this: the page looks finished, because a clipped document ends
+cleanly.
+
+**`break-inside: avoid` on every section was making it worse.** It is not a
+request a printer can honour for a section taller than a page, and the
+resolution is implementation-defined; Chrome's is to overflow. The rule now
+applies to the things that genuinely fit on one page - a table row, the
+alarm box, a heading and the table head - and sections are free to break.
+
+The lesson is narrower than "test the print CSS": it is that the screen
+layout and the paper layout disagree about what the frame is, and anything
+that constrains the frame has to be undone in one place when the other takes
+over. Both resets now sit together in the print block with that stated.
+
+**And the summary contradicted the table below it.** The row labelled
+"Activities whose float changed" held the count of activities that changed
+*without* their dates moving - the figure that makes moved, this and
+unaffected add up to the programme. So a report listing three activities that
+had each lost 146 days of float announced, four inches above, that none had
+changed. The number was right and the label was wrong, and it now says what
+it counts.

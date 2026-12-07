@@ -660,9 +660,25 @@ button.link {
     display: none !important;
   }
 
+  /* On screen the window is the frame, so .app is a 100vh flex column with
+     its overflow hidden. On paper the *page* is the frame and there are as
+     many of them as the document needs, so that height and that overflow
+     have to go - left in, they clip the report to one screen's worth and
+     silently drop everything after it. A block box rather than a flex one,
+     because a flex container is not something print engines paginate
+     reliably. */
   .app {
     padding: 0;
     max-width: none;
+    display: block;
+    height: auto;
+    overflow: visible;
+  }
+
+  html,
+  body {
+    height: auto;
+    overflow: visible;
   }
 
   .report {
@@ -676,13 +692,33 @@ button.link {
     font-size: 10.5pt;
   }
 
+  /* A section must be allowed to break. `break-inside: avoid` on something
+     taller than the page is not a request a printer can honour, and Chrome
+     resolves it by clipping the overflow rather than paginating - so a
+     report whose first long table reached the foot of page one lost every
+     section after it, the basis and the limitations included. The things
+     that genuinely fit on one page are the ones that say so. */
   .report section {
-    break-inside: avoid;
+    break-inside: auto;
   }
 
   .report tr,
-  .report .report-alarm {
+  .report .report-alarm,
+  .report .meta,
+  .report thead {
     break-inside: avoid;
+  }
+
+  /* A heading alone at the foot of a page is the other half of the same
+     problem. */
+  .report h1,
+  .report h2,
+  .report h3 {
+    break-after: avoid;
+  }
+
+  .report table {
+    break-inside: auto;
   }
 
   .report thead {

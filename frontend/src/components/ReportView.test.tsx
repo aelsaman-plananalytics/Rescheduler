@@ -316,3 +316,50 @@ describe("a change to the logic", () => {
     expect(screen.getByText("The change")).toBeDefined();
   });
 });
+
+describe("the summary and the tables have to agree", () => {
+  /**
+   * The row read "Activities whose float changed" and showed the count of
+   * activities that changed *without* their dates moving - so a report whose
+   * float table listed three activities losing 146 days each announced, four
+   * inches above it, that none had changed.
+   *
+   * The number is the one that makes moved + this + unaffected tally to the
+   * programme, so the label is what was wrong.
+   */
+  const movedAndLostFloat = diff({
+    moved_count: 1,
+    changes: [
+      {
+        task_id: "1",
+        task_code: "PA-3530",
+        task_name: "Review of survey data",
+        early_start_before: "2027-11-15T08:00:00",
+        early_start_after: "2027-11-22T08:00:00",
+        early_finish_before: "2027-11-19T16:00:00",
+        early_finish_after: "2027-11-26T16:00:00",
+        total_float_before: 1168,
+        total_float_after: 256,
+        float_lost: 912,
+        critical_before: false,
+        critical_after: false,
+        moved: true,
+        became_critical: false,
+        went_negative: false,
+      },
+    ],
+  });
+
+  it("says what the row actually counts", () => {
+    show(programme(), movedAndLostFloat, [move]);
+    expect(
+      screen.getByText("Activities whose float changed but dates did not")
+    ).toBeDefined();
+    expect(screen.queryByText("Activities whose float changed")).toBeNull();
+  });
+
+  it("still shows the float that was lost", () => {
+    show(programme(), movedAndLostFloat, [move]);
+    expect(screen.getByText("Float eroded")).toBeDefined();
+  });
+});

@@ -200,7 +200,13 @@ export function ReportView({ programme, edits, links, diff, onClose }: Props) {
                 <td className="right">{diff.moved_count}</td>
               </tr>
               <tr>
-                <td>Activities whose float changed</td>
+                {/* Not "activities whose float changed": this counts the ones
+                    that changed *without* their dates moving, so that it,
+                    the row above and the row below tally to the programme.
+                    Labelled as the whole figure it read as a contradiction
+                    of the float table below, which listed three activities
+                    losing 146 days each while this said none. */}
+                <td>Activities whose float changed but dates did not</td>
                 <td className="right">{diff.changes.length - diff.moved_count}</td>
               </tr>
               <tr>
