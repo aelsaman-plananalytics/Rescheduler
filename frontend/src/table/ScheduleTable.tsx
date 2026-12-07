@@ -8,12 +8,13 @@
  * mean two systems that both think they own "what groups with what",
  * which is exactly the coupling the project's core rule warns against.
  *
- * The Gantt bars are drawn as a custom cell renderer in a "Timeline" column
- * of this same grid, not a separate synced pane - this is the "minimal
- * custom timeline renderer" the brief allows for, applied from the start:
- * a second virtualized component would need its own scroll-sync logic
- * against this one, which is a real problem this design has no need to
- * solve, since a cell in this grid is already, trivially, in the same row.
+ * The Gantt bars began as a custom cell renderer in a "Timeline" column of
+ * this same grid, to avoid the scroll-sync logic a second pane needs. They
+ * are now a pane of their own (GanttPane), scroll-synced here, because a
+ * column of this grid could not have a width of its own: AG Grid renders a
+ * pinned section in full, so the chart was only ever what the table left
+ * over and widening a data column took that width off the chart.
+ * GanttPane's module comment has the detail; paneWidths.ts divides them.
  */
 
 import { formatDate, formatDateRange } from "../dates";
@@ -28,6 +29,11 @@ import type { Activity, GroupNode } from "../grouping/types";
 import { flattenTree, type FlatRow } from "./flattenTree";
 import type { GroupComparator } from "./sortKeys";
 import { computeDateDomain, dateToX, type DateDomain } from "./dateScale";
+import {
+  MIN_GANTT_PANE,
+  clampTablePaneWidth,
+  defaultTablePaneWidth,
+} from "./paneWidths";
 import { computeTimelineWidth, ZOOM_LEVELS } from "./zoomLevels";
 import { computeAxisTicks, printAxisZoom, selectLabeledTicks, type AxisTick } from "./axisTicks";
 import { computeRelationshipLines, visibleLines } from "./relationshipLines";
@@ -99,8 +105,6 @@ const GANTT_HEADER_OFFSET = 2;
 /** Neither pane may be dragged away entirely: a chart with no activity names
  * and a table with no chart are both useless, and a zero-width pane cannot be
  * grabbed to undo the drag. */
-const MIN_TABLE_PANE = 240;
-const MIN_GANTT_PANE = 200;
 
 /**
  * Every hideable data column, as one list carrying both its width and its
@@ -944,17 +948,13 @@ export function ScheduleTable({
     };
   }, []);
 
-  // Wide enough for the columns actually shown, but never more than the
-  // container can spare - otherwise a file opened with every column visible
-  // would start with the chart squeezed to its minimum.
-  const defaultTablePaneWidth = Math.min(
-    pinnedWidthOf(hiddenColumns),
-    Math.max(MIN_TABLE_PANE, containerWidth - MIN_GANTT_PANE - SPLITTER_WIDTH),
-  );
-  const effectiveTablePaneWidth = Math.max(
-    MIN_TABLE_PANE,
-    Math.min(tablePaneWidth ?? defaultTablePaneWidth, Math.max(MIN_TABLE_PANE, containerWidth - MIN_GANTT_PANE - SPLITTER_WIDTH)),
-  );
+  // Wide enough for the columns actually shown, but not so wide that the
+  // chart opens at its bare minimum - paneWidths.ts has the rule and why it
+  // is not simply "whatever the columns sum to".
+  const effectiveTablePaneWidth =
+    tablePaneWidth === null
+      ? defaultTablePaneWidth(pinnedWidthOf(hiddenColumns), containerWidth, SPLITTER_WIDTH)
+      : clampTablePaneWidth(tablePaneWidth, containerWidth, SPLITTER_WIDTH);
   const ganttPaneWidth = Math.max(MIN_GANTT_PANE, containerWidth - effectiveTablePaneWidth - SPLITTER_WIDTH);
 
   /**

@@ -531,3 +531,15 @@ Every one of the three reads looked right in isolation - `GRID_HEIGHT - HEADER_H
 **The check that finds it is mechanical**: when a prop is introduced to replace a constant, grep the constant and account for every remaining use. Two survive here - the declaration, and `heightPx = GRID_HEIGHT` as the default - and the constant's comment now says that is all it is for.
 
 **How this was found:** by measuring the rendered panes in a browser at a real window size, not by reading the code. The suite passed, the types were clean, and at the default height the defect does not exist at all - 600 is 600. The regression test therefore asserts the two panes match at several heights rather than at one.
+
+## 68. The chart opens at a share of the pane, not at its minimum
+
+The table was pinned to whatever its visible columns summed to, and the chart took the rest. On a real schedule with seven columns showing, that was 955px of table and 222px of chart in a 1,178px pane: a Gantt reduced to a sliver, in a tool whose entire subject is where the bars move to.
+
+Nothing was wrong with the rule - "as wide as the columns need, and never more than the container can spare". The trouble is what *spare* meant: `MIN_GANTT_PANE`, the floor that stops a dragged splitter from closing a pane. A floor is not a starting point, and using it as one let the table open at nearly five times the chart.
+
+So the chart now opens with at least two fifths of the pane. The columns keep their say - the table is never given more than they need, so on a wide screen both get everything they asked for and nothing changes - and on a pane too narrow to share at all the chart falls back to its minimum and the table keeps the remainder, rather than both being squeezed towards their floors.
+
+**A dragged width is not re-shared.** `defaultTablePaneWidth` applies the share; `clampTablePaneWidth` applies only the two minimums, and a width the user dragged to goes through the second. Otherwise the splitter would spring back the moment it was pulled past three fifths, which is a worse thing than a narrow chart: the control would be visibly lying about what it does. Double-clicking the splitter still clears the dragged width and returns to the share.
+
+This is the one place the ported viewer's behaviour was changed rather than adopted. The reference project has no 380px panel beside the grid; Rescheduler does, and the share is what pays for it.
