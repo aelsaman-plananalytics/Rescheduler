@@ -47,12 +47,6 @@ def test_the_real_programme_is_entirely_within_what_was_proved(programme_a_xer):
 @pytest.mark.parametrize(
     "build,code",
     [
-        (
-            lambda: programme(
-                [activity("A", expect_end=WED)], use_expect_end=True
-            ),
-            "expected_finish",
-        ),
         (lambda: programme([activity("A", suspend=WED)]), "suspend_resume"),
         (
             lambda: programme(
@@ -105,6 +99,12 @@ def test_the_message_says_how_many_activities_are_affected():
             "longest_path",
         ),
         (lambda: programme([activity("A")], must_finish_by=WED), "must_finish_by"),
+        (
+            lambda: programme(
+                [activity("A", expect_end=WED)], use_expect_end=True
+            ),
+            "expected_finish",
+        ),
         (
             lambda: programme(
                 [activity("A"), activity("B", clndr_id="2")],

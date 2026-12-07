@@ -85,9 +85,10 @@ Not in the repository either. A highways baseline: 12,062 activities, 18,663
 relationships, 28 calendars, nothing started. It is the only one here that
 contains level-of-effort activities (12), WBS summary activities (6),
 fractional durations, split shifts, ALAP constraints and expected finish
-dates, and what it has settled so far is recorded in decisions 72 to 75.
-It does not pass: the four features still unsupported dominate its remaining
-errors, and the limitations panel names every one of them.
+dates, and what it has settled so far is recorded in decisions 72 to 76.
+What is left of it is the late dates: 12,038 of its 12,062 early starts match
+P6, and 939 of its late starts do not. The limitations panel names what has
+not been settled.
 
 ## The second real programme: Programme B
 

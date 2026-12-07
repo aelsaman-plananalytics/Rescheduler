@@ -83,6 +83,7 @@ class _Scheduler:
         self.network: Network = build_network(programme)
         self.data_date = programme.data_date
         self.driving: dict[str, set[str]] = {}
+        self._durations: dict[str, float] = {}
         self._by_wbs: dict[str | None, list[Activity]] | None = None
         self._wbs_children: dict[str | None, list[str]] | None = None
         self.result = Schedule(data_date=self.data_date)
@@ -243,7 +244,7 @@ class _Scheduler:
 
     def _forward_one(self, a: Activity) -> tuple[datetime | None, datetime | None]:
         cal = self.calendar(a)
-        duration = a.remain_drtn_hr_cnt or 0.0
+        duration = self.duration_of(a)
 
         start_floor = self.data_date
         finish_floor: datetime | None = None
@@ -285,6 +286,7 @@ class _Scheduler:
         from_logic = self._as_start(a, cal, start_floor)
         early_start = self._apply_start_constraint(a, cal, from_logic)
         held_by_constraint = early_start != from_logic
+        duration = self._expected_duration(a, cal, early_start, duration)
         early_finish = cal.add_work_hours(early_start, duration)
 
         drove_the_finish = finish_floor is not None and finish_floor > early_finish
@@ -411,7 +413,7 @@ class _Scheduler:
 
     def _backward_one(self, a: Activity, ceiling):
         cal = self.calendar(a)
-        duration = a.remain_drtn_hr_cnt or 0.0
+        duration = self.duration_of(a)
 
         finish_cap: datetime | None = None
         start_cap: datetime | None = None
@@ -483,6 +485,51 @@ class _Scheduler:
             elif kind in _FINISH_CONSTRAINTS_LATE and when < late_finish:
                 late_finish = when
         return late_finish
+
+    # -- how long the work takes -------------------------------------------
+
+    def duration_of(self, a: Activity) -> float:
+        """The remaining duration this pass is working to.
+
+        Normally the field. An activity with an expected finish has had that
+        field rewritten by P6 from the span its own dates produced, so the
+        number in the export is an answer rather than an input - correct for
+        the schedule it was exported with and stale for any other. The
+        forward pass replaces it with the span from the start the logic
+        actually gives, and records that here so the backward pass and the
+        float measure the same activity the forward pass did.
+        """
+        return self._durations.get(a.task_id, a.remain_drtn_hr_cnt or 0.0)
+
+    def _expected_duration(
+        self, a: Activity, cal: WorkCalendar, early_start: datetime, duration: float
+    ) -> float:
+        """Work back from the expected finish to how long is left.
+
+        This is what `sched_use_expect_end_flag` turns on: the planner states
+        when the activity will finish and P6 recalculates the remaining
+        duration to suit, rather than letting the duration decide the finish.
+
+        **On an unedited programme it changes nothing, and that is the point.**
+        All 74 of Programme C's expected finishes already carry a
+        `remain_drtn_hr_cnt` equal to the working hours between the dates P6
+        published, so reading the field reproduces P6 exactly - which is how
+        this could sit declared unsupported while being right on every one of
+        them. It stops being right the moment anything moves the start, which
+        in a what-if tool is the only situation that matters: P6 would hold
+        the finish and shorten the work, and reading the stale field holds the
+        work and moves the finish.
+
+        A start that has already passed the expected finish leaves nothing to
+        do. P6 writes a remaining duration of zero and puts the finish on the
+        start, which is exactly what two of the 74 show.
+        """
+        if not self.options.use_expect_end or a.expect_end_date is None:
+            return duration
+        expected = self._as_finish(a, cal, a.expect_end_date)
+        derived = max(0.0, cal.work_hours_between(early_start, expected))
+        self._durations[a.task_id] = derived
+        return derived
 
     # -- spanning activities ----------------------------------------------
 
@@ -747,7 +794,7 @@ class _Scheduler:
         # the float to a start lands on the *end* of the last period it fills,
         # and an activity that begins at 17:00 begins the next morning.
         start = self._as_start(a, cal, cal.add_work_hours(out.early_start, slack))
-        finish = cal.add_work_hours(start, a.remain_drtn_hr_cnt or 0.0)
+        finish = cal.add_work_hours(start, self.duration_of(a))
         if start == out.early_start and finish == out.early_finish:
             return False
         out.early_start, out.early_finish = start, finish

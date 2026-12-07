@@ -171,15 +171,24 @@ def _progress(activities, options) -> list[Limitation]:
     # The flag alone is inert: Programme A sets sched_use_expect_end_flag=Y and no
     # activity carries an expected finish, so there is nothing for it to act on
     # and nothing to warn about. Only the dates matter.
+    #
+    # The caveat here is unusually narrow, and the narrowness is the point. A
+    # programme as exported reproduces exactly: P6 rewrites each activity's
+    # remaining duration from the span its own dates produced, so the file
+    # already agrees with itself, and 74 of these in one programme match on
+    # every date and both floats. What has never been compared against P6 is
+    # the answer after something moves - the case this tool exists for.
     expected = _count(activities, lambda a: a.expect_end_date is not None)
     if expected and options.use_expect_end:
         found.append(
             Limitation(
                 "expected_finish",
-                UNSUPPORTED,
+                UNVERIFIED,
                 f"{_plural(expected, 'activity carries', 'activities carry')} an expected "
-                "finish date, which is ignored. P6 recalculates the remaining "
-                "duration from it.",
+                "finish date. The programme as it stands reproduces P6 exactly; once a "
+                "change moves one of these activities the remaining work is resized to "
+                "keep the stated finish, which is what P6 documents but has never been "
+                "checked against it.",
                 expected,
             )
         )

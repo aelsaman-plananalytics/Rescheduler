@@ -745,3 +745,56 @@ With this and decision 74, **the clean subset of Programme C - activities
 untouched by anything still unsupported - is 5,212 of 12,062, and 5,197 of
 their early starts match P6.** The fifteen that do not are the same fifteen
 decision 73 left behind.
+
+## 76. An expected finish was already right, and right for the wrong reason
+
+The expected-finish date was the third of the four features decision 12
+declared unsupported, and the limitations panel said so on import: "which is
+ignored. P6 recalculates the remaining duration from it."
+
+Programme C has 74 of them, and the engine matched P6 on **every date and both
+floats for all 74 before a line was written.**
+
+The reason is worth stating plainly, because it is the trap. P6 does
+recalculate the remaining duration - and then writes the result back into
+`remain_drtn_hr_cnt` on export. All 74 carry a duration exactly equal to the
+working hours between the start and finish P6 published. Reading the field
+therefore reproduces P6 perfectly, and would go on doing so for as long as
+nobody moved anything.
+
+**Which is the one thing this tool is for.** Move an activity with an expected
+finish and the field is stale: P6 holds the stated finish and resizes the
+work, and reading the field holds the work and moves the finish. On a real
+example - dragging a predecessor seven weeks later - P6's answer is a start of
+2024-10-22 with 64 hours left and the finish still on 2024-10-31; the stored
+field gives 184 hours and a finish in December.
+
+So the duration stops being read off the activity and starts being derived:
+the working span from wherever the logic puts the start to the expected
+finish, normalised back to a working finish like any other finish in the pass.
+The backward pass and the float read the same derived figure, because an
+activity that is one length going forward and another coming back has a float
+that is the difference between two different activities.
+
+**The clamp is measured, not assumed.** Two of the 74 have a start the logic
+drives past the expected finish. P6 writes a remaining duration of zero and
+puts the finish on the start, days after the date the planner asked for, and
+that is what the code does.
+
+Programme C's figures do not move, and that is the result: 12,038 early starts
+of 12,062, the same before and after, with Programme A and Programme B still
+exact on all six fields.
+
+**The caveat is now narrow and stays.** The check reports expected finishes as
+unverified rather than unsupported, and says exactly what is and is not known:
+the programme as it stands reproduces P6 exactly, and the answer after a
+change follows P6's documentation without ever having been compared against
+it. Settling that needs two exports of the same programme, one before a change
+made in P6 and one after - the same thing the drag question has been waiting
+on since decision 24.
+
+**The general lesson.** A field P6 writes back is an output of the last
+schedule, not an input to the next one. `remain_drtn_hr_cnt` on an
+expected-finish activity, the duration on a level of effort, and
+`early_end_date` on completed work are all the same mistake waiting to be
+made, and two of the three have now been made here.
