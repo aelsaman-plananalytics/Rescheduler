@@ -599,3 +599,19 @@ Programme A and Programme B still reproduce exactly, on all six fields: 243 and 
 **What Programme C does not do is pass.** 874 of its early starts still differ, and its late dates and float are far out, because its project finish lands two years past P6's. That is not a surprise and not hidden: the limitations panel names 363 ALAP activities, 74 expected finishes, 12 level-of-effort and 6 WBS summary activities as unsupported, and scheduling those as ordinary tasks is exactly what pushes the finish out. 7,754 of its activities are, or sit downstream of, one of them. The tool says the dates are wrong, and they are.
 
 Of what is left once those are set aside, **222 sit on a calendar built on another calendar** - which the check already reports as unverified, and which now has an oracle for the first time. That is the next thing worth doing, and it is a smaller job than the four unsupported features.
+
+## 73. It was never the derived calendars
+
+Programme C's unexplained early-start errors concentrated on activities whose calendar was built on another one - 222 of 273 - and the limitations check already called that path unproven. The obvious reading was that inheritance was wrong.
+
+It was not. Breaking the figure down by calendar rather than by category killed the theory in one line: one derived calendar, carrying 1,825 activities, **none** wrong. One calendar carried nearly all of it, and most activities in this programme are on derived calendars because that is simply how a project copies its standards - so "derived" was the most common property of the wrong answers without being the cause of any of them.
+
+**What it actually was: sub-minute drift.** 199 of 213 errors on that calendar differed by less than a second - `08:01:00` against `08:01:00.001200`. P6 holds a duration to six decimal places and writes every date to the whole minute; adding 159.983333 hours as a timedelta lands a fraction of a second off, and every date downstream inherits it. The two earlier programmes have whole-hour durations throughout, so they could not show it.
+
+The arithmetic now rounds to the minute as each date is produced, clamped so a rounded date can never cross the shift boundary it was computed inside. Rounding only at the end of the pass would let the error compound down a chain of activities, which is the shape this programme has.
+
+**Unexplained early-start errors on activities untouched by an unsupported feature: 225 before, 15 after**, out of 4,308. Programme A and Programme B still reproduce exactly on all six fields.
+
+**And the caveat narrows again.** Fifteen derived calendars carrying 3,500 activities now reproduce P6 exactly, so warning about every derived calendar would be decision 71's stale caveat all over again. A P6 project calendar normally carries a full copy of the week and holidays it was made from, and inheritance never runs for it. The check now fires only for a calendar that states no working time of its own - the one case where the inheritance code actually decides the answer, and the one case still unmeasured.
+
+**The lesson is about the diagnosis, not the bug.** "Most of the wrong answers have property X" is not evidence that X causes them until the right answers are counted too. The rate per calendar took one query and overturned a conclusion that had already been written into a plan.

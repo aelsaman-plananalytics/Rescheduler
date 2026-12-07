@@ -283,6 +283,15 @@ def _options(programme, options) -> list[Limitation]:
     return found
 
 
+def _has_own_week(record) -> bool:
+    """Whether the calendar states any working day of its own.
+
+    Read off the raw `clndr_data` rather than the built calendar, because the
+    built one has already inherited - by then the question cannot be asked.
+    """
+    return "(s|" in (record.clndr_data or "")
+
+
 def _shape(programme, activities) -> list[Limitation]:
     found = []
     # Several calendars is no longer worth saying. A programme with three of
@@ -296,10 +305,17 @@ def _shape(programme, activities) -> list[Limitation]:
     # resolves `base_clndr_id` by recursion, and no programme measured against
     # P6 has contained one.
     used = {a.clndr_id or programme.project.clndr_id for a in activities}
+    # Only a calendar that actually *leans* on its parent. A project calendar
+    # in P6 normally carries a full copy of the week and the holidays it was
+    # made from, and 3,500 activities on fifteen such calendars reproduce P6
+    # exactly - so naming those would be the stale caveat of decision 71 all
+    # over again. What has never been measured is a calendar with no week of
+    # its own, which is the one case where the inheritance code decides the
+    # answer.
     derived = sorted(
         c.clndr_id
         for c in programme.calendars.values()
-        if c.clndr_id in used and c.base_clndr_id
+        if c.clndr_id in used and c.base_clndr_id and not _has_own_week(c)
     )
     if derived:
         found.append(

@@ -12,7 +12,7 @@ import pytest
 
 from app.engine.limitations import UNSUPPORTED, UNVERIFIED, check_support
 from app.parsing import parse_programme
-from tests.builders import activity, calendar, link, programme
+from tests.builders import NO_WEEK_OF_ITS_OWN, activity, calendar, link, programme
 
 WED = datetime(2027, 1, 6, 8, 0)
 
@@ -112,7 +112,12 @@ def test_the_message_says_how_many_activities_are_affected():
         (
             lambda: programme(
                 [activity("A"), activity("B", clndr_id="2")],
-                calendars={"1": calendar("1"), "2": calendar("2", base_clndr_id="1")},
+                calendars={
+                    "1": calendar("1"),
+                    # No week of its own, so the inheritance code decides its
+                    # working time - the case nothing has measured.
+                    "2": calendar("2", base_clndr_id="1", clndr_data=NO_WEEK_OF_ITS_OWN),
+                },
             ),
             "derived_calendars",
         ),

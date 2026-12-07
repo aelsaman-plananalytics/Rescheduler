@@ -36,6 +36,26 @@ _EXCEL_EPOCH = date(1899, 12, 30)
 _MAX_DAYS_SCANNED = 365 * 20
 
 
+def _to_minute(moment: datetime) -> datetime:
+    """The nearest whole minute.
+
+    P6 stores every date to the minute and holds durations to six decimal
+    places, so a 159.983333-hour activity is 159 hours, 59 minutes - give or
+    take the last bit of a float. Adding that as a timedelta lands a fraction
+    of a second off the minute P6 wrote, and the dates then differ from P6 by
+    an amount no planner could see and every comparison can.
+
+    Rounding here rather than at the end of the pass keeps the error from
+    compounding: each date is a whole minute before it becomes the input to
+    the next one.
+    """
+    if moment.second or moment.microsecond:
+        moment = moment.replace(second=0, microsecond=0) + timedelta(
+            minutes=round((moment.second * 1_000_000 + moment.microsecond) / 60_000_000)
+        )
+    return moment
+
+
 class CalendarError(ValueError):
     """A calendar cannot answer the question asked of it."""
 
@@ -184,7 +204,7 @@ class WorkCalendar:
                 if remaining <= available:
                     # Landing exactly on the shift's finish stays there rather
                     # than rolling into the next shift.
-                    return position + remaining
+                    return min(_to_minute(position + remaining), shift_finish)
                 remaining -= available
                 position = shift_finish
 
@@ -212,7 +232,7 @@ class WorkCalendar:
                     available = shift_finish - shift_start
 
                 if remaining <= available:
-                    return position - remaining
+                    return max(_to_minute(position - remaining), shift_start)
                 remaining -= available
                 position = shift_start
 

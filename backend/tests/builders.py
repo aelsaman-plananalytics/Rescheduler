@@ -35,11 +35,19 @@ FIVE_DAY = (
     "))))"
 )
 
+# A calendar that states no working time of its own - the shape P6 writes for
+# one that exists only to add exceptions on top of its parent.
+NO_WEEK_OF_ITS_OWN = "(0||CalendarData()((0||DaysOfWeek()())))"
+
 MONDAY = datetime(2027, 1, 4, 8, 0)
 DATA_DATE = datetime(2027, 1, 4, 0, 0)
 
 
-def calendar(clndr_id: str = "1", base_clndr_id: str | None = None) -> Calendar:
+def calendar(
+    clndr_id: str = "1",
+    base_clndr_id: str | None = None,
+    clndr_data: str = FIVE_DAY,
+) -> Calendar:
     return Calendar(
         clndr_id=clndr_id,
         clndr_name="5 day 8 hour",
@@ -50,7 +58,7 @@ def calendar(clndr_id: str = "1", base_clndr_id: str | None = None) -> Calendar:
         week_hr_cnt=40.0,
         month_hr_cnt=None,
         year_hr_cnt=None,
-        clndr_data=FIVE_DAY,
+        clndr_data=clndr_data,
     )
 
 
