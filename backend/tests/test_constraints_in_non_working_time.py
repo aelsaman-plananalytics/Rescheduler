@@ -125,3 +125,63 @@ class TestFreeFloatOnAnOpenEnd:
         )
         assert result["A"].free_float == 0.0
         assert result["B"].free_float == 0.0
+
+
+class TestAMilestoneAtAShiftStart:
+    """A finish milestone driven to a shift start stays there.
+
+    `_as_finish` pulled anything that was not a start milestone back to the
+    previous working finish. For an activity with work to do that is right -
+    it cannot finish at 08:00 having done nothing. A milestone has no work in
+    it, so there is nothing to pull back, and P6 leaves it where the logic put
+    it.
+
+    Measured on Programme C: 51 of its finish milestones are driven by an FF
+    link from a milestone P6 placed at a shift start, and every one of them
+    was a shift early here. Nothing in Programme A or B has that shape, which
+    is why two files agreeing to the hour did not catch it.
+    """
+
+    # A start milestone pinned to a Wednesday morning, so the FF floor it
+    # hands its successor is later than anything that successor's own logic
+    # would reach - which is what makes the backward normalisation run at all.
+    WEDNESDAY = datetime(2027, 1, 6, 8, 0)
+    TUESDAY_EVENING = datetime(2027, 1, 5, 16, 0)
+
+    def _driver(self):
+        return activity(
+            "DRIVER",
+            duration=0.0,
+            task_type="TT_Mile",
+            cstr_type="CS_MSOA",
+            cstr_date=self.WEDNESDAY,
+        )
+
+    def test_the_driving_milestone_sits_at_the_shift_start(self):
+        result = schedule(programme([self._driver()]))
+        assert result["DRIVER"].early_finish == self.WEDNESDAY
+
+    def test_a_finish_milestone_does_not_retreat_to_the_previous_evening(self):
+        result = schedule(
+            programme(
+                [self._driver(), activity("MILE", duration=0.0, task_type="TT_FinMile")],
+                [link("DRIVER", "MILE", "PR_FF")],
+            )
+        )
+        assert result["MILE"].early_finish == self.WEDNESDAY
+        assert result["MILE"].early_start == self.WEDNESDAY
+
+    def test_an_activity_with_work_in_it_still_retreats(self):
+        """The rule is about having no work to do, not about being driven.
+
+        Eight hours cannot end at 08:00 on the day they are driven to, so the
+        finish goes back to the previous working evening - which is the
+        behaviour the original rule existed for and must keep.
+        """
+        result = schedule(
+            programme(
+                [self._driver(), activity("TASK", duration=8.0)],
+                [link("DRIVER", "TASK", "PR_FF")],
+            )
+        )
+        assert result["TASK"].early_finish == self.TUESDAY_EVENING

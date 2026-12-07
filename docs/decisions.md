@@ -583,3 +583,19 @@ Leaving the warning up would have been the worst kind of error this tool can mak
 **What replaces it is narrower and still true.** A calendar built on another one - `base_clndr_id` set, resolved by recursion in the calendar engine - has never been seen in a programme measured against P6. That is now what gets reported, and only when such a calendar is actually used by an activity. Programme B reports nothing about calendars; the synthetic fixture, whose second calendar stands on its own, no longer reports anything either.
 
 The general rule: these checks are claims about evidence, so they go stale as evidence arrives, in the one direction that matters. A new programme is worth running against the limitations check as well as against the dates - what it stops saying is a result too.
+
+## 72. A third programme, and what twelve thousand activities expose
+
+Programme C is a major highways baseline: 12,062 activities, 18,663 relationships, 28 calendars, nothing started. It is the first file here large and varied enough to contain the features the earlier two did not, and it moves three things.
+
+**It settles the finish-constraint question left open in decision 69.** Six of its constraint dates fall outside working time, including two `CS_MEOA` on finish milestones at 16:00 and three `CS_MSOA` written at midnight. P6 and this engine agree on every one: the midnight start constraints resolve to 08:00, and the 16:00 finish constraints stay where they are. The mirror case is no longer unverified, and it needed no code - the normalisers already had it right.
+
+**It found a real error in the finish-milestone boundary rule.** `_as_finish` pulled anything that was not a start milestone back to the previous working finish. That is correct for an activity with work in it, which cannot finish at 08:00 having done nothing, and wrong for a milestone, which has no work to pull back. 51 of Programme C's finish milestones are driven by an FF link from a milestone P6 places at a shift start, and every one of them came out a shift early.
+
+The widening is **forward-pass only**, and that asymmetry is measured rather than assumed. A start milestone keeps its exception in both passes - Programme A has one whose late dates P6 puts at a shift start, and dropping that rule from the backward pass moves it off P6. Letting a *finish* milestone sit at a shift start in the backward pass moves Programme A off P6 as well. Three rules, each for the pass that was measured.
+
+Programme A and Programme B still reproduce exactly, on all six fields: 243 and 130 unfinished activities, every early date, late date, total float and free float.
+
+**What Programme C does not do is pass.** 874 of its early starts still differ, and its late dates and float are far out, because its project finish lands two years past P6's. That is not a surprise and not hidden: the limitations panel names 363 ALAP activities, 74 expected finishes, 12 level-of-effort and 6 WBS summary activities as unsupported, and scheduling those as ordinary tasks is exactly what pushes the finish out. 7,754 of its activities are, or sit downstream of, one of them. The tool says the dates are wrong, and they are.
+
+Of what is left once those are set aside, **222 sit on a calendar built on another calendar** - which the check already reports as unverified, and which now has an oracle for the first time. That is the next thing worth doing, and it is a smaller job than the four unsupported features.

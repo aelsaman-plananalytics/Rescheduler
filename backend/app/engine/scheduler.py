@@ -144,7 +144,9 @@ class _Scheduler:
             return moment
         return cal.next_working_start(moment)
 
-    def _as_finish(self, a: Activity, cal: WorkCalendar, moment: datetime) -> datetime:
+    def _as_finish(
+        self, a: Activity, cal: WorkCalendar, moment: datetime, *, forward: bool = False
+    ) -> datetime:
         """Retreat to where work can end.
 
         The exact mirror of _as_start, and it has to be: a successor starting
@@ -153,13 +155,38 @@ class _Scheduler:
         instead puts it a shift late, which is 207 of the 243 late finishes in
         Programme A.
 
-        A start milestone is the mirror of the exception in _as_start: it marks
-        work beginning, so it sits at a shift start and is not pulled back to
-        the previous evening.
+        A milestone is not pulled back. The exception in _as_start was written
+        for a start milestone only, which was right as far as Programme A went
+        and wrong in general: a milestone has no duration, so a shift start is
+        as valid a moment for it as a shift end, and there is no work left
+        undone by leaving it there.
+
+        Programme C settles it. 51 of its finish milestones are driven by an
+        FF link from a milestone that P6 placed at 08:00; a zero-duration
+        activity finishing when its predecessor finishes must then also be at
+        08:00, and P6 puts it there. Retreating to the previous evening moved
+        every one of them a shift early.
+
+        **The widening is forward-only.** A start milestone keeps its original
+        exception in both passes - Programme A has one whose late dates P6
+        puts at a shift start, and dropping that rule from the backward pass
+        moves it. But a *finish* milestone at a shift start is a forward-pass
+        answer only: letting late dates sit there too moves Programme A off
+        P6 again. The two passes genuinely differ here, so the rule says
+        which one it is for rather than assuming the symmetry that holds
+        everywhere else in this pair.
         """
         if a.task_type == "TT_Mile" and self._at_shift_start(cal, moment):
             return moment
+        if forward and self._is_milestone(a) and self._at_shift_end(cal, moment):
+            return moment
+        if forward and a.task_type == "TT_FinMile" and self._at_shift_start(cal, moment):
+            return moment
         return cal.previous_working_finish(moment)
+
+    @staticmethod
+    def _is_milestone(a: Activity) -> bool:
+        return a.task_type in ("TT_Mile", "TT_FinMile")
 
     # -- what a predecessor offers ----------------------------------------
 
@@ -252,7 +279,7 @@ class _Scheduler:
 
         drove_the_finish = finish_floor is not None and finish_floor > early_finish
         if drove_the_finish:
-            early_finish = self._as_finish(a, cal, finish_floor)
+            early_finish = self._as_finish(a, cal, finish_floor, forward=True)
             early_start = cal.add_work_hours(early_finish, -duration)
 
         constrained = self._apply_finish_constraint(a, early_finish)
