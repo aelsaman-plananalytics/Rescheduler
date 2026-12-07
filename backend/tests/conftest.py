@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 FIXTURES = Path(__file__).parent / "fixtures"
-Programme A = FIXTURES / "private" / "programme-a.xer"
+PRIVATE = FIXTURES / "private"
 
 
 @pytest.fixture
@@ -24,6 +24,7 @@ def programme_a_xer() -> bytes:
     fixture, and the synthetic suite must still pass there. The skip is loud
     enough to notice in the summary line.
     """
-    if not Programme A.exists():
-        pytest.skip(f"private fixture not present: {Programme A.name}")
-    return Programme A.read_bytes()
+    found = sorted(PRIVATE.glob("*.xer")) if PRIVATE.is_dir() else []
+    if not found:
+        pytest.skip("no private fixture in backend/tests/fixtures/private")
+    return found[0].read_bytes()

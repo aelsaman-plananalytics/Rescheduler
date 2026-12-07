@@ -202,14 +202,23 @@ def test_the_real_programme_imports_and_moves(client, programme_a_xer):
     assert body["completion"] == "2027-11-19T16:00:00"
     assert body["critical_count"] == 2
 
-    critical = next(a for a in body["activities"] if a["task_code"] == "PA-3530")
+    # Derived, not named: the code is a real client identifier and this
+    # repository is public. What the test needs is the activity the
+    # completion date hangs on.
+    driving = next(
+        a
+        for a in body["activities"]
+        if a["is_critical"] and a["early_finish"] == body["completion"]
+    )
     diff = change(
-        client, body["id"], move(critical["task_id"], "2027-11-22T08:00:00")
+        client, body["id"], move(driving["task_id"], "2027-11-22T08:00:00")
     ).json()
     assert diff["slip_hours"] == 40.0
     assert diff["slip_days"] == 5.0
     assert diff["completion_after"] == "2027-11-26T16:00:00"
-    assert [c["task_code"] for c in diff["changes"] if c["moved"]] == ["PA-3530"]
+    assert [c["task_code"] for c in diff["changes"] if c["moved"]] == [
+        driving["task_code"]
+    ]
 
 
 # -- what the tool admits it cannot do ---------------------------------

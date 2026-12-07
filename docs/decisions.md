@@ -561,3 +561,15 @@ A mandatory date is left where it was written: it is the constraint that overrid
 **Both programmes now match P6 on all six fields** - early start, early finish, late start, late finish, total float, free float - across 373 unfinished activities in two independent files.
 
 The regression tests do not use either file. Programme B is a client programme and is not in the repository, so both rules are pinned against the synthetic five-day calendar, where a Saturday serves as well as a bank holiday: what matters is that the day is non-working, not why.
+
+## 70. No client programme is named in this repository
+
+The repository is public. The documentation named one client programme 74 times and a second 11, the tests asserted on real activity identifiers from both, and `conftest.py` named a client export down to its revision and data date. None of that is schedule data - no dates, no logic, no costs - but it is enough to say which organisation's programme this tool was built against, and which activities on it are late.
+
+The programmes are now **Programme A** and **Programme B**, and the private fixture is found by globbing `backend/tests/fixtures/private/*.xer` rather than by name, so nothing in the repository says what the file is called either. A side effect worth having: any private export dropped in that directory now runs the comparison suite.
+
+**Where a test needed a particular activity, it now derives it.** `CRITICAL = "PA-3530"` became a fixture that asks for the activity whose early finish is the project finish; the slack activity became the unfinished open end with the most float; the API test picks the driving activity out of its own response. The assertions that depended on that activity's exact float - 1832 hours, then 1792 - became the relationship between the two, which is what the test was ever really claiming. Each of these now states what the test depends on instead of hiding it behind an identifier, which is a better test as well as a quieter one.
+
+Two lists of real codes - the six unfinished open ends, the three out-of-sequence pairs - are gone entirely, leaving the counts. The codes were never the evidence.
+
+**This does not reach the history.** Every commit before this one still carries the old names, and they have been pushed. Scrubbing them means rewriting every SHA in the repository, which is a different decision from this one and belongs to whoever owns the remote.

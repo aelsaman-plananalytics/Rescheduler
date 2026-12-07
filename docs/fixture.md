@@ -18,7 +18,7 @@ Every figure below was read back off the file itself, not taken from the export 
 
 **Constraints:** 16 `CS_MSOA`, 13 `CS_MEOA` (both soft), 1 secondary `CS_MEOB`. No mandatory constraints.
 
-**Calendar:** one only - "Works Calendar" (id 1184, `CA_Base`), which is also the PROJECT default. Mon-Fri 08:00-16:00. `day_hr_cnt` 8, `week_hr_cnt` 40, `month_hr_cnt` 172, `year_hr_cnt` 2000. 303 exception days. Its `clndr_data` is 7837 characters on a single line - this file does not exercise the multi-line case, so a tokenizer that mishandles it will still pass here and fail on someone else's export.
+**Calendar:** one only (`CA_Base`), which is also the PROJECT default. Mon-Fri 08:00-16:00. `day_hr_cnt` 8, `week_hr_cnt` 40, `month_hr_cnt` 172, `year_hr_cnt` 2000. 303 exception days. Its `clndr_data` is 7837 characters on a single line - this file does not exercise the multi-line case, so a tokenizer that mishandles it will still pass here and fail on someone else's export.
 
 **Other:** `duration_type` is `DT_FixedDUR2` (272) / `DT_FixedDrtn` (160). `complete_pct_type` is `CP_Drtn` (402) / `CP_Phys` (30). No resources. No external links - every TASKPRED row has `pred_proj_id` equal to `proj_id`.
 
