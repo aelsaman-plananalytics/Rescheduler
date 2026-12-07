@@ -519,3 +519,15 @@ Every page carries the programme, the data date, how it was grouped and sorted, 
 **How this was found:** the ported grid takes four print props and the app passed none of them, so `PrintView`, `printGeometry`, `printLines` and three hundred lines of print stylesheet sat in the repository, tested, with no way to reach any of it. Checking which of a ported component's inputs are never supplied is a cheaper question than asking what a screen is missing, and it has a definite answer.
 
 Two of its inputs are still unsupplied: `colours` (painting activities) and `selection` (the tick column). Both belong with the saved-views panel that was not ported, and neither is stranded the way printing was.
+
+## 67. A prop that replaces a constant has to reach every reader of it
+
+`heightPx` was added so the grid fills the window (decision 62) instead of sitting at the viewer's fixed 600px. It reached the box around the two panes. It did not reach the chart's own pane, the relationship-line window, or the wheel's scroll clamp, all three of which went on reading the `GRID_HEIGHT` constant it was meant to replace.
+
+So on a 950px window the table ran 843px to the bottom and the chart stopped at 600, with its horizontal scrollbar floating two hundred pixels up the panel; logic lines below 560px were culled before they were drawn; and a wheel over the chart would not scroll to the last rows, because it clamped against a viewport height that was no longer true.
+
+Every one of the three reads looked right in isolation - `GRID_HEIGHT - HEADER_HEIGHT` is the correct expression for the height of the scrolling area, and it was the correct expression before the prop existed. That is what makes this class of defect quiet: nothing is wrong with the line you are looking at.
+
+**The check that finds it is mechanical**: when a prop is introduced to replace a constant, grep the constant and account for every remaining use. Two survive here - the declaration, and `heightPx = GRID_HEIGHT` as the default - and the constant's comment now says that is all it is for.
+
+**How this was found:** by measuring the rendered panes in a browser at a real window size, not by reading the code. The suite passed, the types were clean, and at the default height the defect does not exist at all - 600 is 600. The regression test therefore asserts the two panes match at several heights rather than at one.

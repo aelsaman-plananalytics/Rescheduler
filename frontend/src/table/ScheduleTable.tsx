@@ -74,6 +74,14 @@ const LABEL_COL_WIDTH = 280;
 // not rendered at all.
 const ROW_HEIGHT = 34;
 const HEADER_HEIGHT = 40;
+/**
+ * The grid's height when the caller does not state one.
+ *
+ * A default, and nothing else. Everything that needs the viewport's height
+ * reads `heightPx` - the chart's pane, the relationship-line window and the
+ * wheel's scroll clamp all did read this constant, so a taller grid left the
+ * chart 600px tall beside a table that was not.
+ */
 const GRID_HEIGHT = 600;
 /** The draggable divider between the table and the chart. */
 const SPLITTER_WIDTH = 6;
@@ -1043,8 +1051,8 @@ export function ScheduleTable({
     [chartDomain, showLogic, rows, chartWidthPx]
   );
   const linesToDraw = useMemo(
-    () => visibleLines(allLines, scrollTop, GRID_HEIGHT - HEADER_HEIGHT),
-    [allLines, scrollTop]
+    () => visibleLines(allLines, scrollTop, heightPx - HEADER_HEIGHT),
+    [allLines, scrollTop, heightPx]
   );
 
   useEffect(() => {
@@ -1534,7 +1542,7 @@ export function ScheduleTable({
           scrollTop={scrollTop}
           rowHeight={ROW_HEIGHT}
           headerHeight={HEADER_HEIGHT + GANTT_HEADER_OFFSET}
-          paneHeight={GRID_HEIGHT}
+          paneHeight={heightPx}
           lines={linesToDraw}
           showLogic={showLogic}
           onWheelVertical={(deltaY) => {
@@ -1542,7 +1550,7 @@ export function ScheduleTable({
             if (!api) return;
             const range = api.getVerticalPixelRange();
             const current = wheelTargetRef.current ?? range.top;
-            const maxTop = Math.max(0, rows.length * ROW_HEIGHT - (GRID_HEIGHT - HEADER_HEIGHT));
+            const maxTop = Math.max(0, rows.length * ROW_HEIGHT - (heightPx - HEADER_HEIGHT));
             const next = Math.min(maxTop, Math.max(0, current + deltaY));
             wheelTargetRef.current = next;
             // Row-quantised, because ensureIndexVisible is what the API
