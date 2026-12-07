@@ -648,83 +648,131 @@ button.link {
   margin-bottom: 5px;
 }
 
+/* The report's print layout.
+ *
+ * It hangs off a class on <html> rather than living inside `@media print`,
+ * for the reason viewer.css gives about the Gantt sheet: print-only styles
+ * cannot be looked at. The report had its rules in `@media print`, which is
+ * why its Preview button could only ever show the Gantt, and why a print
+ * that clipped the document to one screen and dropped every section after it
+ * went unnoticed until someone printed one. The class is set by the report's
+ * own beforeprint listener and by its Preview button, so what is previewed
+ * and what prints are the same stylesheet.
+ */
+/* Only the document prints: no application chrome, no buttons, and the
+   report's own frame disappears because the page is the frame. */
+html.gv-report-printing .app > .top,
+html.gv-report-printing .app > main,
+html.gv-report-printing .app > .limitations,
+html.gv-report-printing .app > .error,
+html.gv-report-printing .app > .placeholder,
+html.gv-report-printing .report-actions {
+  display: none !important;
+}
+
+/* On screen the window is the frame, so .app is a 100vh flex column with
+   its overflow hidden. On paper the *page* is the frame and there are as
+   many of them as the document needs, so that height and that overflow
+   have to go - left in, they clip the report to one screen's worth and
+   silently drop everything after it. A block box rather than a flex one,
+   because a flex container is not something print engines paginate
+   reliably. */
+html.gv-report-printing .app {
+  padding: 0;
+  max-width: none;
+  display: block;
+  height: auto;
+  overflow: visible;
+}
+
+html.gv-report-printing,
+html.gv-report-printing body {
+  height: auto;
+  overflow: visible;
+}
+
+html.gv-report-printing .report {
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  max-width: none;
+  background: #fff;
+  color: #000;
+  font-size: 10.5pt;
+}
+
+/* A section must be allowed to break. `break-inside: avoid` on something
+   taller than the page is not a request a printer can honour, and Chrome
+   resolves it by clipping the overflow rather than paginating. The things
+   that genuinely fit on one page are the ones that say so. */
+html.gv-report-printing .report section {
+  break-inside: auto;
+}
+
+html.gv-report-printing .report tr,
+html.gv-report-printing .report .report-alarm,
+html.gv-report-printing .report .meta,
+html.gv-report-printing .report thead {
+  break-inside: avoid;
+}
+
+/* A heading alone at the foot of a page is the other half of the same
+   problem. */
+html.gv-report-printing .report h1,
+html.gv-report-printing .report h2,
+html.gv-report-printing .report h3 {
+  break-after: avoid;
+}
+
+html.gv-report-printing .report table {
+  break-inside: auto;
+}
+
+html.gv-report-printing .report thead {
+  display: table-header-group;
+}
+
+/* The preview is the same stylesheet on screen, so it needs the page's own
+   width to be worth looking at - otherwise the tables lay out against the
+   window and the line breaks are not the ones that print. A4 less the
+   margins below. */
+html.gv-report-printing.gv-preview .app {
+  padding: 24px 0;
+  background: var(--bg);
+}
+
+html.gv-report-printing.gv-preview .report {
+  width: 174mm;
+  margin: 0 auto;
+  padding: 18mm;
+  background: #fff;
+  box-shadow: 0 2px 18px rgba(16, 24, 40, 0.18);
+}
+
+html.gv-report-printing.gv-preview .report-preview-bar {
+  display: flex;
+  width: 174mm;
+  margin: 0 auto 16px;
+}
+
+/* Shown only in the preview, never on paper: the base state is hidden and
+   one rule above turns it on, so a real print cannot carry it however the
+   class ends up set. */
+.report-preview-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
 @media print {
-  /* Only the document prints: no application chrome, no buttons, and the
-     report's own frame disappears because the page is the frame. */
-  .app > .top,
-  .app > main,
-  .app > .limitations,
-  .app > .error,
-  .app > .placeholder,
-  .report-actions {
-    display: none !important;
-  }
-
-  /* On screen the window is the frame, so .app is a 100vh flex column with
-     its overflow hidden. On paper the *page* is the frame and there are as
-     many of them as the document needs, so that height and that overflow
-     have to go - left in, they clip the report to one screen's worth and
-     silently drop everything after it. A block box rather than a flex one,
-     because a flex container is not something print engines paginate
-     reliably. */
-  .app {
-    padding: 0;
-    max-width: none;
-    display: block;
-    height: auto;
-    overflow: visible;
-  }
-
-  html,
-  body {
-    height: auto;
-    overflow: visible;
-  }
-
-  .report {
-    border: 0;
-    border-radius: 0;
-    padding: 0;
-    margin: 0;
-    max-width: none;
-    background: #fff;
-    color: #000;
-    font-size: 10.5pt;
-  }
-
-  /* A section must be allowed to break. `break-inside: avoid` on something
-     taller than the page is not a request a printer can honour, and Chrome
-     resolves it by clipping the overflow rather than paginating - so a
-     report whose first long table reached the foot of page one lost every
-     section after it, the basis and the limitations included. The things
-     that genuinely fit on one page are the ones that say so. */
-  .report section {
-    break-inside: auto;
-  }
-
-  .report tr,
-  .report .report-alarm,
-  .report .meta,
-  .report thead {
-    break-inside: avoid;
-  }
-
-  /* A heading alone at the foot of a page is the other half of the same
-     problem. */
-  .report h1,
-  .report h2,
-  .report h3 {
-    break-after: avoid;
-  }
-
-  .report table {
-    break-inside: auto;
-  }
-
-  .report thead {
-    display: table-header-group;
-  }
-
   @page {
     margin: 18mm;
   }

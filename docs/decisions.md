@@ -999,3 +999,40 @@ unaffected add up to the programme. So a report listing three activities that
 had each lost 146 days of float announced, four inches above, that none had
 changed. The number was right and the label was wrong, and it now says what
 it counts.
+
+## 81. The report could not be previewed, and that is why it broke
+
+Decision 80 fixed a report that printed one page and threw the rest away.
+The better question is why nobody saw it until a real one was printed and
+read, and the answer was sitting in viewer.css all along.
+
+The Gantt sheet's print rules hang off a class on `<html>`, not `@media
+print`, and the comment says exactly why: print-only styles cannot be
+inspected, and the first version shipped a blank sheet that nothing caught,
+because measuring the DOM during `beforeprint` showed correct values while
+the rendered page was empty. With a class, the printed layout can be switched
+on in the browser and looked at. There is a Preview button next to Print
+doing precisely that.
+
+**The report never got the same treatment.** Its rules were in `@media
+print`, so the Preview button could not show it - it is the Gantt's preview,
+and under `html.gv-printing` the rule `#root { display: none }` hides the
+report outright. The report was unpreviewable by construction, and a document
+nobody can look at before sending is where a silent clipping bug survives.
+
+So the report now does what the Gantt does. Its print rules hang off
+`html.gv-report-printing`, a separate class from the Gantt's because the two
+want opposite things of `#root`. The report sets it from its own
+`beforeprint` listener and from its own Preview button, through one flag, so
+the previewed stylesheet and the printed one cannot diverge. `flushSync` and
+`useLayoutEffect` for the same reason the Gantt uses them: the class has to
+reach `<html>` before the browser paginates.
+
+The preview renders the document at page width - A4 less its margins - rather
+than against the window, because the line breaks and column widths against a
+1400px window are not the ones that print. It says in its own bar that page
+breaks are the printer's to place, which is the one thing an on-screen
+preview honestly cannot show.
+
+Only `@page` is left inside `@media print`. It is the one rule with no
+on-screen equivalent to look at.

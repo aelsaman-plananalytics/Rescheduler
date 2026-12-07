@@ -1,3 +1,6 @@
+import { useEffect, useLayoutEffect, useState } from "react";
+import { flushSync } from "react-dom";
+
 import { formatDate, formatDateTime, formatDays, formatSlip } from "../format";
 import type { Diff, PendingEdit, PendingLink, Programme } from "../types";
 import { LINK_TYPE_LABELS } from "../types";
@@ -23,6 +26,48 @@ interface Props {
  * document itself rather than left behind in the session that made it.
  */
 export function ReportView({ programme, edits, links, diff, onClose }: Props) {
+  /**
+   * The preview exists because print-only output cannot be looked at.
+   *
+   * These rules used to live in `@media print`, which meant the Preview
+   * button next to it could only ever show the Gantt sheet - and meant a
+   * print that clipped the document to one screen, losing the float table
+   * and the basis and the limitations, went unnoticed until someone printed
+   * one and read it. viewer.css made the same argument about the Gantt and
+   * acted on it; the report had not.
+   */
+  const [preview, setPreview] = useState(false);
+  const [printEventActive, setPrintEventActive] = useState(false);
+
+  /** One flag for both routes, so the preview cannot quietly diverge from
+   * what actually prints - which would make it worse than no preview. */
+  const printing = preview || printEventActive;
+
+  useEffect(() => {
+    // flushSync, because the class has to be on <html> before the browser
+    // paginates; a passive update lands a frame too late, which is how the
+    // Gantt shipped a blank sheet twice.
+    const before = () => flushSync(() => setPrintEventActive(true));
+    const after = () => flushSync(() => setPrintEventActive(false));
+    window.addEventListener("beforeprint", before);
+    window.addEventListener("afterprint", after);
+    return () => {
+      window.removeEventListener("beforeprint", before);
+      window.removeEventListener("afterprint", after);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("gv-report-printing", printing);
+    // Never during a real print: the exit control must not reach the paper.
+    root.classList.toggle("gv-preview", preview && !printEventActive);
+    return () => {
+      root.classList.remove("gv-report-printing");
+      root.classList.remove("gv-preview");
+    };
+  }, [printing, preview, printEventActive]);
+
   const slip = diff.slip_hours ?? 0;
   const eroded = diff.changes
     .filter((c) => (c.float_lost ?? 0) > 0)
@@ -38,8 +83,21 @@ export function ReportView({ programme, edits, links, diff, onClose }: Props) {
     <div className="report-overlay">
       <div className="report-actions">
         <button onClick={() => window.print()}>Save as PDF or print</button>
+        <button className="link" onClick={() => setPreview(true)}>
+          Preview
+        </button>
         <button className="link" onClick={onClose}>
           Back to the programme
+        </button>
+      </div>
+
+      <div className="report-preview-bar">
+        <span>
+          This is the printed document, at page width. Page breaks are the
+          printer's to place.
+        </span>
+        <button className="link" onClick={() => setPreview(false)}>
+          Leave preview
         </button>
       </div>
 

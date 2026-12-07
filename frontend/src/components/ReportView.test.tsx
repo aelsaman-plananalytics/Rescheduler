@@ -1,5 +1,5 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { ReportView } from "./ReportView";
 import type {
@@ -106,7 +106,7 @@ function show(
   e: PendingEdit[] = [move],
   l: PendingLink[] = [],
 ) {
-  render(
+  return render(
     <ReportView programme={p} edits={e} links={l} diff={d} onClose={() => {}} />,
   );
 }
@@ -361,5 +361,50 @@ describe("the summary and the tables have to agree", () => {
   it("still shows the float that was lost", () => {
     show(programme(), movedAndLostFloat, [move]);
     expect(screen.getByText("Float eroded")).toBeDefined();
+  });
+});
+
+describe("the preview shows the report, not the Gantt", () => {
+  /**
+   * The report's print rules lived in `@media print`, so the only Preview in
+   * the application - the Gantt's - could never show this document, and a
+   * print that clipped it to one screen went unnoticed until someone printed
+   * one and read it. The rules now hang off a class, the way viewer.css
+   * argued they should for the Gantt, and the report drives that class
+   * itself.
+   */
+  afterEach(() => {
+    document.documentElement.className = "";
+  });
+
+  it("offers a preview at all", () => {
+    show(programme(), diff(), [move]);
+    expect(screen.getByRole("button", { name: "Preview" })).toBeDefined();
+  });
+
+  it("puts the document into the printed layout", () => {
+    show(programme(), diff(), [move]);
+    expect(document.documentElement.classList.contains("gv-report-printing")).toBe(false);
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(document.documentElement.classList.contains("gv-report-printing")).toBe(true);
+    expect(document.documentElement.classList.contains("gv-preview")).toBe(true);
+  });
+
+  it("uses the same stylesheet the printer will, so the two cannot diverge", () => {
+    show(programme(), diff(), [move]);
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    // gv-preview is what adds the exit bar and the page-width sheet;
+    // gv-report-printing is the print layout itself, and a real print sets
+    // it without the former.
+    fireEvent.click(screen.getByRole("button", { name: "Leave preview" }));
+    expect(document.documentElement.classList.contains("gv-report-printing")).toBe(false);
+    expect(document.documentElement.classList.contains("gv-preview")).toBe(false);
+  });
+
+  it("does not leave the print layout behind when the report closes", () => {
+    const { unmount } = show(programme(), diff(), [move]);
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    unmount();
+    expect(document.documentElement.classList.contains("gv-report-printing")).toBe(false);
   });
 });
