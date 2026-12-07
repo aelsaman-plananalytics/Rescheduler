@@ -615,3 +615,71 @@ The arithmetic now rounds to the minute as each date is produced, clamped so a r
 **And the caveat narrows again.** Fifteen derived calendars carrying 3,500 activities now reproduce P6 exactly, so warning about every derived calendar would be decision 71's stale caveat all over again. A P6 project calendar normally carries a full copy of the week and holidays it was made from, and inheritance never runs for it. The check now fires only for a calendar that states no working time of its own - the one case where the inheritance code actually decides the answer, and the one case still unmeasured.
 
 **The lesson is about the diagnosis, not the bug.** "Most of the wrong answers have property X" is not evidence that X causes them until the right answers are counted too. The rate per calendar took one query and overturned a conclusion that had already been written into a plan.
+
+## 74. A level of effort is measured, not scheduled
+
+Programme C carries twelve level-of-effort activities and six WBS summary
+activities, and both were declared unsupported in decision 12 on the grounds
+that nothing here had ever seen one. It has them now, with P6's own answers
+beside them, and the rules turned out to be short.
+
+**A level of effort spans its logic.** Its start comes from its predecessors,
+its finish from its successors, and the number in `remain_drtn_hr_cnt` is what
+P6 wrote back after measuring the span rather than an input that produced it.
+
+The one surprise is which predecessor wins. Every other date in this engine
+takes the *latest* of its candidates, because an activity waits for all of its
+predecessors. A level of effort takes the **earliest**. It is not waiting for
+anything - it measures a period of attention, and the period opens as soon as
+the first thing it attends to can begin. One of the twelve has two
+finish-to-start predecessors fourteen months apart, and P6 starts it with the
+earlier. That single activity is the whole of the evidence, and it is the only
+place in the pass where the rule runs this way, so it is written down here
+rather than left to be rediscovered.
+
+The same asymmetry gives the late dates: the start is the earliest any
+predecessor offers, the finish the latest any successor needs, and the two are
+computed from opposite ends of the programme with nothing to make them agree.
+Ten of the twelve come out inverted - a predecessor whose late start is years
+past the activity's own late finish - and P6 reports late start and late
+finish as the same instant in every one. So the span is clamped.
+
+**A WBS summary ignores its own logic entirely.** It spans the activities
+filed beneath it. One of the six has a finish-to-start predecessor that P6
+does not read at all: the summary starts months before that predecessor
+finishes, where the earliest activity in its branch starts. The branch, not
+the node - five sit on a node holding activities directly and the sixth sits
+on a parent whose own node is empty, so reading only the node leaves that one
+with no dates.
+
+**Neither type drives anything.** This is the half that mattered. Their own
+dates being arbitrary was the declared limitation; what was not declared was
+that a level of effort scheduled as an ordinary task then handed its invented
+finish to its successors, and its late dates - some of them in 2034 - back up
+the chain to everything upstream. On Programme C that leaked into a quarter of
+the programme:
+
+| | before | after | of |
+|---|---|---|---|
+| early start  | 11,677 | 11,693 | 12,062 |
+| early finish | 11,671 | 11,686 | 12,062 |
+| late start   | 8,959  | 11,123 | 12,062 |
+| late finish  | 8,967  | 11,126 | 12,062 |
+| total float  | 8,241  | 10,324 | 12,062 |
+| free float   | 10,778 | 11,261 | 12,062 |
+
+Two thousand late dates, from eighteen activities. The project finish, which
+decision 72 recorded as landing two years past P6's, now matches the latest
+early finish P6 itself wrote, to the minute.
+
+All eighteen spanning activities match P6 on every one of the six fields, with
+a single exception: one late start is ten days out because its predecessor's
+own late finish is wrong, for a reason that has nothing to do with spans.
+
+**What is still unproven is actuals.** All eighteen were unstarted, so a span
+over work already begun is a path the code takes and nothing has measured. The
+recorded actual date is kept rather than overwritten with a guess, and the
+limitations check says so - the old `loe` and `wbs_summary` entries are gone
+and a narrower `spanning_with_actuals` takes their place.
+
+Programme A and Programme B still reproduce exactly on all six fields.

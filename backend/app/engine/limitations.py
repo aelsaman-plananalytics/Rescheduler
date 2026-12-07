@@ -4,7 +4,8 @@ The engine reproduces P6 exactly on programmes shaped like the one it was
 built against. It does not cover every programme, and the defect that matters
 is not the missing coverage - it is that a schedule which is wrong looks
 exactly like one that is right. A planner has no way to tell from the output
-that their LOE activities were never scheduled.
+that their as-late-as-possible activities were scheduled as early as they
+would go.
 
 So every import is checked against what is actually implemented, and anything
 the tool would get wrong or has never verified is said plainly, before the
@@ -86,28 +87,26 @@ def _plural(n: int, singular: str, plural: str | None = None) -> str:
 
 def _activity_types(activities) -> list[Limitation]:
     found = []
-    loe = _count(activities, lambda a: a.task_type == "TT_LOE")
-    if loe:
+    # Level of effort and WBS summary activities are spanned now, and on the
+    # one programme that has any - twelve and six of them - every early date,
+    # late date, total float and free float matches P6. So the caveat is no
+    # longer that they are wrong; it is that every one of those eighteen was
+    # unstarted, and a span over work that has already begun is a path the
+    # code takes and nothing has measured.
+    started = _count(
+        activities,
+        lambda a: a.task_type in ("TT_LOE", "TT_WBS") and a.is_started,
+    )
+    if started:
         found.append(
             Limitation(
-                "loe",
-                UNSUPPORTED,
-                f"{_plural(loe, 'level-of-effort activity is', 'level-of-effort activities are')} "
-                "scheduled as ordinary tasks. In P6 their dates are spanned by their "
-                "predecessors and successors and they contribute no float, so the "
-                "dates here are wrong and anything driven by them may be too.",
-                loe,
-            )
-        )
-    wbs = _count(activities, lambda a: a.task_type == "TT_WBS")
-    if wbs:
-        found.append(
-            Limitation(
-                "wbs_summary",
-                UNSUPPORTED,
-                f"{_plural(wbs, 'WBS summary activity is', 'WBS summary activities are')} "
-                "scheduled as an ordinary task rather than spanning the work beneath it.",
-                wbs,
+                "spanning_with_actuals",
+                UNVERIFIED,
+                f"{_plural(started, 'level-of-effort or WBS summary activity has', 'level-of-effort or WBS summary activities have')} "
+                "started. Their recorded actual dates are kept and the rest of the "
+                "span is read off their neighbours, but every one of these measured "
+                "against P6 so far was still to start, so this case is unproven.",
+                started,
             )
         )
     rsrc = _count(activities, lambda a: a.task_type == "TT_Rsrc")

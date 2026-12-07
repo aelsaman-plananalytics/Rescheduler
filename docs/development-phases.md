@@ -28,7 +28,7 @@ Done and validated against Programme A to the hour: all four relationship types 
 
 Longest-path criticality is in too, so `critical_path_type` is honoured either way.
 
-Still outstanding, because Programme A contains no instance of any of them and code written against the documentation alone is exactly what this project keeps having to correct: **LOE and WBS summary activities, ALAP, expected finish, suspend and resume, and the Actual Dates out-of-sequence mode.** Each needs a fixture that exercises it before it is written - and until one turns up, `limitations.py` names them on import rather than letting a programme that uses them be quietly mis-scheduled.
+Still outstanding, because no programme measured here contains an instance of any of them and code written against the documentation alone is exactly what this project keeps having to correct: **ALAP, expected finish, suspend and resume, and the Actual Dates out-of-sequence mode.** LOE and WBS summary activities left this list when Programme C supplied eighteen of them with P6's own answers beside them; see decision 74. Each needs a fixture that exercises it before it is written - and until one turns up, `limitations.py` names them on import rather than letting a programme that uses them be quietly mis-scheduled.
 
 ## Phase 4: Validation against P6
 

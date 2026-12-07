@@ -77,7 +77,17 @@ From PROJECT: `critical_path_type=CT_TotFloat`, `critical_drtn_hr_cnt=0`.
 
 ## Synthetic fixtures
 
-Committed fixtures are synthetic, and cover what Programme A does not: LOE, WBS summary activities, mandatory constraints, several calendars, resources, external links, negative float, and a `clndr_data` field broken across lines. These are written from the format reference and documented P6 behaviour, so they demonstrate that a path runs - they do not prove it matches P6.
+Committed fixtures are synthetic, and cover what Programme A does not: LOE and WBS summary activities, mandatory constraints, several calendars, resources, external links, negative float, and a `clndr_data` field broken across lines. These are written from the format reference and documented P6 behaviour, so they demonstrate that a path runs - they do not prove it matches P6. The spanning rules the LOE and WBS fixtures pin down are the exception: those were read off Programme C's own P6 results first and written as tests afterwards.
+
+## The third real programme: Programme C
+
+Not in the repository either. A highways baseline: 12,062 activities, 18,663
+relationships, 28 calendars, nothing started. It is the only one here that
+contains level-of-effort activities (12), WBS summary activities (6),
+fractional durations, split shifts, ALAP constraints and expected finish
+dates, and what it has settled so far is recorded in decisions 72, 73 and 74.
+It does not pass: the four features still unsupported dominate its remaining
+errors, and the limitations panel names every one of them.
 
 ## The second real programme: Programme B
 

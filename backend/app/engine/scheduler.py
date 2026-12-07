@@ -79,6 +79,8 @@ class _Scheduler:
         self.network: Network = build_network(programme)
         self.data_date = programme.data_date
         self.driving: dict[str, set[str]] = {}
+        self._by_wbs: dict[str | None, list[Activity]] | None = None
+        self._wbs_children: dict[str | None, list[str]] | None = None
         self.result = Schedule(data_date=self.data_date)
         for task_id, a in self.activities.items():
             self.result.activities[task_id] = ScheduledActivity(task_id, a.task_code)
@@ -212,6 +214,7 @@ class _Scheduler:
     def run(self) -> Schedule:
         self._forward()
         self._backward()
+        self._span()
         self._float()
         return self.result
 
@@ -227,7 +230,9 @@ class _Scheduler:
         finishes = [
             s.early_finish
             for task_id, s in self.result.activities.items()
-            if s.early_finish and not self.activities[task_id].is_complete
+            if s.early_finish
+            and not self.activities[task_id].is_complete
+            and not self.network.is_spanning(task_id)
         ]
         self.result.project_finish = max(finishes) if finishes else None
 
@@ -239,7 +244,7 @@ class _Scheduler:
         finish_floor: datetime | None = None
         candidates: list[tuple[Relationship, datetime, bool]] = []
 
-        for rel in self.network.predecessors_of(a.task_id):
+        for rel in self.network.driving_predecessors_of(a.task_id):
             pred = self.activities.get(rel.pred_task_id)
             if pred is None or not self._applies(rel, a, pred):
                 continue
@@ -406,7 +411,7 @@ class _Scheduler:
         finish_cap: datetime | None = None
         start_cap: datetime | None = None
 
-        for rel in self.network.successors_of(a.task_id):
+        for rel in self.network.driving_successors_of(a.task_id):
             succ = self.activities.get(rel.task_id)
             if succ is None or succ.is_complete or not self._applies(rel, succ, a):
                 continue
@@ -424,9 +429,12 @@ class _Scheduler:
 
         if finish_cap is None and start_cap is None:
             finish_cap = ceiling
-        if finish_cap is None:
+        if finish_cap is None and start_cap is not None:
             finish_cap = cal.add_work_hours(start_cap, duration)
         if finish_cap is None:
+            # No successor, and no project finish to fall back on because
+            # every activity that has one is spanning. Nothing can be said
+            # about this activity's late dates, which is better than a crash.
             return None, None
 
         late_finish = self._apply_late_finish_constraint(
@@ -471,6 +479,207 @@ class _Scheduler:
                 late_finish = when
         return late_finish
 
+    # -- spanning activities ----------------------------------------------
+
+    def _span(self) -> None:
+        """Fill in the activities whose dates are read off their neighbours.
+
+        A level-of-effort activity and a WBS summary activity have no duration
+        of their own in the sense the forward pass means: the number in
+        `remain_drtn_hr_cnt` is what P6 wrote back after measuring the span,
+        not an input that produced it. Scheduling them as ordinary tasks is
+        what the limitations panel used to declare unsupported, and it was
+        wrong in both directions at once - their own dates were arbitrary, and
+        because they then drove their successors the error leaked into real
+        work.
+
+        Runs after both passes, because a spanning activity's finish is read
+        off activities that come *after* it in the order. That is also why it
+        cannot be folded into the forward sweep: the sweep's whole invariant
+        is that nothing looks forward.
+        """
+        loe = [
+            task_id
+            for task_id in self.network.order
+            if self.activities[task_id].task_type == "TT_LOE"
+        ]
+        # Topological order for the starts, which read backwards, and the
+        # reverse for the finishes, which read forwards. A chain of level-of-
+        # effort activities then resolves in one sweep each way rather than
+        # depending on dictionary order.
+        for task_id in loe:
+            self._span_start(self.activities[task_id])
+        for task_id in reversed(loe):
+            self._span_finish(self.activities[task_id])
+        for task_id in loe:
+            self._clamp_span(self.result.activities[task_id])
+
+        for a in self.activities.values():
+            if a.task_type == "TT_WBS":
+                self._span_wbs(a)
+
+    def _span_start(self, a: Activity) -> None:
+        """The earliest point any predecessor allows.
+
+        The *earliest*, not the latest, and this is the one place in the pass
+        where that is so. An ordinary activity waits for all of its
+        predecessors, so the binding one is the last. A level of effort is not
+        waiting for anything - it measures a period of attention, and the
+        period opens as soon as the first thing it attends to can begin.
+        Programme C settles it: one of its twelve has two finish-to-start
+        predecessors fourteen months apart, and P6 starts it with the earlier.
+        """
+        cal = self.calendar(a)
+        out = self.result.activities[a.task_id]
+        early: datetime | None = None
+        late: datetime | None = None
+        for rel in self.network.predecessors_of(a.task_id):
+            pred = self.activities.get(rel.pred_task_id)
+            if pred is None:
+                continue
+            p = self.result.activities[pred.task_id]
+            by_finish = rel.pred_type in _DRIVEN_BY_FINISH
+            lag_cal = self.lag_calendar(rel, pred, a)
+            lag = rel.lag_hr_cnt or 0.0
+            anchor = self.driving_finish(pred) if by_finish else self.driving_start(pred)
+            if anchor is not None:
+                moment = cal.next_working_start(self._offset(lag_cal, anchor, lag))
+                early = moment if early is None else min(early, moment)
+            anchor = p.late_finish if by_finish else p.late_start
+            if anchor is not None:
+                moment = cal.next_working_start(self._offset(lag_cal, anchor, lag))
+                late = moment if late is None else min(late, moment)
+        # An actual start is a fact, not a span. Nothing measured says what P6
+        # does with a level of effort that has begun - all twelve in Programme
+        # C are unstarted - so the one thing certain not to be wrong is to
+        # leave the recorded date alone. The limitations panel says as much.
+        if early is not None and not a.is_started:
+            out.early_start = early
+        if late is not None:
+            out.late_start = late
+
+    def _span_finish(self, a: Activity) -> None:
+        """The latest point any successor needs it to run to.
+
+        The mirror of _span_start: the period closes when the last thing it
+        attends to is done with it. A successor's start is normalised back to
+        the previous working finish, the same step that stops an ordinary
+        finish-to-start pair being read as finishing on the morning its
+        successor begins.
+        """
+        cal = self.calendar(a)
+        out = self.result.activities[a.task_id]
+        early: datetime | None = None
+        late: datetime | None = None
+        for rel in self.network.successors_of(a.task_id):
+            succ = self.activities.get(rel.task_id)
+            if succ is None:
+                continue
+            s = self.result.activities[succ.task_id]
+            by_start = rel.pred_type in _DRIVES_START
+            lag_cal = self.lag_calendar(rel, a, succ)
+            lag = -(rel.lag_hr_cnt or 0.0)
+            anchor = s.early_start if by_start else s.early_finish
+            if anchor is not None:
+                moment = cal.previous_working_finish(self._offset(lag_cal, anchor, lag))
+                early = moment if early is None else max(early, moment)
+            anchor = s.late_start if by_start else s.late_finish
+            if anchor is not None:
+                moment = cal.previous_working_finish(self._offset(lag_cal, anchor, lag))
+                late = moment if late is None else max(late, moment)
+        if early is not None and not a.is_complete:
+            out.early_finish = early
+        if late is not None:
+            out.late_finish = late
+
+    @staticmethod
+    def _clamp_span(out: ScheduledActivity) -> None:
+        """A span cannot close before it opens.
+
+        It can try to: the start comes from the predecessors and the finish
+        from the successors, and nothing makes those two agree. Ten of
+        Programme C's twelve level-of-effort activities have a predecessor
+        whose late start is years beyond their own late finish, and P6 reports
+        the late start and the late finish as the same instant in every one.
+        """
+        if out.early_start and out.early_finish and out.early_start > out.early_finish:
+            out.early_start = out.early_finish
+        if out.late_start and out.late_finish and out.late_start > out.late_finish:
+            out.late_start = out.late_finish
+
+    def _span_wbs(self, a: Activity) -> None:
+        """A WBS summary spans the work beneath it, not its own logic.
+
+        Its relationships are not read at all. Programme C has one with a
+        finish-to-start predecessor that P6 simply ignores: the summary starts
+        where the earliest activity in its branch starts, months before that
+        predecessor finishes.
+
+        The branch, not the node. Five of the six sit on a node that holds
+        activities directly; the sixth sits on a parent whose own node is
+        empty, so reading only the node would leave it with no dates at all.
+        """
+        members = [
+            m
+            for wbs_id in self._wbs_branch(a.wbs_id)
+            for m in self._activities_by_wbs().get(wbs_id, ())
+            if m.task_type != "TT_WBS"
+        ]
+        if not members:
+            return
+        out = self.result.activities[a.task_id]
+        for name, pick in (
+            ("early_start", min),
+            ("early_finish", max),
+            ("late_start", min),
+            ("late_finish", max),
+        ):
+            seen = [
+                value
+                for value in (
+                    getattr(self.result.activities[m.task_id], name) for m in members
+                )
+                if value is not None
+            ]
+            if seen:
+                setattr(out, name, pick(seen))
+
+    def _activities_by_wbs(self) -> dict[str | None, list[Activity]]:
+        if self._by_wbs is None:
+            grouped: dict[str | None, list[Activity]] = {}
+            for a in self.activities.values():
+                grouped.setdefault(a.wbs_id, []).append(a)
+            self._by_wbs = grouped
+        return self._by_wbs
+
+    def _wbs_branch(self, wbs_id: str | None) -> list[str]:
+        """A WBS node and every node beneath it."""
+        if wbs_id is None:
+            return []
+        if self._wbs_children is None:
+            children: dict[str | None, list[str]] = {}
+            for node in self.programme.wbs.values():
+                children.setdefault(node.parent_wbs_id, []).append(node.wbs_id)
+            self._wbs_children = children
+        branch = [wbs_id]
+        stack = [wbs_id]
+        while stack:
+            for child in self._wbs_children.get(stack.pop(), ()):
+                branch.append(child)
+                stack.append(child)
+        return branch
+
+    def _successors_for_float(self, a: Activity) -> tuple[Relationship, ...]:
+        """A spanning successor cannot take an activity's free float away.
+
+        It is not waiting for the activity, so there is nothing to be early
+        for. A level of effort reads its own free float off its successors in
+        the ordinary way, which is why this is not simply the driving list.
+        """
+        if self.network.is_spanning(a.task_id):
+            return self.network.successors_of(a.task_id)
+        return self.network.driving_successors_of(a.task_id)
+
     # -- float -------------------------------------------------------------
 
     def _longest_path(self) -> set[str]:
@@ -490,7 +699,9 @@ class _Scheduler:
         frontier = [
             task_id
             for task_id, out in self.result.activities.items()
-            if out.early_finish == finish and not self.activities[task_id].is_complete
+            if out.early_finish == finish
+            and not self.activities[task_id].is_complete
+            and not self.network.is_spanning(task_id)
         ]
         on_path: set[str] = set(frontier)
         while frontier:
@@ -529,7 +740,7 @@ class _Scheduler:
     def _free_float(self, a: Activity, cal: WorkCalendar, out: ScheduledActivity):
         """Slack before the earliest successor's early start would move."""
         slack: float | None = None
-        for rel in self.network.successors_of(a.task_id):
+        for rel in self._successors_for_float(a):
             succ = self.activities.get(rel.task_id)
             if succ is None or succ.is_complete:
                 continue

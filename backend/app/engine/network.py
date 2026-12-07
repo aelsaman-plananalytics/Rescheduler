@@ -16,6 +16,11 @@ _DRIVES_SUCCESSOR_FINISH = ("PR_FF", "PR_SF")
 
 RELATIONSHIP_TYPES = _DRIVES_SUCCESSOR_START + _DRIVES_SUCCESSOR_FINISH
 
+#: Activity types whose dates are read off other activities rather than
+#: computed from a duration. They take no part in driving the network: their
+#: relationships describe what they span, not what waits for them.
+SPANNING_TYPES = ("TT_LOE", "TT_WBS")
+
 
 class CircularLogicError(ValueError):
     """The network contains a loop and cannot be scheduled."""
@@ -36,12 +41,36 @@ class Network:
     order: tuple[str, ...]
     predecessors: dict[str, tuple[Relationship, ...]] = field(default_factory=dict)
     successors: dict[str, tuple[Relationship, ...]] = field(default_factory=dict)
+    #: Activities whose dates are spanned from their neighbours. Indexed here
+    #: rather than re-derived from task_type at each call site, because every
+    #: pass has to agree about the set or the network goes inconsistent.
+    spanning: frozenset[str] = frozenset()
 
     def predecessors_of(self, task_id: str) -> tuple[Relationship, ...]:
         return self.predecessors.get(task_id, ())
 
     def successors_of(self, task_id: str) -> tuple[Relationship, ...]:
         return self.successors.get(task_id, ())
+
+    def is_spanning(self, task_id: str) -> bool:
+        return task_id in self.spanning
+
+    def driving_predecessors_of(self, task_id: str) -> tuple[Relationship, ...]:
+        """Predecessors that actually hold this activity back.
+
+        A spanning predecessor is dropped: an LOE finishing late does not
+        delay the activity it was measuring.
+        """
+        return tuple(
+            r
+            for r in self.predecessors_of(task_id)
+            if r.pred_task_id not in self.spanning
+        )
+
+    def driving_successors_of(self, task_id: str) -> tuple[Relationship, ...]:
+        return tuple(
+            r for r in self.successors_of(task_id) if r.task_id not in self.spanning
+        )
 
 
 def build_network(programme: Programme) -> Network:
@@ -86,6 +115,11 @@ def build_network(programme: Programme) -> Network:
         order=tuple(order),
         predecessors={k: tuple(v) for k, v in preds.items()},
         successors={k: tuple(v) for k, v in succs.items()},
+        spanning=frozenset(
+            task_id
+            for task_id, a in activities.items()
+            if a.task_type in SPANNING_TYPES
+        ),
     )
 
 

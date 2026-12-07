@@ -219,9 +219,9 @@ describe("a change that breaks the programme", () => {
 
 describe("a programme the tool cannot fully account for", () => {
   const unsupported: Limitation = {
-    code: "loe",
+    code: "alap",
     severity: "unsupported",
-    message: "3 level-of-effort activities are scheduled as ordinary tasks.",
+    message: "3 activities are set as-late-as-possible, which is ignored.",
     count: 3,
   };
   const unverified: Limitation = {

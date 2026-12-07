@@ -19,6 +19,7 @@ from app.parsing.model import (
     Project,
     Relationship,
     ScheduleOptions,
+    WbsNode,
 )
 
 # P6 numbers days 1-7 as Sunday-Saturday, so 2-6 is Monday to Friday.
@@ -77,12 +78,13 @@ def activity(
     expect_end: datetime | None = None,
     suspend: datetime | None = None,
     resume: datetime | None = None,
+    wbs_id: str | None = None,
 ) -> Activity:
     return Activity(
         task_id=task_code,
         task_code=task_code,
         task_name=task_code,
-        wbs_id=None,
+        wbs_id=wbs_id,
         clndr_id=clndr_id,
         task_type=task_type,
         status_code=status,
@@ -118,9 +120,20 @@ def link(pred: str, succ: str, pred_type: str = "PR_FS", lag: float = 0.0) -> Re
     )
 
 
+def wbs_node(wbs_id: str, parent_wbs_id: str | None = None) -> WbsNode:
+    return WbsNode(
+        wbs_id=wbs_id,
+        parent_wbs_id=parent_wbs_id,
+        wbs_short_name=wbs_id,
+        wbs_name=f"node {wbs_id}",
+        proj_id="P",
+    )
+
+
 def programme(
     activities,
     relationships=(),
+    wbs=(),
     data_date: datetime = DATA_DATE,
     must_finish_by: datetime | None = None,
     critical_path_type: str = "CT_TotFloat",
@@ -140,6 +153,7 @@ def programme(
         ),
         schedule_options=ScheduleOptions(**options),
         calendars=calendars or {"1": calendar()},
+        wbs={node.wbs_id: node for node in wbs},
         activities={a.task_id: a for a in activities},
         relationships=list(relationships),
     )
