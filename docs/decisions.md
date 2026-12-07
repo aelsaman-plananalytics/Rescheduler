@@ -543,3 +543,21 @@ So the chart now opens with at least two fifths of the pane. The columns keep th
 **A dragged width is not re-shared.** `defaultTablePaneWidth` applies the share; `clampTablePaneWidth` applies only the two minimums, and a width the user dragged to goes through the second. Otherwise the splitter would spring back the moment it was pulled past three fifths, which is a worse thing than a narrow chart: the control would be visibly lying about what it does. Double-clicking the splitter still clears the dragged width and returns to the share.
 
 This is the one place the ported viewer's behaviour was changed rather than adopted. The reference project has no 380px panel beside the grid; Rescheduler does, and the share is what pays for it.
+
+## 69. A constraint date in non-working time rolls forward; an open end's free float runs to the project finish
+
+A second real programme - Programme B, 255 activities, three calendars, all four relationship types, 125 of them complete - was run against its own stored P6 results, the same way Programme A is. It matched on 128 of 130 early starts, 130 of 130 on everything else, and found two rules this engine had wrong.
+
+**A start constraint whose date falls in non-working time does not hold the activity there.** P6 moves it to the next working start on the activity's own calendar. The file settles this about as cleanly as evidence gets: of its twelve unfinished `CS_MSOA` activities, the ten constrained to working days matched exactly, and the two constrained to a bank holiday - Easter Monday and the Spring Bank Holiday, both non-working on their calendar - were each a day early. Ten controls, two treatments, one variable.
+
+This is the behaviour `edits.py` had already flagged as unverified when it chose to snap a dropped day to working time. The snap was right; the scheduler was not doing the same for a constraint it read from a file.
+
+It hid because the finish is right either way. Duration is counted in working time, so a start on the holiday and a start on the next morning produce the same finish, the same total float and the same critical path - every aggregate agreed while a date on screen was wrong. Programme A has no constraint landing on a holiday, so 243 activities never showed it.
+
+A mandatory date is left where it was written: it is the constraint that overrides the logic rather than bending around it, and it is already declared unsupported. The mirror case - a *finish* constraint in non-working time - stays unverified; both of Programme B's landed on working instants, and guessing whether P6 reaches forward or back is how `_as_finish` came to be wrong once already (decision 20).
+
+**An activity with no successors has free float to the end of the programme, not its total float.** The two look identical on an ordinary open end, which is why returning total float survived this long. They part company when a constraint has taken the total float away: Programme B's Contract Finish Milestone is pinned by `CS_MEO`, so its total float is zero, and P6 still gives it 9,872 hours of free float - exactly what its calendar counts between that milestone and the project finish. Its Project Finish Milestone sits on the project finish and gets none. Both now reproduce to the hour.
+
+**Both programmes now match P6 on all six fields** - early start, early finish, late start, late finish, total float, free float - across 373 unfinished activities in two independent files.
+
+The regression tests do not use either file. Programme B is a client programme and is not in the repository, so both rules are pinned against the synthetic five-day calendar, where a Saturday serves as well as a bank holiday: what matters is that the day is non-working, not why.

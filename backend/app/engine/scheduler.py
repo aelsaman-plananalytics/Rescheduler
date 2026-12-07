@@ -246,7 +246,7 @@ class _Scheduler:
             return None, None
 
         from_logic = self._as_start(a, cal, start_floor)
-        early_start = self._apply_start_constraint(a, from_logic)
+        early_start = self._apply_start_constraint(a, cal, from_logic)
         held_by_constraint = early_start != from_logic
         early_finish = cal.add_work_hours(early_start, duration)
 
@@ -301,10 +301,47 @@ class _Scheduler:
             if drives_start and driven == start_floor
         }
 
-    def _apply_start_constraint(self, a: Activity, early_start: datetime) -> datetime:
+    def _apply_start_constraint(
+        self, a: Activity, cal: WorkCalendar, early_start: datetime
+    ) -> datetime:
+        """The constraint's date, as a moment work can actually start.
+
+        A start constraint whose date falls in non-working time does not hold
+        the activity there - P6 moves it to the next working start on the
+        activity's own calendar, the same normalisation a date arrived at
+        through logic already gets a few lines above.
+
+        Measured, on Programme B: of its twelve unfinished `CS_MSOA`
+        activities, the ten constrained to working days matched P6 exactly
+        while taking the date literally, and the two constrained to a bank
+        holiday - Easter Monday and the Spring Bank Holiday, both non-working
+        on their calendar - were a day early. Ten controls, two treatments,
+        one variable.
+
+        It hid for a long time because the finish is right either way:
+        duration is counted in working time, so a start on the holiday and a
+        start on the next morning produce the same finish, the same total
+        float and the same critical path. Only the start date is wrong, and
+        only on a constraint that happens to land on a holiday - Programme A has
+        none, so 243 activities never showed it.
+
+        **A mandatory date is left exactly where it was written.** It is the
+        constraint that overrides the logic rather than bending around it, and
+        it is already declared unsupported, so moving it would be inventing a
+        behaviour nothing has measured. `CS_MSO` is rolled with `CS_MSOA`: the
+        argument that an activity cannot begin in non-working time is the same
+        one, though only `CS_MSOA` was observed.
+
+        The mirror case - a *finish* constraint in non-working time - is still
+        unverified. Both of Programme B's landed on working instants, and
+        guessing whether P6 reaches forward or back is how `_as_finish` came
+        to be wrong once already.
+        """
         for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
             if not kind or not when or kind not in _START_CONSTRAINTS_EARLY:
                 continue
+            if kind not in _HARD:
+                when = self._as_start(a, cal, when)
             if kind in _HARD or kind == "CS_MSO" or when > early_start:
                 early_start = when
         return early_start
@@ -485,4 +522,20 @@ class _Scheduler:
                 anchor,
             )
             slack = gap if slack is None else min(slack, gap)
-        return out.total_float if slack is None else max(0.0, slack)
+        if slack is not None:
+            return max(0.0, slack)
+        # Nothing downstream to be early for, so the slack runs to the end of
+        # the programme. Returning total float instead looks equivalent and is
+        # not: an open end held by a finish constraint has no total float at
+        # all, and P6 still reports every working hour between it and the
+        # project finish.
+        #
+        # Measured on Programme B's two open ends, exactly: its Project
+        # Finish Milestone sits on the project finish and P6 gives it 0, and
+        # its Contract Finish Milestone lands five years earlier and P6 gives
+        # it 9,872 hours - which is what that calendar counts between the two.
+        if out.early_finish is None or self.result.project_finish is None:
+            return out.total_float
+        return max(
+            0.0, cal.work_hours_between(out.early_finish, self.result.project_finish)
+        )
