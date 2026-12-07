@@ -185,7 +185,13 @@ class WorkCalendar:
         return self._add(moment, hours)
 
     def _add(self, moment: datetime, hours: float) -> datetime:
-        remaining = timedelta(hours=hours)
+        # The span is held to the minute for the same reason the landing
+        # moment is: P6 writes a duration to six decimal places, and
+        # 80.016667 hours is eighty hours and one minute plus a millisecond
+        # that does not exist. Left in, that millisecond is still owing when
+        # the last shift ends, so the activity rolls into the next morning
+        # and finishes a shift late. Two of Programme C's do exactly that.
+        remaining = timedelta(minutes=round(hours * 60))
         position = self.next_working_start(moment)
         day = position.date()
 
@@ -215,7 +221,8 @@ class WorkCalendar:
         )
 
     def _subtract(self, moment: datetime, hours: float) -> datetime:
-        remaining = timedelta(hours=hours)
+        # The mirror of the rounding in `_add`, and for the same reason.
+        remaining = timedelta(minutes=round(hours * 60))
         position = self.previous_working_finish(moment)
         day = position.date()
 

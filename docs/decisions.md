@@ -862,3 +862,77 @@ compounds down a chain.
 Programme A and Programme B still reproduce exactly on all six fields.
 Programme C now stands at 23 early starts wrong of 12,062, 14 late starts, and
 12 of each float.
+
+## 78. Which way a date on a boundary moves
+
+Twenty-three of Programme C's early starts were still wrong, and eighteen of
+them were wrong on their own account. They turned out to be one question
+asked in four places: a date lands on a shift start, on a shift end, or
+outside working time altogether, and something has to decide which way it
+moves. Each of the four had been guessed at and each guess was half right,
+which is why they survived three programmes.
+
+**A finish constraint in non-working time rolls forward.** Decision 69 left
+this open on purpose - both of Programme B's finish constraints landed on
+working instants, and guessing is how `_as_finish` came to be wrong once
+already. Eight of Programme C's finish milestones carry a `CS_MEOA` written
+at 17:00 on a calendar whose day ends at 16:00, and P6 puts every one on the
+next working morning: fifteen hours over a night, sixty-three over a weekend.
+The two at a valid 16:00 in decision 72 still stay where they are, so the
+rule is about the date being unworkable, not about it being a constraint.
+
+**A finish driven to a shift start stays there, whatever the activity is.**
+Decision 72 widened the no-retreat rule as far as finish milestones, on the
+reasoning that a zero-duration activity has no work left undone at 08:00.
+That reasoning was wrong about what the retreat is for. It exists to turn a
+successor's *start* into the finish that drives it, and a finish-to-finish or
+start-to-finish link is not turning anything round - it says finish when the
+predecessor does. Programme C has four ordinary tasks driven to a shift start
+that way, one of them two thousand hours long, and P6 ends all four at 08:00.
+The test asserting that eight hours cannot end at 08:00 was asserting a guess.
+
+**A finish floor outside working time rolls forward too.** The mirror of the
+first finding, reached by a different route: a finish-to-finish link across
+calendars is the one way the forward pass is handed a finish that is not
+working time at all. Four of Programme C's are, and P6 moves each to the next
+working morning rather than back to the previous evening.
+
+**A start cap outside working time retreats.** And the backward pass does not
+mirror the forward one here. A start-to-finish successor whose day ends at
+17:00 caps an activity whose day ends at 16:00, and P6 puts that activity's
+late start at 16:00 the same day - the latest moment it could still begin.
+Rolling it forward like a forward-pass date puts it at 08:00 the next
+morning, a shift late. One activity in 12,062 shows this, and it was the last
+late start to come right.
+
+**And a duration is held to the minute before it is spent, not after.**
+Decision 73 rounds each date to the minute as it is produced. That is not
+quite enough: 80.016667 hours is eighty hours and one minute plus a
+millisecond that does not exist, and the millisecond matters at exactly one
+point - when the rest of the duration has just used up the last shift. A
+whole millisecond is still owing, so the activity rolls into the next morning
+and finishes a shift late. Two of Programme C's did.
+
+| | before | after | of |
+|---|---|---|---|
+| early start  | 12,039 | 12,058 | 12,062 |
+| early finish | 12,031 | 12,058 | 12,062 |
+| late start   | 12,048 | 12,050 | 12,062 |
+| late finish  | 12,050 | 12,050 | 12,062 |
+| total float  | 12,050 | 12,050 | 12,062 |
+| free float   | 12,037 | 12,050 | 12,062 |
+
+Programme A still reproduces exactly on all six fields, and caught two of
+these in the trying: the first attempt at the finish-floor rule moved one of
+its early finishes, and the first attempt at the start cap moved three of its
+late starts.
+
+**What is left is not a fault in the pass.** Every remaining mismatch, all
+twelve of them, is downstream of four activities driven across a project
+boundary. Their predecessors are in the export but belong to another project,
+and P6 does not reschedule across that boundary: it used the other project's
+dates as they stood when *that* project was last scheduled, which this file
+does not record. One of the four has a P6 early start earlier than both its
+external predecessors' stored finishes, which no reading of this file can
+produce. External links were reported as unproven; they are now reported as
+unsupported, because the thing that is missing is not in the file to be read.

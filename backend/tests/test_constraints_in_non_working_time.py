@@ -162,7 +162,7 @@ class TestAMilestoneAtAShiftStart:
     # hands its successor is later than anything that successor's own logic
     # would reach - which is what makes the backward normalisation run at all.
     WEDNESDAY = datetime(2027, 1, 6, 8, 0)
-    TUESDAY_EVENING = datetime(2027, 1, 5, 16, 0)
+    TUESDAY_MORNING = datetime(2027, 1, 5, 8, 0)
 
     def _driver(self):
         return activity(
@@ -187,12 +187,16 @@ class TestAMilestoneAtAShiftStart:
         assert result["MILE"].early_finish == self.WEDNESDAY
         assert result["MILE"].early_start == self.WEDNESDAY
 
-    def test_an_activity_with_work_in_it_still_retreats(self):
-        """The rule is about having no work to do, not about being driven.
+    def test_an_activity_with_work_in_it_does_not_retreat_either(self):
+        """The rule is about the moment, not about having no work to do.
 
-        Eight hours cannot end at 08:00 on the day they are driven to, so the
-        finish goes back to the previous working evening - which is the
-        behaviour the original rule existed for and must keep.
+        This asserted the opposite, on the reasoning that eight hours cannot
+        end at 08:00 on the day they are driven to. Programme C says they
+        can: it has an eight-hour task and a two-thousand-hour one driven to
+        a shift start, and P6 ends both there rather than on the previous
+        evening. The retreat is for turning a successor's start into the
+        finish that drives it, and nothing is being turned round here - the
+        link already says finish when the predecessor does.
         """
         result = schedule(
             programme(
@@ -200,4 +204,5 @@ class TestAMilestoneAtAShiftStart:
                 [link("DRIVER", "TASK", "PR_FF")],
             )
         )
-        assert result["TASK"].early_finish == self.TUESDAY_EVENING
+        assert result["TASK"].early_finish == self.WEDNESDAY
+        assert result["TASK"].early_start == self.TUESDAY_MORNING

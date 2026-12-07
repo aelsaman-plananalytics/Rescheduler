@@ -371,10 +371,12 @@ def _shape(programme, activities) -> list[Limitation]:
         found.append(
             Limitation(
                 "external_links",
-                UNVERIFIED,
+                UNSUPPORTED,
                 f"{_plural(external, 'relationship comes', 'relationships come')} from another "
-                "project. They are read through the successor's external dates; the "
-                "fixture has none, so this has never been checked.",
+                "project, and this schedules them from that project's activities as "
+                "this file stores them. P6 used the other project's dates as they "
+                "stood when it was last scheduled, which the export does not record, "
+                "so the activities below such a link can differ from P6's by weeks.",
                 external,
             )
         )

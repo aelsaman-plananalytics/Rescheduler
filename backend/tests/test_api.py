@@ -225,10 +225,16 @@ def test_the_real_programme_imports_and_moves(client, programme_a_xer):
 
 
 def test_a_clean_programme_reports_no_limitations(client, minimal_xer):
-    """The synthetic fixture has one unproven feature, and nothing unsupported."""
+    """The synthetic fixture has one thing the tool cannot do, and no more.
+
+    Its link from another project used to be reported as unproven. Programme
+    C proved it: the four activities below such a link are the only ones in
+    12,062 that this still gets wrong, and nothing in the file could have
+    made them right.
+    """
     body = upload(client, minimal_xer).json()
     assert {limit["code"] for limit in body["limitations"]} == {"external_links"}
-    assert all(limit["severity"] == "unverified" for limit in body["limitations"])
+    assert all(limit["severity"] == "unsupported" for limit in body["limitations"])
     assert body["critical_by"] == "total float"
 
 

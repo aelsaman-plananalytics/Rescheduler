@@ -88,9 +88,12 @@ def test_finish_to_finish_drives_the_successor_finish():
 def test_start_to_finish_drives_the_successor_finish_from_the_predecessor_start():
     """SF is rare and reads oddly: B must finish no earlier than A starts.
 
-    A is held to Wednesday by a constraint, so B's finish is pulled up to the
-    last working instant at or before Wednesday 08:00 - which is Tuesday 16:00,
-    the same instant in work-hour terms.
+    A is held to Wednesday by a constraint, so B finishes at Wednesday 08:00
+    - the moment it is driven to, not the previous evening. Tuesday 16:00 is
+    the same instant in work-hour terms and is what this asserted until
+    Programme C measured it: four of its activities are driven to a shift
+    start this way, three by a start-to-finish link and one by an
+    eighty-three-week finish-to-finish, and P6 writes 08:00 for every one.
     """
     prog = programme(
         [activity("A", cstr_type="CS_MSOA", cstr_date=WED), activity("B")],
@@ -98,7 +101,7 @@ def test_start_to_finish_drives_the_successor_finish_from_the_predecessor_start(
     )
     out = schedule(prog)
     assert out["A"].early_start == WED
-    assert (out["B"].early_start, out["B"].early_finish) == (TUE, TUE_PM)
+    assert (out["B"].early_start, out["B"].early_finish) == (TUE, WED)
 
 
 def test_a_completed_predecessor_drives_from_its_actual_finish():

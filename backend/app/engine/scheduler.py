@@ -215,8 +215,19 @@ class _Scheduler:
             return moment
         if forward and self._is_milestone(a) and self._at_shift_end(cal, moment):
             return moment
-        if forward and a.task_type == "TT_FinMile" and self._at_shift_start(cal, moment):
+        if forward and self._at_shift_start(cal, moment):
             return moment
+        if forward and not cal.is_working(moment) and not self._at_shift_end(cal, moment):
+            # The retreat above is for converting a successor's start into the
+            # finish that drives it - a link traversal, on a moment that is
+            # working time by construction. A finish-to-finish link crossing
+            # calendars hands this a moment that is not: a predecessor whose
+            # day ends at 17:00 driving an activity whose day ends at 16:00.
+            # Four of Programme C's do exactly that, and P6 moves every one
+            # forward to the next working start rather than back to the
+            # previous working finish - the same direction a date in
+            # non-working time is moved everywhere else in the pass.
+            return cal.next_working_start(moment)
         return cal.previous_working_finish(moment)
 
     @staticmethod
@@ -322,7 +333,7 @@ class _Scheduler:
             early_finish = self._as_finish(a, cal, finish_floor, forward=True)
             early_start = cal.add_work_hours(early_finish, -duration)
 
-        constrained = self._apply_finish_constraint(a, early_finish)
+        constrained = self._apply_finish_constraint(a, cal, early_finish)
         if constrained != early_finish:
             early_finish = constrained
             early_start = cal.add_work_hours(early_finish, -duration)
@@ -417,10 +428,28 @@ class _Scheduler:
                 early_start = when
         return early_start
 
-    def _apply_finish_constraint(self, a: Activity, early_finish: datetime) -> datetime:
+    def _apply_finish_constraint(
+        self, a: Activity, cal: WorkCalendar, early_finish: datetime
+    ) -> datetime:
+        """The constraint's date, as a moment work can actually end.
+
+        The mirror of `_apply_start_constraint`, and decision 69 left it open
+        on purpose: both of Programme B's finish constraints landed on
+        working instants, and guessing whether P6 reaches forward or back is
+        how `_as_finish` came to be wrong once already.
+
+        Programme C answers it. Eight of its finish milestones carry a
+        `CS_MEOA` written at 17:00 on a calendar whose day ends at 16:00, and
+        P6 puts every one on the next working morning - forward, by fifteen
+        hours over a night and sixty-three over a weekend. A constraint date
+        that is already a working instant is left alone, which is what the
+        two at 16:00 in decision 72 showed and what this still does.
+        """
         for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
             if not kind or not when or kind not in _FINISH_CONSTRAINTS_EARLY:
                 continue
+            if not self._at_shift_end(cal, when) and not cal.is_working(when):
+                when = cal.next_working_start(when)
             if kind in _HARD or kind == "CS_MEO" or when > early_finish:
                 early_finish = when
         return early_finish
@@ -488,16 +517,28 @@ class _Scheduler:
         late_start = cal.add_work_hours(late_finish, -duration)
 
         if start_cap is not None and start_cap < late_start:
-            # A successor that only holds the start back leaves the finish to
-            # the duration, and the result still has to be a moment work can
-            # end at. Programme C has a zero-duration task whose start is
-            # capped at a Friday morning and whose late dates P6 puts on the
-            # Thursday evening - the same retreat every other late finish
-            # gets, and skipped here until it was measured.
-            late_finish = self._as_finish(
-                a, cal, _under(cal.add_work_hours(start_cap, duration), ceiling)
-            )
-            late_start = cal.add_work_hours(late_finish, -duration)
+            # A successor that only holds the start back governs the start,
+            # and the finish follows from it - not the other way round. The
+            # cap itself still has to land where work can happen, and it is
+            # the *latest* such moment at or before the cap: a start-to-
+            # finish successor on a calendar whose day ends at 17:00 caps an
+            # activity whose day ends at 16:00, and P6 puts its late start at
+            # 16:00 that same day rather than 08:00 the next.
+            #
+            # Deriving the start from the finish instead reaches the right
+            # finish by the wrong route and then hands back a start a shift
+            # late, which is what Programme C's one start-to-finish successor
+            # showed.
+            if cal.is_working(start_cap) or self._at_shift_end(cal, start_cap):
+                late_finish = self._as_finish(
+                    a, cal, _under(cal.add_work_hours(start_cap, duration), ceiling)
+                )
+                late_start = cal.add_work_hours(late_finish, -duration)
+            else:
+                late_start = cal.previous_working_finish(start_cap)
+                late_finish = _under(
+                    cal.add_work_hours(late_start, duration), ceiling
+                )
 
         return self._apply_late_start_constraint(a, cal, late_start, late_finish)
 

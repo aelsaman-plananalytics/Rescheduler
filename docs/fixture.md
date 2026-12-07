@@ -85,10 +85,11 @@ Not in the repository either. A highways baseline: 12,062 activities, 18,663
 relationships, 28 calendars, nothing started. It is the only one here that
 contains level-of-effort activities (12), WBS summary activities (6),
 fractional durations, split shifts, ALAP constraints and expected finish
-dates, and what it has settled so far is recorded in decisions 72 to 77. It
-does not quite reproduce: of its 12,062 activities, 23 early starts and 14
-late starts differ from P6's. The limitations panel names what has not been
-settled.
+dates, and what it has settled so far is recorded in decisions 72 to 78. It
+does not quite reproduce: of its 12,062 activities, four differ from P6's,
+and every other mismatch is downstream of those four. All four are driven
+across a project boundary, which no reading of this file can settle - the
+limitations panel now says so rather than calling it unproven.
 
 ## The second real programme: Programme B
 
