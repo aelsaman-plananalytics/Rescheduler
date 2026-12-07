@@ -33,6 +33,10 @@ _DRIVEN_BY_FINISH = ("PR_FS", "PR_FF")
 _DRIVES_START = ("PR_FS", "PR_SS")
 
 
+def _is_alap(a: Activity) -> bool:
+    return "CS_ALAP" in (a.cstr_type or "", a.cstr_type2 or "")
+
+
 @dataclass
 class ScheduledActivity:
     """What the pass computed. Deliberately shaped like P6Result for Phase 4."""
@@ -214,6 +218,7 @@ class _Scheduler:
     def run(self) -> Schedule:
         self._forward()
         self._backward()
+        self._as_late_as_possible()
         self._span()
         self._float()
         return self.result
@@ -680,6 +685,90 @@ class _Scheduler:
             return self.network.successors_of(a.task_id)
         return self.network.driving_successors_of(a.task_id)
 
+    # -- as late as possible ----------------------------------------------
+
+    def _as_late_as_possible(self) -> None:
+        """Slide the ALAP activities forward until their free float is gone.
+
+        P6's wording is "as late as possible without delaying successor
+        activities", and Programme C says exactly what that means: every one
+        of its 363 as-late-as-possible activities carries a free float of
+        zero. The activity is pushed forward by its own free float - the gap
+        before the earliest successor would have to move - and not an hour
+        further.
+
+        That is a forward answer that depends on the successors' forward
+        dates, so it cannot be computed during the sweep that produces them;
+        it runs afterwards, like the spanning pass and for the same reason.
+
+        In reverse topological order, because an ALAP activity whose successor
+        is also ALAP gains room when that successor moves. Taking the
+        successors first means each one is pushed against neighbours that
+        have already finished moving.
+        """
+        moved = False
+        for task_id in reversed(self.network.order):
+            a = self.activities[task_id]
+            if not _is_alap(a) or a.is_started:
+                continue
+            moved |= self._slide_late(a)
+        if moved:
+            # Pushing an activity into the gap in front of it makes it a
+            # driver of whatever was holding that gap open, and the longest
+            # path is built from the driving sets the forward sweep recorded.
+            # The dates do not change - the slide consumed free float and
+            # nothing else - but who drives whom does.
+            self._refresh_drivers()
+
+    def _slide_late(self, a: Activity) -> bool:
+        cal = self.calendar(a)
+        out = self.result.activities[a.task_id]
+        if out.early_start is None or out.early_finish is None:
+            return False
+
+        slack = self._successor_slack(a, cal, out)
+        if slack is None:
+            # Nothing downstream at all. As late as possible then means the
+            # late dates, which is where the backward pass already put the
+            # ceiling. Programme C has no such activity - all 363 have a
+            # successor - so this is reasoning, not measurement, and the
+            # limitations check says so.
+            if out.late_start is None or out.late_finish is None:
+                return False
+            if (out.early_start, out.early_finish) == (out.late_start, out.late_finish):
+                return False
+            out.early_start, out.early_finish = out.late_start, out.late_finish
+            return True
+
+        if slack <= 0:
+            return False
+
+        # The start is normalised the way any start is, which matters: adding
+        # the float to a start lands on the *end* of the last period it fills,
+        # and an activity that begins at 17:00 begins the next morning.
+        start = self._as_start(a, cal, cal.add_work_hours(out.early_start, slack))
+        finish = cal.add_work_hours(start, a.remain_drtn_hr_cnt or 0.0)
+        if start == out.early_start and finish == out.early_finish:
+            return False
+        out.early_start, out.early_finish = start, finish
+        return True
+
+    def _refresh_drivers(self) -> None:
+        """Rebuild the driving sets against the dates as they now stand.
+
+        Re-runs the forward step for everything the slide did not touch, in
+        the order the sweep used, and keeps only what it records in
+        `self.driving`. The dates it recomputes are the same ones already
+        there - a slide consumes free float, so by construction no successor
+        moves - and discarding them rather than writing them back keeps that a
+        property of this method instead of a thing to prove twice.
+        """
+        for task_id in self.network.order:
+            a = self.activities[task_id]
+            if a.is_complete or _is_alap(a) or self.network.is_spanning(task_id):
+                continue
+            self._forward_one(a)
+
     # -- float -------------------------------------------------------------
 
     def _longest_path(self) -> set[str]:
@@ -737,8 +826,17 @@ class _Scheduler:
                 else out.total_float <= threshold
             )
 
-    def _free_float(self, a: Activity, cal: WorkCalendar, out: ScheduledActivity):
-        """Slack before the earliest successor's early start would move."""
+    def _successor_slack(
+        self, a: Activity, cal: WorkCalendar, out: ScheduledActivity
+    ) -> float | None:
+        """How far this activity could slip before a successor had to move.
+
+        None means nothing downstream is waiting, which is a different answer
+        from zero and is why this is not folded into _free_float: free float
+        reads it as "measure to the end of the programme instead", and the
+        as-late-as-possible pass reads it as "there is no successor holding
+        this back, so put it on its late dates".
+        """
         slack: float | None = None
         for rel in self._successors_for_float(a):
             succ = self.activities.get(rel.task_id)
@@ -760,6 +858,11 @@ class _Scheduler:
                 anchor,
             )
             slack = gap if slack is None else min(slack, gap)
+        return slack
+
+    def _free_float(self, a: Activity, cal: WorkCalendar, out: ScheduledActivity):
+        """Slack before the earliest successor's early start would move."""
+        slack = self._successor_slack(a, cal, out)
         if slack is not None:
             return max(0.0, slack)
         # Nothing downstream to be early for, so the slack runs to the end of

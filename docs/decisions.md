@@ -683,3 +683,65 @@ limitations check says so - the old `loe` and `wbs_summary` entries are gone
 and a narrower `spanning_with_actuals` takes their place.
 
 Programme A and Programme B still reproduce exactly on all six fields.
+
+## 75. As late as possible means until the free float is gone
+
+Decision 12 declared the as-late-as-possible constraint unsupported and said
+so on import: the activity would be scheduled as early as its logic allowed
+instead. Programme C has 363 of them, and they turned out to be the single
+largest source of wrong dates in it - not because 363 activities were wrong,
+but because every one of them was sitting weeks early and pulling its whole
+downstream with it.
+
+**The rule is one line of evidence.** All 363 carry a free float of zero. P6's
+wording - "as late as possible without delaying successor activities" - is
+exact: the activity is pushed forward by the gap in front of it and not an
+hour further. Nothing else about them is special. Their late dates come from
+the ordinary backward pass, their total float from the ordinary subtraction,
+and the slide is the whole of it.
+
+Like the spanning pass, it is a forward answer that depends on the
+successors' forward dates, so it cannot run inside the sweep that produces
+them. It runs afterwards, in **reverse topological order**, because an ALAP
+activity whose successor is also ALAP gains room when that successor moves.
+
+**Two details that are not obvious from the wording.** The gap is measured to
+whichever end of the successor the relationship drives, so a start-to-start
+link pins the start and leaves the finish to the duration. And adding float to
+a start lands on the end of the last period it fills, so the result goes back
+through the same start normaliser every other start goes through - an activity
+that would begin at 17:00 begins the next morning. Both are visible in the
+fixture: the milestones land on 08:00 and the tasks finish at 17:00.
+
+| | before | after | of |
+|---|---|---|---|
+| early start  | 11,693 | 12,038 | 12,062 |
+| early finish | 11,686 | 12,031 | 12,062 |
+| total float  | 10,324 | 10,618 | 12,062 |
+| free float   | 11,261 | 11,918 | 12,062 |
+
+All 363 match P6 on early start, early finish and free float, to the minute.
+Their late dates are still wrong on 36 of them, for reasons upstream of the
+constraint and nothing to do with it. Programme A and Programme B still
+reproduce exactly on all six fields.
+
+**One thing the slide quietly breaks, and does not get to leave broken.**
+Moving an activity into the gap in front of it makes it the thing the
+activity beyond that gap is now waiting for, and the longest path is built
+from the driving relationships the forward sweep recorded. Those records are
+stale the moment anything slides. The dates are not - a slide consumes free
+float and by construction no successor moves - so the fix is to re-run the
+forward step for everything the slide did not touch and keep only the driving
+sets it rebuilds. The alternative was to leave the longest path quietly wrong
+on exactly the programmes this change was written for.
+
+**What is left unmeasured is narrow and now named.** An ALAP activity that has
+already started is left where its remaining logic puts it, and one with no
+successor goes to its late dates. All 363 were unstarted and every one had a
+successor, so both are reasoning rather than measurement, and `alap_in_progress`
+and `alap_without_successors` say so on import.
+
+With this and decision 74, **the clean subset of Programme C - activities
+untouched by anything still unsupported - is 5,212 of 12,062, and 5,197 of
+their early starts match P6.** The fifteen that do not are the same fifteen
+decision 73 left behind.

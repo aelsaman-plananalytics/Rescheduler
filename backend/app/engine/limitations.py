@@ -4,8 +4,8 @@ The engine reproduces P6 exactly on programmes shaped like the one it was
 built against. It does not cover every programme, and the defect that matters
 is not the missing coverage - it is that a schedule which is wrong looks
 exactly like one that is right. A planner has no way to tell from the output
-that their as-late-as-possible activities were scheduled as early as they
-would go.
+that their suspended activities never had the gap taken out of the work
+that remained.
 
 So every import is checked against what is actually implemented, and anything
 the tool would get wrong or has never verified is said plainly, before the
@@ -126,18 +126,25 @@ def _activity_types(activities) -> list[Limitation]:
 
 def _constraints(activities) -> list[Limitation]:
     found = []
-    alap = _count(
-        activities, lambda a: "CS_ALAP" in (a.cstr_type or "", a.cstr_type2 or "")
+    # As-late-as-possible is implemented: the activity slides forward until
+    # its free float is gone. 363 of them in one programme match P6 on their
+    # early dates and on free float, to the minute. What that programme does
+    # not contain is an as-late-as-possible activity that has already started,
+    # and a slide over work in progress is a path the code declines to take.
+    started_alap = _count(
+        activities,
+        lambda a: "CS_ALAP" in (a.cstr_type or "", a.cstr_type2 or "") and a.is_started,
     )
-    if alap:
+    if started_alap:
         found.append(
             Limitation(
-                "alap",
-                UNSUPPORTED,
-                f"{_plural(alap, 'activity is', 'activities are')} set as-late-as-possible, "
-                "which is ignored. They will be scheduled as early as their logic "
-                "allows instead.",
-                alap,
+                "alap_in_progress",
+                UNVERIFIED,
+                f"{_plural(started_alap, 'as-late-as-possible activity has', 'as-late-as-possible activities have')} "
+                "started. These are left where their remaining logic puts them rather "
+                "than slid forward, because every one measured against P6 so far was "
+                "still to start.",
+                started_alap,
             )
         )
     mandatory = _count(
@@ -326,6 +333,28 @@ def _shape(programme, activities) -> list[Limitation]:
                 "working time is implemented but has never been checked against P6, "
                 "and a calendar is where float and the critical path get subtle.",
                 len(derived),
+            )
+        )
+    # An as-late-as-possible activity is pushed forward until a successor
+    # would have to move. One with no successor has nothing to push against,
+    # so it goes to its late dates - which is what P6's wording implies and
+    # what nothing has measured, since all 363 of the only sample had one.
+    has_successor = {r.pred_task_id for r in programme.relationships}
+    open_alap = _count(
+        activities,
+        lambda a: "CS_ALAP" in (a.cstr_type or "", a.cstr_type2 or "")
+        and a.task_id not in has_successor,
+    )
+    if open_alap:
+        found.append(
+            Limitation(
+                "alap_without_successors",
+                UNVERIFIED,
+                f"{_plural(open_alap, 'as-late-as-possible activity has', 'as-late-as-possible activities have')} "
+                "no successor, so there is nothing to schedule them as late as. They "
+                "are put on their late dates; the programme this rule was read off had "
+                "no such activity.",
+                open_alap,
             )
         )
     external = sum(1 for r in programme.relationships if r.is_external)

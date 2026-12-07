@@ -48,10 +48,6 @@ def test_the_real_programme_is_entirely_within_what_was_proved(programme_a_xer):
     "build,code",
     [
         (
-            lambda: programme([activity("A", cstr_type="CS_ALAP", cstr_date=WED)]),
-            "alap",
-        ),
-        (
             lambda: programme(
                 [activity("A", expect_end=WED)], use_expect_end=True
             ),
@@ -81,14 +77,13 @@ def test_unimplemented_features_are_reported_as_unsupported(build, code):
 
 def test_the_message_says_how_many_activities_are_affected():
     prog = programme(
-        [
-            activity("A", cstr_type="CS_ALAP", cstr_date=WED),
-            activity("B", cstr_type="CS_ALAP", cstr_date=WED),
-        ]
+        [activity("A", suspend=WED), activity("B", suspend=WED)]
     )
-    limit = next(limit for limit in check_support(prog) if limit.code == "alap")
+    limit = next(
+        limit for limit in check_support(prog) if limit.code == "suspend_resume"
+    )
     assert limit.count == 2
-    assert "2 activities are set as-late-as-possible" in limit.message
+    assert "2 activities are suspended and resumed" in limit.message
     assert limit.is_blocking
 
 
@@ -175,32 +170,28 @@ def test_the_lag_early_start_flag_is_not_reported_at_all():
 
 def test_what_will_be_wrong_is_listed_before_what_is_merely_unproven():
     prog = programme(
-        [
-            activity("A", cstr_type="CS_ALAP", cstr_date=WED),
-            activity("B", clndr_id="2"),
-        ],
+        [activity("A", suspend=WED), activity("B", clndr_id="2")],
         calendars={"1": calendar("1"), "2": calendar("2")},
         float_type="FT_SF",
     )
     assert [limit.severity for limit in check_support(prog)][0] == UNSUPPORTED
-    assert check_support(prog)[0].code == "alap"
+    assert check_support(prog)[0].code == "suspend_resume"
 
 
 def test_the_messages_read_properly_for_a_single_item():
     """These messages are the whole product of this check; "1 relationships"
     undercuts the one thing they are there to do."""
-    one = programme([activity("A", cstr_type="CS_ALAP", cstr_date=WED)])
-    message = next(limit for limit in check_support(one) if limit.code == "alap").message
-    assert message.startswith("1 activity is set as-late-as-possible")
+    one = programme([activity("A", suspend=WED)])
+    message = next(
+        limit for limit in check_support(one) if limit.code == "suspend_resume"
+    ).message
+    assert message.startswith("1 activity is suspended and resumed")
 
-    two = programme(
-        [
-            activity("A", cstr_type="CS_ALAP", cstr_date=WED),
-            activity("B", cstr_type="CS_ALAP", cstr_date=WED),
-        ]
-    )
-    message = next(limit for limit in check_support(two) if limit.code == "alap").message
-    assert message.startswith("2 activities are set as-late-as-possible")
+    two = programme([activity("A", suspend=WED), activity("B", suspend=WED)])
+    message = next(
+        limit for limit in check_support(two) if limit.code == "suspend_resume"
+    ).message
+    assert message.startswith("2 activities are suspended and resumed")
 
 
 def test_a_setting_the_tool_does_not_recognise_is_unsupported_not_unproven():
