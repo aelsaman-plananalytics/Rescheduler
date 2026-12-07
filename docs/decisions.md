@@ -936,3 +936,31 @@ does not record. One of the four has a P6 early start earlier than both its
 external predecessors' stored finishes, which no reading of this file can
 produce. External links were reported as unproven; they are now reported as
 unsupported, because the thing that is missing is not in the file to be read.
+
+## 79. Two controls that were built and never reached
+
+`GroupByBuilder` and the table's `colours` and `selection` props were
+written, unit-tested and rendered by nothing. The view still offered a
+one-dimension dropdown and no way to paint anything, so a planner using the
+tool had neither feature however green the suite was.
+
+That is the gap a unit test cannot see. `GroupByBuilder` had tests, the
+selection gestures had nineteen, the palette had nineteen more - and all of
+them passed against a product where none of it was reachable. Only mounting
+the view catches it, so `ProgrammeView.test.tsx` now does, and asserts the
+things the wiring could get wrong rather than that the components exist: that
+grouping takes more than one dimension in the order they were picked, that
+the last one cannot be removed (which would empty the tree), and that the
+palette is hidden until the user is selecting and cannot paint an empty set.
+
+Two small decisions came with the wiring. Leaving selection mode clears the
+set rather than keeping it invisible, because a hidden selection that a later
+paint acts on is the surprising thing to build. And the "Nothing" option the
+old dropdown offered is gone: `buildGroupTree` treats an empty `groupBy` as
+"every activity has no path" and drops everything silently, and
+`GroupByBuilder` was written to make that unreachable rather than to tolerate
+it. A flat ungrouped list is a real thing to want and is not this.
+
+Checkboxes in the builder gained an `aria-label`. They had a `<span>` beside
+them and no label element, so nothing could address them by name - a test
+noticed first, but a screen reader would have had the same problem.

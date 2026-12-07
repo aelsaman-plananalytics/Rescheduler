@@ -94,3 +94,25 @@ limitations panel now says so rather than calling it unproven.
 ## The second real programme: Programme B
 
 Not in the repository either, and not needed by the suite. It was run against its own stored P6 results once, and what it settled is recorded in decisions 69 and 71: a start constraint landing in non-working time, free float on an open end, and multi-calendar scheduling. 255 activities, 392 relationships, three base calendars with 66 relationships crossing between them, all four relationship types, 125 of them complete.
+
+## The programmes that would settle what is left
+
+Two of the three things still unimplemented were held up on the same excuse -
+no programme to hand contained an instance - and that excuse expired. A sweep
+of every XER export on the machine, 199 of them, found all three:
+
+- **Suspend and resume.** Two exports of the same hospital programme, nine
+  suspended activities each, with P6's own dates beside them.
+- **The Actual Dates out-of-sequence mode.** One 60-activity file, which sets
+  neither retained logic nor progress override.
+- **An expected finish after a change has moved it, and what constraint P6
+  writes when a bar is dragged.** Several before-and-after pairs of the same
+  project, which is the shape both of those questions need.
+
+None of the three is implemented yet, and the hospital programme is not a
+cheap one to take on: its 1,804 activities include 407 resource-dependent
+ones, and it has 139 activities whose early dates are wrong on their own
+account - a programme's worth of work before the nine suspended ones can even
+be read. What has changed is only that the answers are now obtainable rather
+than absent, and the limitations panel can stop saying "needs a fixture that
+exercises it" and start saying "not done yet".

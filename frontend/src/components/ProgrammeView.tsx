@@ -1,13 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { FilterPanel, type FilterPanelState } from "../FilterPanel";
+import { GroupByBuilder } from "../GroupByBuilder";
 import { SortBuilder } from "../SortBuilder";
+import {
+  COLOUR_PALETTE,
+  assignColour,
+  clearColour,
+  loadColours,
+  persistColours,
+  type ColourMap,
+} from "../activityColours";
 import { toActivities, toWbsNodes } from "../adapt";
 import { BUILT_IN_DIMENSION_NAMES, usefulBuiltInDimensions } from "../grouping/builtInDimensions";
 import { buildGroupTree } from "../grouping/engine";
 import type { Activity as ViewActivity, WbsNode } from "../grouping/types";
 import { applyFilters, type FilterConfig } from "../table/filters";
 import { ScheduleTable } from "../table/ScheduleTable";
+import { EMPTY_SELECTION, type Selection } from "../table/selection";
 import { buildComparator, buildGroupComparator, type SortKey } from "../table/sortKeys";
 import { ZOOM_LEVELS } from "../table/zoomLevels";
 import type { Activity as Row, Diff, PendingEdit, Programme } from "../types";
@@ -118,6 +128,19 @@ export function ProgrammeView({
   const [groupBy, setGroupBy] = useState<string[]>(["WBS"]);
   const [zoom, setZoom] = useState("month");
   const [printPreview, setPrintPreview] = useState(false);
+
+  // Colour is an annotation on particular activities, so it is loaded from
+  // and written back to its own storage key rather than living and dying
+  // with this component - the same eight activities stay marked across a
+  // reload and across next month's update of the same programme.
+  const [colours, setColours] = useState<ColourMap>(() => loadColours());
+  const [selection, setSelection] = useState<Selection>(EMPTY_SELECTION);
+  const [selecting, setSelecting] = useState(false);
+
+  function repaint(next: ColourMap) {
+    setColours(next);
+    persistColours(next);
+  }
 
   // The grid fills what the window leaves it, rather than sitting at a fixed
   // height with the whole page scrolling around it.
@@ -248,24 +271,64 @@ export function ProgrammeView({
         />
         <SortBuilder keys={sort} onChange={setSort} />
 
-        <label className="field">
-          <span>Group by</span>
-          <select
-            className="gv-select"
-            value={groupBy.join("|") || "none"}
-            onChange={(e) =>
-              setGroupBy(e.target.value === "none" ? [] : e.target.value.split("|"))
-            }
-          >
-            <option value="WBS">WBS</option>
-            {dimensions.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-            <option value="none">Nothing</option>
-          </select>
-        </label>
+        {/* A dropdown could only ever pick one dimension. The engine has
+            taken an ordered subset since Phase 2, and a planner asking for
+            "stage, then discipline, then WBS" was the point of it. */}
+        <GroupByBuilder
+          available={["WBS", ...dimensions]}
+          selected={groupBy}
+          onChange={setGroupBy}
+        />
+
+        <button
+          className="gv-button gv-button-secondary"
+          aria-pressed={selecting}
+          onClick={() => {
+            setSelecting((on) => {
+              // Leaving selection mode drops the set rather than keeping it
+              // invisible: a hidden selection that a later paint acts on is
+              // the surprising thing to build.
+              if (on) setSelection(EMPTY_SELECTION);
+              return !on;
+            });
+          }}
+        >
+          {selecting ? `Selecting (${selection.size})` : "Select"}
+        </button>
+
+        {selecting && (
+          <div className="field" style={{ gap: 4 }}>
+            <span>Paint</span>
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              {COLOUR_PALETTE.map((entry) => (
+                <button
+                  key={entry.id}
+                  title={entry.label}
+                  aria-label={`Paint ${entry.label}`}
+                  disabled={selection.size === 0}
+                  onClick={() => repaint(assignColour(selection, entry.id, colours))}
+                  style={{
+                    width: 18,
+                    height: 18,
+                    padding: 0,
+                    borderRadius: "50%",
+                    border: "1px solid var(--gv-border)",
+                    background: entry.hex,
+                    cursor: selection.size === 0 ? "default" : "pointer",
+                    opacity: selection.size === 0 ? 0.4 : 1,
+                  }}
+                />
+              ))}
+              <button
+                className="gv-button gv-button-secondary"
+                disabled={selection.size === 0}
+                onClick={() => repaint(clearColour(selection, colours))}
+              >
+                Clear
+              </button>
+            </div>
+          </div>
+        )}
 
         <button className="gv-button gv-button-secondary" onClick={() => window.print()}>
           Print
@@ -301,6 +364,10 @@ export function ProgrammeView({
         sortActivities={sort.length ? buildComparator(sort) : undefined}
         sortGroups={sort.length ? buildGroupComparator(sort) : undefined}
         showBaselineColumns={!!diff}
+        colours={colours}
+        selection={selection}
+        onSelectionChange={setSelection}
+        selectionEnabled={selecting}
         heightPx={gridHeight}
         exportTitle={programme.name}
         onActivityClick={(a: ViewActivity) => {

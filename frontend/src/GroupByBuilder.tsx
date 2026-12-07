@@ -94,7 +94,13 @@ export function GroupByBuilder({ available, selected, onChange }: GroupByBuilder
                   background: isSelected ? "var(--gv-page-bg)" : "transparent",
                 }}
               >
-                <input type="checkbox" checked={isSelected} onChange={() => toggle(dim)} disabled={isSelected && selected.length === 1} />
+                <input
+                  type="checkbox"
+                  aria-label={dim}
+                  checked={isSelected}
+                  onChange={() => toggle(dim)}
+                  disabled={isSelected && selected.length === 1}
+                />
                 <span style={{ flex: 1, fontSize: 13, color: "var(--gv-text-primary)" }}>{dim}</span>
                 {isSelected && (
                   <>

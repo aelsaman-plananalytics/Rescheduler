@@ -32,7 +32,7 @@ venv\Scripts\activate
 pytest
 ```
 
-344 backend tests with the real fixture present, 286 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 392 of its own, 314 of which came with the viewer:
+344 backend tests with the real fixture present, 286 without it - the private-fixture tests skip rather than fail, so a fresh clone is green. The frontend has 398 of its own, 314 of which came with the viewer:
 
 ```
 cd frontend
