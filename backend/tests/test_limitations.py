@@ -112,9 +112,9 @@ def test_the_message_says_how_many_activities_are_affected():
         (
             lambda: programme(
                 [activity("A"), activity("B", clndr_id="2")],
-                calendars={"1": calendar("1"), "2": calendar("2")},
+                calendars={"1": calendar("1"), "2": calendar("2", base_clndr_id="1")},
             ),
-            "multiple_calendars",
+            "derived_calendars",
         ),
         (
             lambda: programme(
@@ -133,12 +133,15 @@ def test_unproven_paths_are_reported_as_unverified(build, code):
     ).is_blocking
 
 
-def test_the_synthetic_fixture_flags_its_own_two_oddities(minimal_xer):
-    """It was built with a second calendar and an external predecessor."""
-    assert codes(parse_programme(minimal_xer)) == {
-        "multiple_calendars",
-        "external_links",
-    }
+def test_the_synthetic_fixture_flags_its_own_one_oddity(minimal_xer):
+    """It was built with a second calendar and an external predecessor.
+
+    Only the external predecessor is reported now. Its second calendar stands
+    on its own rather than being built on the first, and a programme with
+    three such calendars has since been reproduced against P6 exactly - so
+    there is nothing left to warn about.
+    """
+    assert codes(parse_programme(minimal_xer)) == {"external_links"}
 
 
 # -- the two false alarms that this checker started life with ---------

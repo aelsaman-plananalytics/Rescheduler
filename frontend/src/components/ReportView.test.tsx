@@ -225,7 +225,7 @@ describe("a programme the tool cannot fully account for", () => {
     count: 3,
   };
   const unverified: Limitation = {
-    code: "multiple_calendars",
+    code: "derived_calendars",
     severity: "unverified",
     message: "This programme uses 2 calendars.",
     count: 2,

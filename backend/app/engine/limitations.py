@@ -285,17 +285,32 @@ def _options(programme, options) -> list[Limitation]:
 
 def _shape(programme, activities) -> list[Limitation]:
     found = []
-    calendars = {a.clndr_id or programme.project.clndr_id for a in activities}
-    if len(calendars) > 1:
+    # Several calendars is no longer worth saying. A programme with three of
+    # them, sixty-six relationships crossing between them and lag taken on the
+    # predecessor's calendar reproduces P6 exactly on every early date, late
+    # date, total float and free float - so the warning that used to go here
+    # would now be telling the reader something untrue, in the one part of
+    # this tool whose whole job is being honest about what it cannot do.
+    #
+    # What a calendar built on another one does is still unproven: the engine
+    # resolves `base_clndr_id` by recursion, and no programme measured against
+    # P6 has contained one.
+    used = {a.clndr_id or programme.project.clndr_id for a in activities}
+    derived = sorted(
+        c.clndr_id
+        for c in programme.calendars.values()
+        if c.clndr_id in used and c.base_clndr_id
+    )
+    if derived:
         found.append(
             Limitation(
-                "multiple_calendars",
+                "derived_calendars",
                 UNVERIFIED,
-                f"This programme uses {len(calendars)} calendars. The calendar engine "
-                "is validated, but every programme checked against P6 so far has used "
-                "a single calendar, so scheduling across several is unproven - and it "
-                "is where float and the critical path get subtle.",
-                len(calendars),
+                f"{_plural(len(derived), 'calendar is', 'calendars are')} built on "
+                "another calendar rather than standing alone. Inheriting a parent's "
+                "working time is implemented but has never been checked against P6, "
+                "and a calendar is where float and the critical path get subtle.",
+                len(derived),
             )
         )
     external = sum(1 for r in programme.relationships if r.is_external)

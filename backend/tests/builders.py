@@ -39,12 +39,12 @@ MONDAY = datetime(2027, 1, 4, 8, 0)
 DATA_DATE = datetime(2027, 1, 4, 0, 0)
 
 
-def calendar(clndr_id: str = "1") -> Calendar:
+def calendar(clndr_id: str = "1", base_clndr_id: str | None = None) -> Calendar:
     return Calendar(
         clndr_id=clndr_id,
         clndr_name="5 day 8 hour",
         clndr_type="CA_Base",
-        base_clndr_id=None,
+        base_clndr_id=base_clndr_id,
         proj_id="P",
         day_hr_cnt=8.0,
         week_hr_cnt=40.0,

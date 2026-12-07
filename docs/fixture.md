@@ -77,4 +77,8 @@ From PROJECT: `critical_path_type=CT_TotFloat`, `critical_drtn_hr_cnt=0`.
 
 ## Synthetic fixtures
 
-Committed fixtures are synthetic, and cover what Programme A does not: LOE, WBS summary activities, mandatory constraints, multiple calendars, resources, external links, negative float, and a `clndr_data` field broken across lines. No further real programmes are coming, so these are written from the format reference and documented P6 behaviour.
+Committed fixtures are synthetic, and cover what Programme A does not: LOE, WBS summary activities, mandatory constraints, several calendars, resources, external links, negative float, and a `clndr_data` field broken across lines. These are written from the format reference and documented P6 behaviour, so they demonstrate that a path runs - they do not prove it matches P6.
+
+## The second real programme: Programme B
+
+Not in the repository either, and not needed by the suite. It was run against its own stored P6 results once, and what it settled is recorded in decisions 69 and 71: a start constraint landing in non-working time, free float on an open end, and multi-calendar scheduling. 255 activities, 392 relationships, three base calendars with 66 relationships crossing between them, all four relationship types, 125 of them complete.

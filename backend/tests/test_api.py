@@ -225,12 +225,9 @@ def test_the_real_programme_imports_and_moves(client, programme_a_xer):
 
 
 def test_a_clean_programme_reports_no_limitations(client, minimal_xer):
-    """The synthetic fixture has two unproven features, neither unsupported."""
+    """The synthetic fixture has one unproven feature, and nothing unsupported."""
     body = upload(client, minimal_xer).json()
-    assert {limit["code"] for limit in body["limitations"]} == {
-        "multiple_calendars",
-        "external_links",
-    }
+    assert {limit["code"] for limit in body["limitations"]} == {"external_links"}
     assert all(limit["severity"] == "unverified" for limit in body["limitations"])
     assert body["critical_by"] == "total float"
 

@@ -573,3 +573,13 @@ The programmes are now **Programme A** and **Programme B**, and the private fixt
 Two lists of real codes - the six unfinished open ends, the three out-of-sequence pairs - are gone entirely, leaving the counts. The codes were never the evidence.
 
 **This does not reach the history.** Every commit before this one still carries the old names, and they have been pushed. Scrubbing them means rewriting every SHA in the repository, which is a different decision from this one and belongs to whoever owns the remote.
+
+## 71. A caveat is withdrawn the moment a programme settles it
+
+The limitations check told anyone importing a multi-calendar programme that "every programme checked against P6 so far has used a single calendar, so scheduling across several is unproven". That stopped being true the moment Programme B was run: three calendars, all three in use, **66 relationships crossing between them**, lag taken on the predecessor's calendar - and every early date, late date, total float and free float matching P6 across its 130 unfinished activities.
+
+Leaving the warning up would have been the worst kind of error this tool can make. Its one real claim is that it says what it cannot do; a caveat that is no longer true spends the reader's trust on nothing, and teaches them to skim the panel where the true ones appear.
+
+**What replaces it is narrower and still true.** A calendar built on another one - `base_clndr_id` set, resolved by recursion in the calendar engine - has never been seen in a programme measured against P6. That is now what gets reported, and only when such a calendar is actually used by an activity. Programme B reports nothing about calendars; the synthetic fixture, whose second calendar stands on its own, no longer reports anything either.
+
+The general rule: these checks are claims about evidence, so they go stale as evidence arrives, in the one direction that matters. A new programme is worth running against the limitations check as well as against the dates - what it stops saying is a result too.
