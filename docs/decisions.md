@@ -798,3 +798,67 @@ schedule, not an input to the next one. `remain_drtn_hr_cnt` on an
 expected-finish activity, the duration on a level of effort, and
 `early_end_date` on completed work are all the same mistake waiting to be
 made, and two of the three have now been made here.
+
+## 77. Thirteen activities held nine hundred late dates
+
+Programme C's late dates were the last thing wrong with it: 936 late finishes
+off, against 31 early finishes. The number looked like a systemic fault in the
+backward pass and was not.
+
+**Only 13 of the 936 were wrong on their own account.** Every other one had a
+successor that was already wrong, so the error was inherited. Counting the
+activities whose successors were all correct turned a figure too big to
+approach into a list short enough to read, and that step is the whole of the
+method here - the same move decision 73 records, applied to a different
+question.
+
+The 13 were four separate faults.
+
+**Nothing may finish after the programme does.** The project end was treated
+as the fallback for an activity with no successor, when it is a ceiling on
+every late finish. Logic asks to breach it in two ways, and Programme C has
+both: a start-to-start successor caps the start and leaves the finish to run
+on from there, and a finish-to-finish link with a negative lag reaches past
+the end directly. P6 clips both.
+
+**A constraint that fixes the start fixes it in both passes.** `CS_MSO` and
+`CS_MANDSTART` say the activity starts *on* a date, not on or after it. The
+forward pass honoured that and the backward pass did not, so the activity
+carried float it did not have and handed it back up the chain. The one
+start-on activity was reporting 256 hours of total float where P6 reports
+none - the difference between an activity on the critical path and one off
+it.
+
+**A mandatory start was pinning the late finish.** `kind in _HARD` in the
+late-finish constraint covered `CS_MANDSTART` as well as `CS_MANDFIN`, so a
+mandatory *start* date became the late finish and the duration was subtracted
+from it, putting the whole activity one duration early. Three of the four
+show it. The fourth has no duration, so the error cancelled and the case
+looked covered.
+
+**And a mandatory date does roll forward after all.** Decision 69 left it
+exactly where it was written, on the stated grounds that overriding the logic
+might mean overriding the calendar and that nothing had measured it. Something
+has: a mandatory start written on a Friday the calendar does not work, which
+P6 puts on the Monday - the same roll a soft start constraint gets.
+
+| | before | after | of |
+|---|---|---|---|
+| late start   | 11,123 | 12,048 | 12,062 |
+| late finish  | 11,126 | 12,050 | 12,062 |
+| total float  | 10,618 | 12,050 | 12,062 |
+| free float   | 11,918 | 12,037 | 12,062 |
+
+**The last 543 of the float figures were not wrong at all.** They agreed with
+P6 on all four dates and disagreed on total float by less than a millionth of
+an hour - 776.0166666666667 against P6's 776.016667. A duration one minute
+past the hour produces thirds of an hour forever, P6 writes six decimal places
+and stops, and comparing the unrounded figure against the one in the file is
+comparing two different answers to the same question. Float is now reported at
+the precision P6 stores it in. The arithmetic behind it is not rounded, for
+the reason decision 73 gives about dates: an error rounded in at each step
+compounds down a chain.
+
+Programme A and Programme B still reproduce exactly on all six fields.
+Programme C now stands at 23 early starts wrong of 12,062, 14 late starts, and
+12 of each float.

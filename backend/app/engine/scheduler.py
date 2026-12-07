@@ -37,6 +37,34 @@ def _is_alap(a: Activity) -> bool:
     return "CS_ALAP" in (a.cstr_type or "", a.cstr_type2 or "")
 
 
+def _under(moment: datetime, ceiling: datetime | None) -> datetime:
+    """`moment`, held at or below the end of the programme."""
+    return moment if ceiling is None or moment <= ceiling else ceiling
+
+
+#: P6 writes float to six decimal places. Decision 73 made the same move for
+#: dates - land where P6 lands, rather than carrying a precision it never had.
+_P6_DECIMALS = 6
+
+
+def _as_p6_writes(hours: float | None) -> float | None:
+    """A float figure at the precision P6 stores it in.
+
+    543 of Programme C's activities agreed with P6 on all four dates and
+    disagreed on total float, every one of them by less than a millionth of
+    an hour: 776.0166666666667 against P6's 776.016667. An activity on a
+    calendar whose shift runs to 16:59 produces thirds of an hour forever,
+    and comparing the unrounded figure to the one in the file is comparing
+    two different answers to the same question.
+
+    This is the output, not the arithmetic. The hours that drive the
+    as-late-as-possible slide and the backward pass stay at full precision,
+    because an error rounded in at each step would compound down a chain -
+    the same reasoning decision 73 records for dates.
+    """
+    return None if hours is None else round(hours, _P6_DECIMALS)
+
+
 @dataclass
 class ScheduledActivity:
     """What the pass computed. Deliberately shaped like P6Result for Phase 4."""
@@ -364,12 +392,17 @@ class _Scheduler:
         only on a constraint that happens to land on a holiday - Programme A has
         none, so 243 activities never showed it.
 
-        **A mandatory date is left exactly where it was written.** It is the
-        constraint that overrides the logic rather than bending around it, and
-        it is already declared unsupported, so moving it would be inventing a
-        behaviour nothing has measured. `CS_MSO` is rolled with `CS_MSOA`: the
-        argument that an activity cannot begin in non-working time is the same
-        one, though only `CS_MSOA` was observed.
+        **A mandatory date rolls forward too**, and that is measured rather
+        than reasoned. It was left exactly where it was written on the
+        argument that the constraint overriding the logic might mean
+        overriding the calendar, and that nothing had seen the case.
+        Programme C has one: a mandatory start written on a Friday its
+        calendar does not work, which P6 puts on the Monday. Overriding the
+        logic turns out not to mean overriding the working week.
+
+        `CS_MSO` is rolled with `CS_MSOA` on the same argument - an activity
+        cannot begin in non-working time - though only `CS_MSOA` and
+        `CS_MANDSTART` have been observed doing it.
 
         The mirror case - a *finish* constraint in non-working time - is still
         unverified. Both of Programme B's landed on working instants, and
@@ -379,8 +412,7 @@ class _Scheduler:
         for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
             if not kind or not when or kind not in _START_CONSTRAINTS_EARLY:
                 continue
-            if kind not in _HARD:
-                when = self._as_start(a, cal, when)
+            when = self._as_start(a, cal, when)
             if kind in _HARD or kind == "CS_MSO" or when > early_start:
                 early_start = when
         return early_start
@@ -434,6 +466,12 @@ class _Scheduler:
             else:
                 start_cap = driven if start_cap is None else min(start_cap, driven)
 
+        # The ceiling is not only the fallback for an activity with no
+        # successor. Nothing may finish later than the end of the programme,
+        # and logic can ask for it to: a start-to-start successor caps the
+        # start and leaves the finish to run on past the end, and a
+        # finish-to-finish link with a negative lag reaches past it directly.
+        # Programme C has both, and P6 clips every one.
         if finish_cap is None and start_cap is None:
             finish_cap = ceiling
         if finish_cap is None and start_cap is not None:
@@ -445,15 +483,23 @@ class _Scheduler:
             return None, None
 
         late_finish = self._apply_late_finish_constraint(
-            a, self._as_finish(a, cal, finish_cap)
+            a, self._as_finish(a, cal, _under(finish_cap, ceiling))
         )
         late_start = cal.add_work_hours(late_finish, -duration)
 
         if start_cap is not None and start_cap < late_start:
-            late_start = start_cap
-            late_finish = cal.add_work_hours(late_start, duration)
+            # A successor that only holds the start back leaves the finish to
+            # the duration, and the result still has to be a moment work can
+            # end at. Programme C has a zero-duration task whose start is
+            # capped at a Friday morning and whose late dates P6 puts on the
+            # Thursday evening - the same retreat every other late finish
+            # gets, and skipped here until it was measured.
+            late_finish = self._as_finish(
+                a, cal, _under(cal.add_work_hours(start_cap, duration), ceiling)
+            )
+            late_start = cal.add_work_hours(late_finish, -duration)
 
-        return late_start, late_finish
+        return self._apply_late_start_constraint(a, cal, late_start, late_finish)
 
     @staticmethod
     def _late_lag(rel: Relationship, succ: Activity) -> float:
@@ -477,14 +523,42 @@ class _Scheduler:
         return rel.lag_hr_cnt or 0.0
 
     def _apply_late_finish_constraint(self, a: Activity, late_finish: datetime):
+        """A mandatory *start* does not pin the finish, which is what the old
+        `kind in _HARD` here said. It pinned the late finish to a start date
+        and then subtracted the duration from it, putting the whole activity
+        one duration early. Three of Programme C's four mandatory starts show
+        it; the fourth has no duration, so the bug cancelled."""
         for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
             if not kind or not when:
                 continue
-            if kind in _HARD or kind == "CS_MEO":
+            if kind in ("CS_MANDFIN", "CS_MEO"):
                 late_finish = when
             elif kind in _FINISH_CONSTRAINTS_LATE and when < late_finish:
                 late_finish = when
         return late_finish
+
+    def _apply_late_start_constraint(
+        self, a: Activity, cal: WorkCalendar, late_start: datetime, late_finish: datetime
+    ) -> tuple[datetime, datetime]:
+        """A constraint that fixes the start fixes it in both passes.
+
+        `CS_MSO` and `CS_MANDSTART` say the activity starts on a date, not on
+        or after it, so the backward pass has no more freedom than the forward
+        one did. Measured on Programme C's one start-on and four mandatory
+        starts: P6 gives every one a late start equal to its early start.
+
+        Without this the activity carries float it does not have, and so does
+        everything behind it - the start-on one alone was reporting 256 hours
+        where P6 reports none, which is the difference between an activity on
+        the critical path and one off it.
+        """
+        duration = self.duration_of(a)
+        for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
+            if not kind or when is None or kind not in ("CS_MSO", "CS_MANDSTART"):
+                continue
+            late_start = self._as_start(a, cal, when)
+            late_finish = cal.add_work_hours(late_start, duration)
+        return late_start, late_finish
 
     # -- how long the work takes -------------------------------------------
 
@@ -861,12 +935,14 @@ class _Scheduler:
                 continue
             cal = self.calendar(a)
             if self.options.float_type == "FT_SF":
-                out.total_float = cal.work_hours_between(out.early_start, out.late_start)
-            else:
-                out.total_float = cal.work_hours_between(
-                    out.early_finish, out.late_finish
+                out.total_float = _as_p6_writes(
+                    cal.work_hours_between(out.early_start, out.late_start)
                 )
-            out.free_float = self._free_float(a, cal, out)
+            else:
+                out.total_float = _as_p6_writes(
+                    cal.work_hours_between(out.early_finish, out.late_finish)
+                )
+            out.free_float = _as_p6_writes(self._free_float(a, cal, out))
             out.is_critical = (
                 task_id in self.result.longest_path
                 if by_longest_path

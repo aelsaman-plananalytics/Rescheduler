@@ -57,14 +57,30 @@ class TestAStartConstraintInNonWorkingTime:
         )
         assert weekend["A"].early_finish == working["A"].early_finish
 
-    def test_a_mandatory_date_is_left_exactly_where_it_was_written(self):
-        """It overrides the logic rather than bending around it, and it is
-        already declared unsupported - moving it would be inventing a
-        behaviour nothing has measured."""
+    def test_a_mandatory_date_rolls_forward_like_any_other(self):
+        """It was left where it was written until something measured it.
+
+        The reasoning for leaving it was that a mandatory date overrides the
+        logic rather than bending around it, and that nothing had measured
+        the case. Programme C has: a mandatory start written on a Friday that
+        its calendar does not work, which P6 puts on the Monday - the same
+        roll a soft start constraint gets. Overriding the logic turns out not
+        to mean overriding the calendar.
+        """
         result = schedule(
             programme([activity("A", cstr_type="CS_MANDSTART", cstr_date=SATURDAY)])
         )
-        assert result["A"].early_start == SATURDAY
+        assert result["A"].early_start == MONDAY_AFTER
+
+    def test_a_constraint_that_fixes_the_start_fixes_it_in_both_passes(self):
+        """A mandatory start leaves the backward pass no freedom either, so
+        the activity has no float. P6 gives all four of Programme C's a late
+        start equal to the early one."""
+        result = schedule(
+            programme([activity("A", duration=8.0, cstr_type="CS_MANDSTART", cstr_date=SATURDAY)])
+        )
+        assert result["A"].late_start == result["A"].early_start
+        assert result["A"].total_float == 0.0
 
 
 class TestFreeFloatOnAnOpenEnd:

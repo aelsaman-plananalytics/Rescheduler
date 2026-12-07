@@ -181,7 +181,8 @@ def test_a_mandatory_date_drives_the_whole_feeding_chain_negative():
 
     C is pulled to Monday although A and B have not finished. P6 allows that -
     a mandatory date beats logic - and records the impossibility as negative
-    float on everything that feeds it, deepest furthest back.
+    float on everything that feeds it. Two days of it each, because each of
+    them is two days later than the constraint now leaves room for.
 
     The completion date *improves*, which is the tell. B is now the last thing
     to finish, so the programme looks a day shorter while being unbuildable.
@@ -195,9 +196,14 @@ def test_a_mandatory_date_drives_the_whole_feeding_chain_negative():
     d = diff_schedules(before, after, prog)
 
     assert after.by_code("C").early_start == MON
-    assert [c.task_code for c in d.newly_negative] == ["A", "B", "C"]
-    assert after.by_code("A").total_float == -24.0
-    assert after.by_code("C").total_float == -8.0
+    # C itself is not negative. The constraint fixes its start in the backward
+    # pass as firmly as in the forward one, so it has no float at all rather
+    # than less than none - P6 reports zero on every mandatory start measured.
+    # The impossibility lands on what feeds it.
+    assert [c.task_code for c in d.newly_negative] == ["A", "B"]
+    assert after.by_code("A").total_float == -16.0
+    assert after.by_code("B").total_float == -16.0
+    assert after.by_code("C").total_float == 0.0
     assert d.completion_slip_hours == -8.0
 
 
