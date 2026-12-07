@@ -2,9 +2,9 @@
 
 ## The real programme: Programme A
 
-`backend/tests/fixtures/private/programme-a.xer` - gitignored, never committed.
+Any `.xer` in `backend/tests/fixtures/private/` - gitignored, never committed. The directory is read by glob, so the file is not named here or anywhere in the repository.
 
-P6 v22.12, exported 2026-11-30. Project `Programme A`. Data date (`last_recalc_date`) 2026-12-01 00:00, scheduled finish (`scd_end_date`) 2027-11-19 16:00.
+P6 v22.12, exported 2026-11-30. Data date (`last_recalc_date`) 2026-12-01 00:00, scheduled finish (`scd_end_date`) 2027-11-19 16:00.
 
 Every figure below was read back off the file itself, not taken from the export notes.
 
