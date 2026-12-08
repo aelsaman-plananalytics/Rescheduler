@@ -158,8 +158,8 @@ describe("a change becomes a second bar", () => {
   it("states the variance in whole days", () => {
     const moved = row({ early_start: "2027-01-11T08:00:00", early_finish: "2027-01-15T16:00:00" });
     const [a] = toActivities(programme(), [moved], diffWith([change()]));
-    expect(a.startVarianceDays).toBe(7);
-    expect(a.finishVarianceDays).toBe(7);
+    expect(a.startVarianceDays).toBe(-7);
+    expect(a.finishVarianceDays).toBe(-7);
   });
 
   it("ignores a change that only moved float, not dates", () => {

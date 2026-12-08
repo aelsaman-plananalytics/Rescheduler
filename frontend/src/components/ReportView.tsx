@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
-import { formatDate, formatDateTime, formatDays, formatSlip } from "../format";
-import type { Diff, PendingEdit, PendingLink, Programme } from "../types";
+import { formatDate, formatDateTime, formatDays, formatSlip, formatVariance } from "../format";
+import type { Baseline, Diff, PendingEdit, PendingLink, Programme } from "../types";
 import { LINK_TYPE_LABELS } from "../types";
 
 interface Props {
@@ -10,6 +10,13 @@ interface Props {
   edits: PendingEdit[];
   links: PendingLink[];
   diff: Diff;
+  /**
+   * An imported P6 baseline, measured against the programme as imported.
+   * The diff carries the same comparison against the rescheduled dates, so
+   * together they say where the programme stood against the baseline before
+   * the change and where it stands after.
+   */
+  baseline?: Baseline | null;
   onClose: () => void;
 }
 
@@ -25,7 +32,14 @@ interface Props {
  * on screen, so anything the tool could not account for is stated in the
  * document itself rather than left behind in the session that made it.
  */
-export function ReportView({ programme, edits, links, diff, onClose }: Props) {
+export function ReportView({
+  programme,
+  edits,
+  links,
+  diff,
+  baseline = null,
+  onClose,
+}: Props) {
   /**
    * The print layout hangs off a class on `<html>` rather than living inside
    * `@media print`, for the reason viewer.css gives about the Gantt sheet:
@@ -71,6 +85,10 @@ export function ReportView({ programme, edits, links, diff, onClose }: Props) {
   const anyMandatory = edits.some((e) => e.hard && e.to);
   const anyMoved = edits.some((e) => e.to);
   const one = edits.length + links.length === 1;
+  // Only while a baseline is loaded: a diff run before it was removed still
+  // carries the comparison it was run with.
+  const against = baseline ? (diff.baseline ?? null) : null;
+  const planned = new Map((against?.activities ?? []).map((v) => [v.key, v]));
 
   return (
     <div className="report-overlay">
@@ -85,6 +103,12 @@ export function ReportView({ programme, edits, links, diff, onClose }: Props) {
         <header>
           <h1>Change impact report</h1>
           <dl className="meta">
+            {against && (
+              <div>
+                <dt>Baseline</dt>
+                <dd>{against.name}</dd>
+              </div>
+            )}
             <div>
               <dt>Programme</dt>
               <dd>{programme.name}</dd>
@@ -199,6 +223,27 @@ export function ReportView({ programme, edits, links, diff, onClose }: Props) {
             <span className="mono">{formatDateTime(diff.completion_after)}</span>,
             measured in working time on the programme calendar.
           </p>
+          {against && (
+            <p>
+              The baseline completion is{" "}
+              <span className="mono">{formatDateTime(against.bl_completion)}</span>.
+              Against it, the programme{" "}
+              {baseline && (
+                <>
+                  stood at{" "}
+                  <span className="mono">
+                    {formatVariance(baseline.completion_variance_hours, programme.hours_per_day)}
+                  </span>{" "}
+                  before {one ? "this change" : "these changes"} and{" "}
+                </>
+              )}
+              stands at{" "}
+              <span className="mono">
+                {formatVariance(against.completion_variance_hours, programme.hours_per_day)}
+              </span>{" "}
+              after.
+            </p>
+          )}
           {diff.newly_negative.length > 0 && (
             <div className="report-alarm">
               <p>
@@ -273,6 +318,13 @@ export function ReportView({ programme, edits, links, diff, onClose }: Props) {
                   <th>Activity</th>
                   <th>Start was</th>
                   <th>Start now</th>
+                  {against && (
+                    <>
+                      <th>BL Start</th>
+                      <th>BL Finish</th>
+                      <th className="right">Finish var</th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -282,6 +334,23 @@ export function ReportView({ programme, edits, links, diff, onClose }: Props) {
                     <td>{c.task_name}</td>
                     <td className="mono">{formatDateTime(c.early_start_before)}</td>
                     <td className="mono">{formatDateTime(c.early_start_after)}</td>
+                    {against && (
+                      <>
+                        <td className="mono">
+                          {formatDateTime(planned.get(c.task_id)?.bl_start ?? null)}
+                        </td>
+                        <td className="mono">
+                          {formatDateTime(planned.get(c.task_id)?.bl_finish ?? null)}
+                        </td>
+                        <td className="right mono">
+                          {formatVariance(
+                            planned.get(c.task_id)?.finish_variance_hours ?? null,
+                            programme.activities.find((a) => a.task_id === c.task_id)
+                              ?.hours_per_day ?? programme.hours_per_day,
+                          )}
+                        </td>
+                      </>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -339,6 +408,17 @@ export function ReportView({ programme, edits, links, diff, onClose }: Props) {
             Durations and float are stated in working days on the programme
             calendar.
           </p>
+          {against && (
+            <p>
+              Baseline dates are those stored in {against.name}, matched to this
+              programme by Activity ID. Variance is baseline minus current, in
+              working days on each activity's own calendar and on the programme
+              calendar for completion, so a negative figure is behind the
+              baseline.
+              {against.added.length + against.deleted.length > 0 &&
+                ` ${against.added.length} activit${against.added.length === 1 ? "y is" : "ies are"} not in the baseline and ${against.deleted.length} in the baseline ${against.deleted.length === 1 ? "is" : "are"} no longer in the programme.`}
+            </p>
+          )}
 
           {wrong.length > 0 && (
             <>

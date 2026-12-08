@@ -103,6 +103,9 @@ body {
 
 .import {
   margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .import input {

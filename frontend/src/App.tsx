@@ -7,10 +7,10 @@ import { LimitationsPanel } from "./components/LimitationsPanel";
 import { LogicPanel } from "./components/LogicPanel";
 import { MovePanel } from "./components/MovePanel";
 import { ReportView } from "./components/ReportView";
-import { applyChanges, importProgramme } from "./api";
+import { applyChanges, importBaseline, importProgramme, removeBaseline } from "./api";
 import { addDays, formatDateTime, toInputDate } from "./format";
 import { rescheduled } from "./rescheduled";
-import type { Diff, Link, PendingEdit, PendingLink, Programme } from "./types";
+import type { Baseline, Diff, Link, PendingEdit, PendingLink, Programme } from "./types";
 
 export default function App() {
   const [programme, setProgramme] = useState<Programme | null>(null);
@@ -31,6 +31,10 @@ export default function App() {
   const [reporting, setReporting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // An imported P6 baseline, measured against the programme as imported.
+  // Once a change set has run, the diff carries the same comparison measured
+  // against the rescheduled dates, and that is the one on screen.
+  const [baseline, setBaseline] = useState<Baseline | null>(null);
 
   /** What the programme looks like now: the baseline with the changes applied. */
   const current = useMemo(
@@ -44,6 +48,8 @@ export default function App() {
    */
   const baselineSelected =
     programme?.activities.find((a) => a.task_id === selectedId) ?? null;
+  /** The comparison that matches the dates on screen, if a baseline is loaded. */
+  const comparison = baseline ? (diff?.baseline ?? baseline) : null;
   const pending = edits.find((e) => e.task_id === selectedId);
 
   async function onFile(file: File) {
@@ -57,8 +63,39 @@ export default function App() {
       setLinks([]);
       setDiff(null);
       setRanAs(null);
+      setBaseline(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file could not be read.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onBaselineFile(file: File) {
+    if (!programme) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setBaseline(await importBaseline(programme.id, file));
+      // Dates already rescheduled were measured without it; run the same set
+      // again so the comparison on screen is against the dates on screen.
+      if (diff && !unrun) setDiff(await applyChanges(programme.id, edits, links));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "That baseline could not be read.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function onRemoveBaseline() {
+    if (!programme) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await removeBaseline(programme.id);
+      setBaseline(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "The baseline could not be removed.");
     } finally {
       setBusy(false);
     }
@@ -223,6 +260,7 @@ export default function App() {
           edits={edits}
           links={links}
           diff={diff}
+          baseline={baseline}
           onClose={() => setReporting(false)}
         />
       </div>
@@ -246,25 +284,61 @@ export default function App() {
               {programme.activity_count} activities, {programme.critical_count}{" "}
               critical by {programme.critical_by}
             </span>
+            {comparison && (
+              <span className="muted">
+                Baseline <span className="mono">{comparison.name}</span>: finish{" "}
+                {formatDateTime(comparison.bl_completion)}
+                {comparison.completion_variance_hours !== null &&
+                  ` (${signedDays(comparison.completion_variance_hours / programme.hours_per_day)})`}
+                {comparison.added.length + comparison.deleted.length > 0 &&
+                  `, ${comparison.added.length} added, ${comparison.deleted.length} deleted since`}
+              </span>
+            )}
           </div>
         ) : (
           <p className="muted">
             A what-if rescheduler for Primavera P6 programmes.
           </p>
         )}
-        <label className="import">
-          <input
-            type="file"
-            accept=".xer"
-            disabled={busy}
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) onFile(file);
-              e.target.value = "";
-            }}
-          />
-          <span>{programme ? "Import another" : "Import an XER"}</span>
-        </label>
+        <div className="import">
+          <label>
+            <input
+              type="file"
+              accept=".xer"
+              disabled={busy}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) onFile(file);
+                e.target.value = "";
+              }}
+            />
+            <span>{programme ? "Import another" : "Import an XER"}</span>
+          </label>
+          {programme && (
+            <label>
+              <input
+                type="file"
+                accept=".xer"
+                disabled={busy}
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (file) onBaselineFile(file);
+                  e.target.value = "";
+                }}
+              />
+              <span>{baseline ? "Replace baseline" : "Import baseline"}</span>
+            </label>
+          )}
+          {baseline && (
+            <button
+              className="gv-button gv-button-secondary"
+              disabled={busy}
+              onClick={onRemoveBaseline}
+            >
+              Remove baseline
+            </button>
+          )}
+        </div>
       </header>
 
       {error && <p className="error">{error}</p>}
@@ -289,6 +363,7 @@ export default function App() {
             programme={programme}
             rows={current}
             diff={diff}
+            baseline={comparison}
             unrunEdits={unrun ? edits : []}
             changeNote={changeNote}
             onSelect={setSelectedId}
@@ -354,4 +429,11 @@ export default function App() {
       )}
     </div>
   );
+}
+
+/** Days with P6's sign: negative is behind the baseline. */
+function signedDays(days: number): string {
+  const d = Math.round(days * 10) / 10;
+  if (d === 0) return "0d";
+  return d > 0 ? `+${d}d` : `${d}d`;
 }

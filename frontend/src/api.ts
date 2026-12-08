@@ -1,4 +1,4 @@
-import type { Diff, PendingEdit, PendingLink, Programme } from "./types";
+import type { Baseline, Diff, PendingEdit, PendingLink, Programme } from "./types";
 import { addDays } from "./format";
 
 /** Vite proxies /api to the backend in development (see vite.config.ts). */
@@ -24,6 +24,22 @@ export async function importProgramme(file: File): Promise<Programme> {
   return unwrap<Programme>(
     await fetch(`${BASE}/programmes`, { method: "POST", body: form }),
   );
+}
+
+/** Attach a P6 baseline export to a loaded programme, replacing any before it. */
+export async function importBaseline(programmeId: string, file: File): Promise<Baseline> {
+  const form = new FormData();
+  form.append("file", file);
+  return unwrap<Baseline>(
+    await fetch(`${BASE}/programmes/${programmeId}/baseline`, { method: "POST", body: form }),
+  );
+}
+
+export async function removeBaseline(programmeId: string): Promise<void> {
+  const response = await fetch(`${BASE}/programmes/${programmeId}/baseline`, {
+    method: "DELETE",
+  });
+  if (!response.ok) await unwrap<never>(response);
 }
 
 export function toInstant(day: string, anchor: "start" | "finish"): string {

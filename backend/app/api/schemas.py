@@ -9,6 +9,7 @@ from datetime import datetime
 
 from pydantic import BaseModel
 
+from app.engine.baseline import Comparison, Variance
 from app.engine.diff import ActivityChange, ScheduleDiff
 from app.engine.limitations import Limitation, check_support
 from app.engine.scheduler import Schedule
@@ -193,6 +194,56 @@ class ChangesIn(BaseModel):
     edits: list[EditIn] = []
     links: list[LinkIn] = []
 
+class VarianceOut(BaseModel):
+    """One activity (keyed by task_id) or WBS node (by wbs_id) against the baseline.
+
+    Variance is P6's: baseline minus current, in working hours, so negative is
+    behind. Activities are measured on their own calendar, WBS nodes on the
+    project calendar.
+    """
+
+    key: str
+    bl_start: datetime | None
+    bl_finish: datetime | None
+    start_variance_hours: float | None
+    finish_variance_hours: float | None
+
+    @classmethod
+    def build(cls, v: Variance) -> "VarianceOut":
+        return cls(
+            key=v.key,
+            bl_start=v.bl_start,
+            bl_finish=v.bl_finish,
+            start_variance_hours=v.start_variance_hours,
+            finish_variance_hours=v.finish_variance_hours,
+        )
+
+class BaselineOut(BaseModel):
+    """The programme measured against an imported P6 baseline."""
+
+    name: str
+    data_date: datetime | None
+    matched_count: int
+    added: list[str]
+    deleted: list[str]
+    bl_completion: datetime | None
+    completion_variance_hours: float | None
+    activities: list[VarianceOut]
+    wbs: list[VarianceOut]
+
+    @classmethod
+    def build(cls, comparison: Comparison) -> "BaselineOut":
+        return cls(
+            name=comparison.baseline.name,
+            data_date=comparison.baseline.data_date,
+            matched_count=len(comparison.activities),
+            added=comparison.added,
+            deleted=comparison.deleted,
+            bl_completion=comparison.bl_completion,
+            completion_variance_hours=comparison.completion_variance_hours,
+            activities=[VarianceOut.build(v) for v in comparison.activities],
+            wbs=[VarianceOut.build(v) for v in comparison.wbs],
+        )
 
 class ChangeOut(BaseModel):
     task_id: str
@@ -245,6 +296,8 @@ class DiffOut(BaseModel):
     changes: list[ChangeOut]
     newly_critical: list[str]
     newly_negative: list[str]
+    # The rescheduled programme against the P6 baseline, when one is loaded.
+    baseline: BaselineOut | None = None    
 
     @classmethod
     def build(
@@ -252,6 +305,7 @@ class DiffOut(BaseModel):
         diff: ScheduleDiff,
         programme: Programme,
         replaced,
+        baseline: Comparison | None = None,    
     ) -> "DiffOut":
         def name(task_id: str) -> str:
             activity = programme.activities.get(task_id)
@@ -271,6 +325,7 @@ class DiffOut(BaseModel):
             changes=[ChangeOut.build(c, name(c.task_id)) for c in diff.changes],
             newly_critical=[c.task_code for c in diff.newly_critical],
             newly_negative=[c.task_code for c in diff.newly_negative],
+            baseline=BaselineOut.build(baseline) if baseline else None,            
         )
 
 

@@ -115,6 +115,34 @@ export interface Change {
   went_negative: boolean;
 }
 
+/**
+ * One activity (keyed by task_id) or WBS node (by wbs_id) against an imported
+ * P6 baseline. Variance is P6's: baseline minus current, in working hours, so
+ * negative is behind.
+ */
+export interface BaselineVariance {
+  key: string;
+  bl_start: string | null;
+  bl_finish: string | null;
+  start_variance_hours: number | null;
+  finish_variance_hours: number | null;
+}
+
+/** The programme measured against an imported P6 baseline. */
+export interface Baseline {
+  name: string;
+  data_date: string | null;
+  matched_count: number;
+  /** Activity IDs in the programme but not the baseline. */
+  added: string[];
+  /** Activity IDs in the baseline but no longer in the programme. */
+  deleted: string[];
+  bl_completion: string | null;
+  completion_variance_hours: number | null;
+  activities: BaselineVariance[];
+  wbs: BaselineVariance[];
+}
+
 export interface Diff {
   completion_before: string | null;
   completion_after: string | null;
@@ -126,6 +154,8 @@ export interface Diff {
   changes: Change[];
   newly_critical: string[];
   newly_negative: string[];
+  /** The rescheduled programme against the P6 baseline, when one is loaded. */
+  baseline?: Baseline | null;  
 }
 
 export const TASK_TYPE_LABELS: Record<string, string> = {

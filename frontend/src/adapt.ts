@@ -24,6 +24,8 @@
 import type { Activity, Relationship, WbsNode } from "./grouping/types";
 import type {
   Activity as Row,
+  Baseline,
+  BaselineVariance,
   Change,
   Diff,
   Link,
@@ -51,6 +53,12 @@ function days(hours: number | null, perDay: number): number | null {
   return hours / (perDay || 8);
 }
 
+/** Working hours as days, to one decimal place, for the variance columns. */
+function varianceDays(hours: number | null, perDay: number): number | null {
+  const d = days(hours, perDay);
+  return d === null ? null : Math.round(d * 10) / 10;
+}
+
 /** Whole days between two dates, for the variance columns. */
 function daysBetween(from: string | null, to: string | null): number | null {
   if (!from || !to) return null;
@@ -59,13 +67,33 @@ function daysBetween(from: string | null, to: string | null): number | null {
   return Math.round((b.getTime() - a.getTime()) / 86_400_000);
 }
 
-export function toWbsNodes(wbs: ApiWbs[]): WbsNode[] {
-  return wbs.map((node) => ({
-    id: node.wbs_id,
-    parentId: node.parent_wbs_id,
-    name: node.name,
-    shortName: node.short_name,
-  }));
+export function toWbsNodes(
+  wbs: ApiWbs[],
+  /** An imported P6 baseline, whose WBS figures are measured on the project
+   * calendar and so are converted on its hours per day. */
+  baseline: Baseline | null = null,
+  hoursPerDay = 8,
+): WbsNode[] {
+  const measured = new Map((baseline?.wbs ?? []).map((v) => [v.key, v]));
+  return wbs.map((node) => {
+    const v = measured.get(node.wbs_id);
+    return {
+      id: node.wbs_id,
+      parentId: node.parent_wbs_id,
+      name: node.name,
+      shortName: node.short_name,
+      ...(v
+        ? {
+            baseline: {
+              start: v.bl_start,
+              finish: v.bl_finish,
+              startVarianceDays: varianceDays(v.start_variance_hours, hoursPerDay),
+              finishVarianceDays: varianceDays(v.finish_variance_hours, hoursPerDay),
+            },
+          }
+        : {}),
+    };
+  });
 }
 
 function relationshipsOf(links: Link[], byId: Map<string, Row>) {
@@ -125,9 +153,18 @@ export function toActivities(
    * is not known yet, and guessing one would state a finish date nobody has
    * calculated.
    */
-  unrun: PendingEdit[] = [],
+    unrun: PendingEdit[] = [],
+  /**
+   * An imported P6 baseline, measured against these rows. When present it
+   * supplies the baseline bar, dates and variance for every activity in it,
+   * in place of where a change moved an activity from.
+   */
+  baseline: Baseline | null = null,
 ): Activity[] {
   const byId = new Map(rows.map((r) => [r.task_id, r]));
+  const planned = baseline
+    ? new Map<string, BaselineVariance>(baseline.activities.map((v) => [v.key, v]))
+    : null;
   const changes = new Map<string, Change>(
     (diff?.changes ?? []).filter((c) => c.moved).map((c) => [c.task_id, c]),
   );
@@ -138,12 +175,10 @@ export function toActivities(
     const change = changes.get(r.task_id);
     const perDay = r.hours_per_day;
 
-    const bars = change
-      ? [
-          { role: "baseline", start: change.early_start_before, finish: change.early_finish_before },
-          { role: "current", start: r.early_start, finish: r.early_finish },
-        ]
-      : [{ role: "current", start: r.early_start, finish: r.early_finish }];
+    const before = compareToBefore(r, change);
+    const bars = [...before.bars];
+    // The columns follow the P6 baseline when there is one; the bars never do.
+    const fields = planned ? compareToBaseline(r, planned.get(r.task_id)) : before.fields;
 
     const asked = proposals.get(r.task_id);
     if (asked?.to) {
@@ -164,19 +199,50 @@ export function toActivities(
       predecessors: predecessors.get(r.task_id) ?? [],
       successors: successors.get(r.task_id) ?? [],
       bars,
-      ...(change
-        ? {
-            comparisonStatus: "matched" as const,
-            baselineStart: change.early_start_before,
-            baselineFinish: change.early_finish_before,
-            currentStart: r.early_start,
-            currentFinish: r.early_finish,
-            startVarianceDays: daysBetween(change.early_start_before, r.early_start),
-            finishVarianceDays: daysBetween(change.early_finish_before, r.early_finish),
-          }
-        : {}),
+      ...fields,
     };
   });
+}
+
+type Bar = { role: string; start: string | null; finish: string | null };
+type Compared = { bars: Bar[]; fields: Partial<Activity> };
+
+/** The BL columns against an imported P6 baseline. An activity added since
+ * has nothing to be measured against, so its columns are blank. */
+function compareToBaseline(r: Row, v: BaselineVariance | undefined): Partial<Activity> {
+  if (!v) return {};
+  return {
+    comparisonStatus: "matched",
+    baselineStart: v.bl_start,
+    baselineFinish: v.bl_finish,
+    currentStart: r.early_start,
+    currentFinish: r.early_finish,
+    startVarianceDays: varianceDays(v.start_variance_hours, r.hours_per_day),
+    finishVarianceDays: varianceDays(v.finish_variance_hours, r.hours_per_day),
+  };
+}
+
+/** Against where the activity was before the change set moved it. Variance
+ * uses P6's sign here too - before minus after - so a column means the same
+ * thing whichever comparison is on screen. */
+function compareToBefore(r: Row, change: Change | undefined): Compared {
+  const current: Bar = { role: "current", start: r.early_start, finish: r.early_finish };
+  if (!change) return { bars: [current], fields: {} };
+  return {
+    bars: [
+      { role: "baseline", start: change.early_start_before, finish: change.early_finish_before },
+      current,
+    ],
+    fields: {
+      comparisonStatus: "matched",
+      baselineStart: change.early_start_before,
+      baselineFinish: change.early_finish_before,
+      currentStart: r.early_start,
+      currentFinish: r.early_finish,
+      startVarianceDays: daysBetween(r.early_start, change.early_start_before),
+      finishVarianceDays: daysBetween(r.early_finish, change.early_finish_before),
+    },
+  };
 }
 
 

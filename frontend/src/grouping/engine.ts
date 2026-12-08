@@ -172,6 +172,9 @@ export function buildGroupTree(
           summaryStart: null,
           summaryFinish: null,
           summaryBars: [],
+          ...(groupedBy === WBS_KEY && wbsById.get(key)?.baseline
+            ? { baseline: wbsById.get(key)!.baseline }
+            : {}),
         });
         groupDates.set(groupId, []);
         groupBarRoleDates.set(groupId, new Map());

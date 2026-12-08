@@ -37,6 +37,14 @@ export function formatDays(hours: number | null, hoursPerDay: number): string {
   return `${rounded > 0 ? "" : ""}${rounded}d`;
 }
 
+/** A variance in days with P6's sign: negative is behind the baseline. */
+export function formatVariance(hours: number | null, hoursPerDay: number): string {
+  if (hours === null || hours === undefined) return "-";
+  const days = Math.round((hours / (hoursPerDay || 8)) * 10) / 10;
+  if (days === 0) return "0d";
+  return days > 0 ? `+${days}d` : `${days}d`;
+}
+
 export function formatSlip(hours: number | null, hoursPerDay: number): string {
   if (hours === null || hours === undefined) return "unknown";
   if (hours === 0) return "No change";

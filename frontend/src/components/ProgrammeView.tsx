@@ -20,13 +20,15 @@ import { ScheduleTable } from "../table/ScheduleTable";
 import { EMPTY_SELECTION, type Selection } from "../table/selection";
 import { buildComparator, buildGroupComparator, type SortKey } from "../table/sortKeys";
 import { ZOOM_LEVELS } from "../table/zoomLevels";
-import type { Activity as Row, Diff, PendingEdit, Programme } from "../types";
+import type { Activity as Row, Baseline, Diff, PendingEdit, Programme } from "../types";
 
 interface Props {
   programme: Programme;
   /** The rescheduled rows: the baseline with the change set applied. */
   rows: Row[];
   diff: Diff | null;
+  /** An imported P6 baseline, measured against `rows`. */
+  baseline?: Baseline | null;
   /** Changes asked for but not yet run; each draws a hollow bar. */
   unrunEdits: PendingEdit[];
   /**
@@ -118,6 +120,7 @@ export function ProgrammeView({
   programme,
   rows,
   diff,
+  baseline = null,
   unrunEdits,
   changeNote,
   onSelect,
@@ -151,10 +154,13 @@ export function ProgrammeView({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const wbsNodes = useMemo(() => toWbsNodes(programme.wbs), [programme.wbs]);
+  const wbsNodes = useMemo(
+    () => toWbsNodes(programme.wbs, baseline, programme.hours_per_day),
+    [programme.wbs, baseline, programme.hours_per_day],
+  );
   const all = useMemo(
-    () => toActivities(programme, rows, diff, unrunEdits),
-    [programme, rows, diff, unrunEdits],
+    () => toActivities(programme, rows, diff, unrunEdits, baseline),
+    [programme, rows, diff, unrunEdits, baseline],
   );
 
   const referenceDate = programme.data_date?.slice(0, 10) ?? "";
@@ -231,6 +237,7 @@ export function ProgrammeView({
         {programme.data_date
           ? `Data date ${programme.data_date.slice(0, 10)}`
           : "No data date in file"}
+        {baseline && ` · Baseline ${baseline.name}`}
         {groupBy.length > 0 && ` · Grouped by ${groupBy.join(" → ")}`}
         {sort.length > 0 &&
           ` · Sorted by ${sort.map((k) => `${k.field} ${k.direction}`).join(", ")}`}
@@ -353,6 +360,9 @@ export function ProgrammeView({
       </div>
 
       <ScheduleTable
+        // Remounted when a baseline loads or goes, so its columns appear
+        // without being dug out of the Columns menu.
+        key={baseline ? `baseline:${baseline.name}` : "no-baseline"}
         printHeader={printHeader}
         printFooter={printFooter}
         printPreview={printPreview}
@@ -363,7 +373,7 @@ export function ProgrammeView({
         zoomLevel={zoom}
         sortActivities={sort.length ? buildComparator(sort) : undefined}
         sortGroups={sort.length ? buildGroupComparator(sort) : undefined}
-        showBaselineColumns={!!diff}
+        showBaselineColumns={!!diff || !!baseline}
         colours={colours}
         selection={selection}
         onSelectionChange={setSelection}

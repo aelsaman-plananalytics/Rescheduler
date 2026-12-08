@@ -52,9 +52,9 @@ function days(value: number | null | undefined): string {
  *
  * The sign is the whole message and an unsigned "5d" is ambiguous in the one
  * direction that matters, so `+` is written explicitly rather than left
- * implicit. The convention comes from the matcher: variance is *current
- * relative to baseline*, so positive is later than planned. Zero prints as
- * "0d" rather than "+0d" - on plan is not a direction.
+ * implicit. The convention is P6's: baseline minus current, so negative is
+ * behind the baseline and positive is ahead of it. Zero prints as "0d" rather
+ * than "+0d" - on plan is not a direction.
  */
 function variance(value: number | null | undefined): string {
   if (value == null) return "";
@@ -69,6 +69,9 @@ function groupBaseline(
   row: Extract<FlatRow, { kind: "group" }>,
   end: "start" | "finish",
 ): string | null {
+  if (row.node.baseline) {
+    return end === "start" ? row.node.baseline.start : row.node.baseline.finish;
+  }
   const bar = row.node.summaryBars?.find((b) => b.role === "baseline");
   return (end === "start" ? bar?.start : bar?.finish) ?? null;
 }
@@ -133,10 +136,15 @@ export const SCHEDULE_COLUMNS: ScheduleColumn[] = [
     widthPx: 85,
     printWidthPct: 4,
     alignRight: true,
-    // Activity-only, like Float: there is no honest aggregate variance for a
-    // group. Summing is meaningless across activities, and a mean would
-    // present a number nobody can act on as though it were the group's own.
-    value: activityOnly((row) => variance(row.activity.startVarianceDays)),
+    // A WBS group has its own variance once a P6 baseline is loaded - the
+    // server measures the branch's rolled-up dates, as P6 does. Any other
+    // group has none.
+    value: (row) =>
+      variance(
+        row.kind === "activity"
+          ? row.activity.startVarianceDays
+          : row.node.baseline?.startVarianceDays,
+      ),
   },
   {
     id: "finishVariance",
@@ -144,7 +152,12 @@ export const SCHEDULE_COLUMNS: ScheduleColumn[] = [
     widthPx: 85,
     printWidthPct: 4,
     alignRight: true,
-    value: activityOnly((row) => variance(row.activity.finishVarianceDays)),
+    value: (row) =>
+      variance(
+        row.kind === "activity"
+          ? row.activity.finishVarianceDays
+          : row.node.baseline?.finishVarianceDays,
+      ),
   },
   {
     id: "float",

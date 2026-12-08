@@ -21,6 +21,17 @@ export interface GroupNode {
    * just one entry - the same range summaryStart/summaryFinish already
    * describe. */
   summaryBars: BarSpec[];
+  /** A WBS group's own figures against an imported P6 baseline, summarised
+   * over its whole branch the way P6 summarises a WBS band. Absent for
+   * groups that are not WBS nodes, and when no baseline is loaded. */
+  baseline?: WbsBaseline;
+}
+
+export interface WbsBaseline {
+  start: string | null;
+  finish: string | null;
+  startVarianceDays: number | null;
+  finishVarianceDays: number | null;
 }
 
 export interface WbsNode {
@@ -28,6 +39,7 @@ export interface WbsNode {
   parentId: string | null;
   name: string;
   shortName: string;
+  baseline?: WbsBaseline;
 }
 
 /** One bar to draw for an activity. A list, not a single start/finish pair,
