@@ -20,9 +20,16 @@ MAX_UPLOAD_BYTES = 64 * 1024 * 1024
 
 
 @router.post("/programmes", response_model=ProgrammeOut)
-async def import_programme(file: UploadFile = File(...)) -> ProgrammeOut:
-    """Parse an XER, schedule it untouched, and hand back the baseline."""
-    content = await file.read()
+def import_programme(file: UploadFile = File(...)) -> ProgrammeOut:
+    """Parse an XER, schedule it untouched, and hand back the baseline.
+    
+    Deliberately sync rather than async: scheduling is CPU-bound and, on a
+    large programme, slow. An async route runs on the event loop, so the work
+    would block every other request - including the UI, which main.py mounts
+    on this same app. A plain def goes to the threadpool instead, which is
+    what apply_changes below already does.
+    """
+    content = file.file.read()
     if not content:
         raise HTTPException(400, "that file is empty")
     if len(content) > MAX_UPLOAD_BYTES:
