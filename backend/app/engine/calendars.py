@@ -17,12 +17,13 @@ successor starts at 08:00 the next working day - the off-by-a-shift error that
 docs/p6-scheduling.md warns about.
 """
 
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
+from functools import cached_property
 
 from ..parsing.model import Calendar as CalendarRecord
 from .clndr_data import Node, parse_clndr_data
-
 # P6 numbers days of the week 1-7 starting at Sunday; Python's weekday() starts
 # at Monday. 2 (Monday) -> 0, 1 (Sunday) -> 6.
 _P6_DAY_TO_PYTHON_WEEKDAY = {1: 6, 2: 0, 3: 1, 4: 2, 5: 3, 6: 4, 7: 5}
@@ -249,26 +250,117 @@ class WorkCalendar:
             f"calendar {self.clndr_name!r} ran out of working time subtracting {hours}h"
         )
 
+    # -- the pieces work_hours_between count with --------------------------------------
+    #
+    # Derived from the work week and exceptions, neither of which changes
+    # once the calendar is built, so each is computed on first use and kept.
+    # cached_property writes straight into the instance dicitionary, which a
+    # frozen dataclass still allows.
+
+    @cached_property
+    def _hours_by_weekday(self) -> tuple[float, ...]:
+        """Working hours on an ordinary Monday, Tuesday, ... Sunday."""
+        return tuple(
+            sum(shift.hours for shift in self.weekday_shifts.get(weekday, ()))
+            for weekday in range(7)
+        )
+
+    @cached_property
+    def _week_hours(self) -> float:
+        """Working hours in any seven consecutive ordinary days."""
+        return sum(self._hours_by_weekday)
+
+    @cached_property
+    def _exception_days(self) -> tuple[date, ...]:
+        """Every exception date, sorted, so a range can be found by bisection"""
+        return tuple(sorted(self.exceptions))
+
+    @cached_property
+    def _exception_deltas(self) -> tuple[float, ...]:
+        """What each exception adds to, or takes off, its ordinary weekday.
+        
+        Held as a difference rather than a total so a span can be counted from
+        the work week alone and then corrected only on the few days that
+        differ. A holiday is a negative delta, a worked Saturday a positive one.
+        """
+        by_weekday = self._hours_by_weekday
+        return tuple(
+            sum(shift.hours for shift in self.exceptions[day])
+            - by_weekday[day.weekday()]
+            for day in self._exception_days
+        )
+
+    def _hours_within(
+            self, day: date, start: datetime, finish: datetime
+    ) -> timedelta:
+        """How much of one day's working time falls inside [start, finish]."""
+        total = timedelta()
+        for shift in self.shifts_on(day):
+            overlap_start = max(datetime.combine(day, shift.start), start)
+            overlap_finish = min(datetime.combine(day, shift.finish), finish)
+            if overlap_finish > overlap_start:
+                total += overlap_finish - overlap_start
+        return total
+
+    def _whole_days(self, first: date, last: date) -> float:
+        """Working hours on every day in [first, last], without walking them.
+        
+        Whole weeks are counted by multiplication - any seven consecutive days
+        hold one of each weekday - and only the odd days left over are added
+        up. Exceptions are sparse, so rather than asking every date whether it
+        has once, the range of exception dates is found by bisection and those
+        few are corrected.
+        """
+        if last < first:
+            return 0.0
+        days = (last - first).days + 1
+        weeks, odd_days = divmod(days, 7)
+        by_weekday = self._hours_by_weekday
+        total = weeks * self._week_hours
+        weekday = first.weekday()
+        for _ in range(odd_days):
+            total += by_weekday[weekday]
+            weekday = (weekday + 1) % 7
+
+        exception_days = self._exception_days
+        deltas = self._exception_deltas
+        for i in range(
+            bisect_left(exception_days, first), bisect_right(exception_days, last)
+        ):
+            total += deltas[i]
+        return total
+
     def work_hours_between(self, start: datetime, finish: datetime) -> float:
-        """Working hours in [start, finish). Negative when finish precedes start."""
+        """Working hours in [start, finish]. Negative when finish preceds start.
+        
+        Counted in three pieces - the part of the first day inside the span,
+        every whole day between, and the part of the last day inside it - 
+        rather than by walking the span a day at a time.
+        
+        Walking it is what this used to do, and it is what made a reschedule
+        quadratic: total float calls this once per activity and the span it
+        counts *is* the float, so a longer programme means more calls and
+        a longer walk inside each one. Twelve thousand activities over a
+        five-year critical path spent fifty seconds here, forty-one million
+        days of it.
+        """
         if finish == start:
             return 0.0
         if finish < start:
             return -self.work_hours_between(finish, start)
 
-        total = timedelta()
-        day = start.date()
-        while day <= finish.date():
-            for shift in self.shifts_on(day):
-                shift_start = datetime.combine(day, shift.start)
-                shift_finish = datetime.combine(day, shift.finish)
-                overlap_start = max(shift_start, start)
-                overlap_finish = min(shift_finish, finish)
-                if overlap_finish > overlap_start:
-                    total += overlap_finish - overlap_start
-            day += timedelta(days=1)
-        return total.total_seconds() / 3600
+        first, last = start.date(), finish.date()
+        if first == last:
+            return self._hours_within(first, start, finish).total_seconds() / 3600
 
+        midnight_after_first = datetime.combine(first + timedelta(days=1), time.min)
+        midnight_before_last = datetime.combine(last, time.min)
+        edges = self._hours_within(first, start, midnight_after_first) + (
+            self._hours_within(last, midnight_before_last, finish)
+        )
+        return edges.total_seconds() / 3600 + self._whole_days(
+            first + timedelta(days=1), last - timedelta(days=1)
+        )
 
 def excel_serial_to_date(serial: int | str) -> date:
     """P6 writes calendar exception dates as Excel day numbers."""
