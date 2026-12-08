@@ -195,6 +195,8 @@ export function toActivities(
       finish: r.early_finish,
       totalFloat: days(r.total_float, perDay),
       remainingDuration: days(r.remaining_hours, perDay),
+      originalDuration: days(r.original_hours ?? null, perDay),
+      percentComplete: r.percent_complete ?? null,
       status: STATUS[r.status] ?? "Unknown",
       predecessors: predecessors.get(r.task_id) ?? [],
       successors: successors.get(r.task_id) ?? [],

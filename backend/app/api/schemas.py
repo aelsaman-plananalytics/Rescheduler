@@ -26,6 +26,8 @@ class ActivityOut(BaseModel):
     status: str
     wbs_id: str | None
     remaining_hours: float | None
+    original_hours: float | None
+    percent_complete: float | None
     # The activity's own calendar, not the project's: a duration typed in days
     # means different hours on a 8-hour calendar than on a 12-hour one.
     hours_per_day: float
@@ -52,6 +54,8 @@ class ActivityOut(BaseModel):
             status=activity.status_code,
             wbs_id=activity.wbs_id,
             remaining_hours=activity.remain_drtn_hr_cnt,
+            original_hours=activity.target_drtn_hr_cnt,
+            percent_complete=_percent_complete(activity),
             hours_per_day=(
                 calendar.day_hr_cnt if calendar and calendar.day_hr_cnt else 8.0
             ),
@@ -63,6 +67,30 @@ class ActivityOut(BaseModel):
             constraint_date=activity.cstr_date,
         )
 
+def _percent_complete(activity: Activity) -> float | None:
+    """P6's activity % complete, read the way the activity's percent complete
+    type says to read it.
+
+    Physical is whatever was entered. Duration is how much of the original
+    duration is used up. Units needs the resource assignments, which this tool
+    does not read, so it is left blank rather than guessed - except at the two
+    ends, where the status alone settles it.
+    """
+    if activity.status_code == "TK_Complete":
+        return 100.0
+    kind = activity.complete_pct_type or "CP_Drtn"
+    if kind == "CP_Phys":
+        return activity.phys_complete_pct
+    if activity.status_code == "TK_NotStart":
+        return 0.0
+    if kind != "CP_Drtn":
+        return None
+    original = activity.target_drtn_hr_cnt
+    remaining = activity.remain_drtn_hr_cnt
+    if original is None or remaining is None or original <= 0:
+        return None
+    used = (original - remaining) / original * 100
+    return round(min(100.0, max(0.0, used)), 1)
 
 class LimitationOut(BaseModel):
     """Something this tool cannot tell the user about this programme."""

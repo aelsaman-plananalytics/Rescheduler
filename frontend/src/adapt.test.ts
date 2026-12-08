@@ -85,6 +85,16 @@ function change(over: Partial<Change> = {}): Change {
 }
 
 describe("hours become days, on the activity's own calendar", () => {
+  it("gives the original duration in days", () => {
+    const [a] = toActivities(programme(), [row({ original_hours: 80 })], null);
+    expect(a.originalDuration).toBe(10);
+  });
+  
+  it("passes % complete through as P6 states it", () => {
+    const [a] = toActivities(programme(), [row({ percent_complete: 37.5 })], null);
+    expect(a.percentComplete).toBe(37.5);
+  });
+
   it("converts float and remaining duration", () => {
     const [a] = toActivities(programme(), [row()], null);
     expect(a.totalFloat).toBe(10);

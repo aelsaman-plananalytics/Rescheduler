@@ -8,6 +8,9 @@ export interface Activity {
   status: string;
   wbs_id: string | null;
   remaining_hours: number | null;
+  original_hours?: number | null;
+  /** P6's activity % complete, by the activity's percent complete type. */
+  percent_complete?: number | null;
   /** The activity's own calendar: days typed in convert on this, not the project's. */
   hours_per_day: number;
   early_start: string | null;

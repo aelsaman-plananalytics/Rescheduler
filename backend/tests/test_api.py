@@ -472,3 +472,16 @@ def test_an_unknown_constraint_type_is_refused(client, minimal_xer):
         json={"edits": [{"task_id": real, "to": "2027-01-06T00:00:00", "constraint": "CS_BOGUS"}]},
     )
     assert response.status_code == 422
+
+def test_each_activity_carries_its_original_duration(client, minimal_xer):
+    body = upload(client, minimal_xer).json()
+    foundations = next(a for a in body["activities"] if a["task_code"] == "SYN-120")
+    assert foundations["original_hours"] == 160
+    assert foundations["remaining_hours"] == 160
+
+def test_each_activity_carries_its_percent_complete(client, minimal_xer):
+    body = upload(client, minimal_xer).json()
+    pct = {a["task_code"]: a["percent_complete"] for a in body["activities"]}
+    assert pct["SYN-100"] == 100  # complete
+    assert pct["SYN-110"] == 50  # duration type, 40 of 80 hours left
+    assert pct["SYN-120"] == 0  # not started
