@@ -452,3 +452,23 @@ def test_a_wbs_path_names_its_whole_branch(client, programme_a_xer):
     deepest = max(body["wbs"], key=lambda w: w["path"].count(" / "))
     assert deepest["path"].endswith(deepest["name"])
     assert " / " in deepest["path"]
+
+
+def test_a_link_to_an_unknown_activity_is_a_404_not_a_crash(client, minimal_xer):
+    body = client.post("/api/programmes", files={"file": ("p.xer", minimal_xer)}).json()
+    real = body["activities"][0]["task_id"]
+    response = client.post(
+        f"/api/programmes/{body['id']}/changes",
+        json={"links": [{"pred_task_id": "no-such-task", "task_id": real}]},
+    )
+    assert response.status_code == 404
+
+
+def test_an_unknown_constraint_type_is_refused(client, minimal_xer):
+    body = client.post("/api/programmes", files={"file": ("p.xer", minimal_xer)}).json()
+    real = body["activities"][0]["task_id"]
+    response = client.post(
+        f"/api/programmes/{body['id']}/changes",
+        json={"edits": [{"task_id": real, "to": "2027-01-06T00:00:00", "constraint": "CS_BOGUS"}]},
+    )
+    assert response.status_code == 422

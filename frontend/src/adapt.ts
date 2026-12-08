@@ -193,14 +193,16 @@ function shift(
   anchor: "start" | "finish",
 ): { start: string; finish: string } | null {
   if (!start || !finish) return null;
-  const from = new Date(start).getTime();
-  const to = new Date(finish).getTime();
+  const asUtc = (iso: string) =>
+    new Date(/[zZ]|[+-]\d\d:\d\d$/.test(iso) ? iso : `${iso}Z`).getTime();
+  const from = asUtc(start);
+  const to = asUtc(finish);
   if (Number.isNaN(from) || Number.isNaN(to)) return null;
 
   const span = to - from;
   // Keep the time of day the activity already has; the drag chose a day.
   const time = (anchor === "start" ? start : finish).slice(10);
-  const anchored = new Date(`${toDay}${time || "T00:00:00"}`).getTime();
+  const anchored = asUtc(`${toDay}${time || "T00:00:00"}`);
   if (Number.isNaN(anchored)) return null;
 
   const movedStart = anchor === "start" ? anchored : anchored - span;

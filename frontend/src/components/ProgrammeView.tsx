@@ -126,7 +126,7 @@ export function ProgrammeView({
   const [filters, setFilters] = useState<FilterPanelState>(NO_FILTERS);
   const [sort, setSort] = useState<SortKey[]>([]);
   const [groupBy, setGroupBy] = useState<string[]>(["WBS"]);
-  const [zoom, setZoom] = useState("month");
+  const [zoom, setZoom] = useState("Months");
   const [printPreview, setPrintPreview] = useState(false);
 
   // Colour is an annotation on particular activities, so it is loaded from

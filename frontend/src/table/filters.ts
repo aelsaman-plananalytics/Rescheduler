@@ -93,9 +93,9 @@ function isTotalFloatUnder(activity: Activity, days: number): boolean {
 function isWithinRange(date: string | null | undefined, from?: string, to?: string): boolean {
   if (!from && !to) return true;
   if (!date) return false;
-  const ms = new Date(date).getTime();
-  if (from && ms < new Date(from).getTime()) return false;
-  if (to && ms > new Date(to).getTime()) return false;
+  const day = date.slice(0, 10);
+  if (from && day < from.slice(0, 10)) return false;
+  if (to && day > to.slice(0, 10)) return false;
   return true;
 }
 

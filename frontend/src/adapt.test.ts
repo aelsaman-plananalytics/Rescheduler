@@ -252,6 +252,20 @@ describe("a change asked for but not yet run", () => {
     );
   });
 
+  it("lands on the same time of day in British Summer Time", () => {
+    // Read as local time and written back as UTC, a July bar came back an
+    // hour early. Run the suite with TZ=Europe/London to see it.
+    const [a] = toActivities(
+      programme(),
+      [row({ early_start: "2027-07-05T08:00:00", early_finish: "2027-07-09T16:00:00" })],
+      null,
+      [{ ...asked, to: "2027-07-12" }],
+    );
+    const proposed = a.bars!.find((b) => b.role === "proposed")!;
+    expect(proposed.start).toBe("2027-07-12T08:00:00");
+    expect(proposed.finish).toBe("2027-07-16T16:00:00");
+  });
+
   it("anchors a finish drag on the finish", () => {
     const [a] = toActivities(programme(), [row()], null, [
       { ...asked, anchor: "finish" as const, to: "2027-01-22" },

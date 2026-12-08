@@ -17,6 +17,8 @@ since a change event is a set of things that happen, not a sequence of
 reschedules.
 """
 
+import math
+
 from dataclasses import dataclass, replace
 from datetime import datetime
 
@@ -35,6 +37,8 @@ __all__ = [
 _START_CONSTRAINT = "CS_MSOA"
 _FINISH_CONSTRAINT = "CS_MEOA"
 _LINK_TYPES = ("PR_FS", "PR_SS", "PR_FF", "PR_SF")
+_START_CONSTRAINTS = ("CS_MSOA", "CS_MSO", "CS_MANDSTART")
+_FINISH_CONSTRAINTS = ("CS_MEOA", "CS_MEO", "CS_MANDFIN")
 
 
 @dataclass(frozen=True)
@@ -259,8 +263,18 @@ def _check(programme: Programme, edits) -> None:
             )
         if edit.anchor not in ("start", "finish"):
             raise ValueError(f"anchor must be 'start' or 'finish', not {edit.anchor!r}")
-        if edit.duration_hours is not None and edit.duration_hours < 0:
-            raise ValueError("a duration cannot be negative")
+        if edit.duration_hours is not None:
+            if not math.isfinite(edit.duration_hours):
+                raise ValueError("a duration must be a number of hours")
+            if edit.duration_hours < 0:
+                raise ValueError("a duration cannot be negative")
+        if edit.constraint is not None:
+            allowed = _START_CONSTRAINTS if edit.anchor == "start" else _FINISH_CONSTRAINTS
+            if edit.constraint not in allowed:
+                raise ValueError(
+                    f"{edit.constraint!r} is not a {edit.anchor} constraint a "
+                    f"move can set; use one of {', '.join(allowed)}"
+                )
         if edit.task_id in seen:
             # Two edits for one activity is not a change set, it is a mistake.
             # Silently keeping the last would hide which one was dropped.

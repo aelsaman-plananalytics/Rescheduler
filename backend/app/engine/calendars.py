@@ -69,11 +69,21 @@ class Shift:
     finish: time
 
     @property
+    def ends_at_midnight(self) -> bool:
+        """P6 writes a shift that runs to the end of the day as f|00:00."""
+        return self.finish == time.min
+
+    def bounds(self, day: date) -> tuple[datetime, datetime]:
+        """The shift as two instants on `day`; a midnight finish is the next day."""
+        start = datetime.combine(day, self.start)
+        if self.ends_at_midnight:
+            return start, datetime.combine(day + timedelta(days=1), time.min)
+        return start, datetime.combine(day, self.finish)
+
+    @property
     def hours(self) -> float:
-        return (
-            datetime.combine(date.min, self.finish)
-            - datetime.combine(date.min, self.start)
-        ).total_seconds() / 3600
+        start, finish = self.bounds(date(2000, 1, 1))
+        return (finish - start).total_seconds() / 3600
 
 
 @dataclass(frozen=True)
@@ -111,10 +121,24 @@ class WorkCalendar:
         A shift's finish is not itself working time: 16:00 is the boundary, and
         no work happens in the instant that starts there.
         """
-        return any(
-            shift.start <= moment.time() < shift.finish
-            for shift in self.shifts_on(moment.date())
-        )
+        day = moment.date()
+        for shift in self.shifts_on(day):
+            start, finish = shift.bounds(day)
+            if start <= moment < finish:
+                return True
+        return False
+
+    def is_shift_end(self, moment: datetime) -> bool:
+        """A shift ending at midnight finishes on the next date, so check the day before too."""
+        day = moment.date()
+        for d in (day, day - timedelta(days=1)):
+            if any(shift.bounds(d)[1] == moment for shift in self.shifts_on(d)):
+                return True
+        return False
+
+    def is_shift_start(self, moment: datetime) -> bool:
+        day = moment.date()
+        return any(shift.bounds(day)[0] == moment for shift in self.shifts_on(day))
 
     @property
     def hours_per_week(self) -> float:
@@ -134,8 +158,7 @@ class WorkCalendar:
         day = moment.date()
         for _ in range(_MAX_DAYS_SCANNED):
             for shift in self.shifts_on(day):
-                shift_start = datetime.combine(day, shift.start)
-                shift_finish = datetime.combine(day, shift.finish)
+                shift_start, shift_finish = shift.bounds(day)
                 if moment < shift_start:
                     return shift_start
                 if shift_start <= moment < shift_finish:
@@ -157,14 +180,12 @@ class WorkCalendar:
         day = moment.date()
         for _ in range(_MAX_DAYS_SCANNED):
             for shift in sorted(self.shifts_on(day), reverse=True):
-                shift_start = datetime.combine(day, shift.start)
-                shift_finish = datetime.combine(day, shift.finish)
+                shift_start, shift_finish = shift.bounds(day)
                 if moment > shift_finish:
                     return shift_finish
                 if shift_start < moment <= shift_finish:
                     return moment
             day -= timedelta(days=1)
-            moment = datetime.combine(day, time.max)
         raise CalendarError(
             f"calendar {self.clndr_name!r} has no working time within "
             f"{_MAX_DAYS_SCANNED} days before {moment:%Y-%m-%d}"
@@ -198,8 +219,7 @@ class WorkCalendar:
 
         for _ in range(_MAX_DAYS_SCANNED):
             for shift in self.shifts_on(day):
-                shift_start = datetime.combine(day, shift.start)
-                shift_finish = datetime.combine(day, shift.finish)
+                shift_start, shift_finish = shift.bounds(day)
                 if position > shift_start:
                     if position >= shift_finish:
                         continue
@@ -229,8 +249,7 @@ class WorkCalendar:
 
         for _ in range(_MAX_DAYS_SCANNED):
             for shift in sorted(self.shifts_on(day), reverse=True):
-                shift_start = datetime.combine(day, shift.start)
-                shift_finish = datetime.combine(day, shift.finish)
+                shift_start, shift_finish = shift.bounds(day)
                 if position < shift_finish:
                     if position <= shift_start:
                         continue
@@ -244,8 +263,8 @@ class WorkCalendar:
                 remaining -= available
                 position = shift_start
 
+            position = datetime.combine(day, time.min)
             day -= timedelta(days=1)
-            position = datetime.combine(day, time.max)
         raise CalendarError(
             f"calendar {self.clndr_name!r} ran out of working time subtracting {hours}h"
         )
@@ -296,8 +315,9 @@ class WorkCalendar:
         """How much of one day's working time falls inside [start, finish]."""
         total = timedelta()
         for shift in self.shifts_on(day):
-            overlap_start = max(datetime.combine(day, shift.start), start)
-            overlap_finish = min(datetime.combine(day, shift.finish), finish)
+            shift_start, shift_finish = shift.bounds(day)
+            overlap_start = max(shift_start, start)
+            overlap_finish = min(shift_finish, finish)
             if overlap_finish > overlap_start:
                 total += overlap_finish - overlap_start
         return total
@@ -376,11 +396,12 @@ def _shifts_from(node: Node) -> tuple[Shift, ...]:
         if not start or not finish:
             continue
         try:
-            shifts.append(Shift(time.fromisoformat(start), time.fromisoformat(finish)))
+            shift = Shift(time.fromisoformat(start), time.fromisoformat(finish))
         except ValueError:
-            # A shift P6 would not itself honour; skipping it is better than
-            # failing the import, and the validation pass will surface the gap.
             continue
+        if shift.finish <= shift.start and not shift.ends_at_midnight:
+            continue # runs backwards; P6 splits night shifts at 00:00
+        shifts.append(shift)
     return tuple(sorted(shifts))
 
 

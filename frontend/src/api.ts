@@ -1,4 +1,5 @@
 import type { Diff, PendingEdit, PendingLink, Programme } from "./types";
+import { addDays } from "./format";
 
 /** Vite proxies /api to the backend in development (see vite.config.ts). */
 const BASE = "/api";
@@ -25,6 +26,10 @@ export async function importProgramme(file: File): Promise<Programme> {
   );
 }
 
+export function toInstant(day: string, anchor: "start" | "finish"): string {
+  return anchor === "finish" ? `${addDays(day, 1)}T00:00:00` : `${day}T00:00:00`;
+}
+
 /**
  * The whole change set, every time.
  *
@@ -46,7 +51,7 @@ export async function applyChanges(
           task_id: e.task_id,
           // The user picked a day; the backend resolves it to a working
           // instant on the activity's own calendar.
-          to: e.to ? `${e.to}T00:00:00` : null,
+          to: e.to ? toInstant(e.to, e.anchor) : null,
           anchor: e.anchor,
           constraint: e.hard
             ? e.anchor === "start"

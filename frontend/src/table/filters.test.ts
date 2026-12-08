@@ -269,3 +269,15 @@ describe("applyFilters", () => {
     });
   });
 });
+
+describe("date ranges against timestamped dates", () => {
+  test("an activity on the last day of the range is inside it", () => {
+    const activities = [
+      activity({ activityId: "LAST_DAY", start: "2026-01-31T08:00:00", finish: "2026-01-31T16:00:00" }),
+      activity({ activityId: "NEXT_DAY", start: "2026-02-01T08:00:00", finish: "2026-02-01T16:00:00" }),
+    ];
+    expect(
+      applyFilters(activities, { finishesBetween: { from: "2026-01-01", to: "2026-01-31" } }).map((a) => a.activityId),
+    ).toEqual(["LAST_DAY"]);
+  });
+});

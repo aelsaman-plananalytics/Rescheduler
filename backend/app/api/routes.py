@@ -83,6 +83,11 @@ def apply_changes(programme_id: str, changes: ChangesIn) -> DiffOut:
         if edit.anchor not in ("start", "finish"):
             raise HTTPException(400, "anchor must be 'start' or 'finish'")
 
+    for link in changes.links:
+        for task_id in (link.pred_task_id, link.task_id):
+            if task_id not in held.programme.activities:
+                raise HTTPException(404, f"no activity {task_id!r} in this programme")
+
     try:
         result = apply_edits(
             held.programme,

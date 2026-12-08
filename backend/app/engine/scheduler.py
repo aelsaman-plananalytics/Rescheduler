@@ -148,7 +148,12 @@ class _Scheduler:
         if mode == "rcal_24Hour":
             return None
         if mode == "rcal_Project":
-            return self.calendars[self.programme.project.clndr_id]
+            project_calendar = self.calendars.get(self.programme.project.clndr_id or "")
+            if project_calendar is None:
+                raise CalendarError(
+                    "lag is measured on the project calendar, and this file has no project calendar"
+                )
+            return project_calendar
         return self.calendar(pred)
 
     @staticmethod
@@ -163,11 +168,11 @@ class _Scheduler:
 
     @staticmethod
     def _at_shift_end(cal: WorkCalendar, moment: datetime) -> bool:
-        return any(moment.time() == s.finish for s in cal.shifts_on(moment.date()))
+        return cal.is_shift_end(moment)
 
     @staticmethod
     def _at_shift_start(cal: WorkCalendar, moment: datetime) -> bool:
-        return any(moment.time() == s.start for s in cal.shifts_on(moment.date()))
+        return cal.is_shift_start(moment)
 
     def _as_start(self, a: Activity, cal: WorkCalendar, moment: datetime) -> datetime:
         """Advance to where work can begin.
