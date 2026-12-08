@@ -11,11 +11,13 @@ nothing it holds should be reachable from anywhere else.
 
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 
 from app.api import router
+from app.api.routes import MAX_UPLOAD_BYTES
 
 DEV_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 
@@ -24,6 +26,28 @@ DEV_ORIGINS = ["http://localhost:5173", "http://127.0.0.1:5173"]
 FRONTEND = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 
 app = FastAPI(title="Rescheduler")
+
+@app.middleware("http")
+async def refuse_oversized(request: Request, call_next):
+    """Turn away a huge upload before the body is read.
+    
+    The cap in routes.py cannot do this on its own. FastAPI resolves the
+    UploadFile dependency before the route function runs, so by the time that
+    cap is reached the whole body has been received, spooled and read into
+    memory - measured at 629MB of allocation to reject a 200MB file. Only
+    middleware runs early enough to decline it.
+    
+    Content-length is the client's word for it, so this is the cheap early
+    out rather than the authority: a chunked request carries no length at
+    all, and the cap in routes.py stays as the backstop that actually decides.
+    """
+    declared = request.headers.get("content-length")
+    if declared is not None and declared.isdigit() and int(declared) > MAX_UPLOAD_BYTES:
+        return JSONResponse(
+            {"detail": "that file is larger than this tool will read"},
+            status_code=413,
+        )
+    return await call_next(request)
 
 app.add_middleware(
     CORSMiddleware,
