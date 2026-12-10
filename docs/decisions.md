@@ -1052,3 +1052,77 @@ so it can be switched on and inspected. That rule has no automated guard -
 vitest stubs stylesheets and jsdom computes no layout, so there is nothing
 to measure - and it was checked in a browser instead: 1,470px of document in
 a 572px box, scrolling to the footer that was previously unreachable.
+
+## 82. A P6 baseline is matched by Activity ID, and is not the grey bar
+
+A second XER can be loaded as the baseline. Activities are matched on `task_code`, the Activity ID, as P6 matches them - not on `task_id`, which is a database key and differs between two exports of the same project. WBS nodes are matched on their path. What only one side has is listed as added or deleted rather than silently dropped.
+
+Variance is baseline minus current, in the activity's own working days - P6's sign, so negative is behind. It appears as BL Start, BL Finish and variance columns for activities and WBS bands, and in the change report.
+
+**It is not drawn on the chart.** The grey bar already means "where this activity was before the change", and that is how it has been explained to people using the tool. A second meaning for the same colour would make every changed activity ambiguous, so the P6 baseline stays in the columns and the report.
+
+## 83. Original duration and % complete are read the way P6 reads them
+
+Original duration is `target_drtn_hr_cnt`. % complete follows the activity's percent complete type: physical is what was entered, duration is how much of the original duration is used up, and units - which needs resource assignments this tool does not read - is left blank rather than guessed, except at 0% and 100%, where the status settles it.
+
+## 84. Critical force: single cuts, on the driving paths, each from the programme as imported
+
+Pick an unfinished milestone. Every activity on a driving path into it - its drivers, theirs, back to the data date - has its remaining duration set to zero in turn, the programme is rescheduled, and how far the milestone comes in is measured in working hours on the milestone's calendar.
+
+- **Single cuts only.** Combinations were considered and rejected: they answer a different question and bury the single-activity answer the report exists to give.
+- **Zero is a best case, not a plan.** It is the most an activity could ever give back, which is the right measure for where to look first, and the report says so.
+- **Each test starts from the programme as imported**, never from the previous test, so no figure leans on another.
+- **Only driving paths are tested.** Taking time out of work with float only adds to that float. This was checked rather than assumed: every upstream activity was zeroed on random networks with all four link types and lags, and nothing off a driving path ever brought the milestone in. Off-path unfinished work is counted and the count is reported.
+- **The figures do not add up**, and the report says so in bold: once one activity is cut, something else holds the milestone, and that is named beside each figure.
+
+A cut that brings the milestone in by nothing is a special case, not a non-result, and each one is classified: the milestone's own constraint takes over; a parallel chain still holds it and both chains run back to a shared activity that can be cut instead (named, with its own pull); the chains meet only at something with nothing to cut; they never meet before the data date; or nothing upstream holds it at all. Chains cannot meet at finished work - it ends before the data date, so it drives nothing.
+
+## 85. Critical force runs in the background, and recomputes only what moves
+
+On a large programme it takes minutes, longer than a browser or Render holds a request. So a POST starts a job and returns, the page polls it for progress, and it can be stopped. Jobs live in memory beside the programmes, for the reason those do.
+
+Each test reruns only the forward pass, and only for what actually moves. An activity's early dates depend on nothing but its own fields and its predecessors' early dates, so the walk starts at the zeroed activity, goes on only from activities whose dates changed, in the full sweep's order, and stops wherever float absorbs the change. The milestone's finish and drivers come out of that alone; the backward pass is never needed.
+
+**The answer is exactly a full reschedule's**, and the tests hold it to that on random networks with constraints, progress and every link type. The one thing that feeds back into early dates after the forward pass is the as-late-as-possible slide, so where unstarted ALAP work sits upstream of the milestone the run falls back to full reschedules. Worst case measured: 30,000 activities with no float went from about two hours to about thirty-five minutes; a 3,000-activity programme runs in about fifteen seconds.
+
+## 86. A date only sticks if a constraint holds it
+
+In P6, a new date typed on an activity that has not started is put straight back by F9 unless a constraint holds it. Moves used to set Start On or After silently, so a date always stuck. Now a move names its constraint - any of P6's nine primary ones - or none, and with none the programme is left as it is, the reschedule puts the activity where logic and the data date allow, and the impact panel and report say where it went and what put it there.
+
+**A dragged bar is the exception that keeps the rule.** A drag with no constraint would snap straight back, so it sets Start On or After at the end dragged (Finish On or After for a finish), the softest of them, unless the change already has one.
+
+`CS_NONE` takes an existing constraint off. Every constraint replaced or removed is reported, never dropped silently.
+
+## 87. Nothing is scheduled before the data date, whatever its constraint
+
+A Start On, Mandatory Start or finish constraint dated before the data date used to put remaining work before it. Now the forward pass floors every unfinished activity at the data date; the constraint still binds the backward pass, where it shows as negative float.
+
+**This is our understanding of P6, not a measured result.** No programme checked against P6 so far has had a constraint dated before its data date. It is the first thing to check against a real export that has one.
+
+Start On or Before, which the scheduler had ignored, now caps the late start the way Finish On or Before caps the late finish.
+
+## 88. A secondary constraint is the other limit of a window
+
+Secondary constraints were read from files and scheduled, but could not be changed. They now can be, alongside the primary. As offered, a secondary is one of the four on-or-before / on-or-after kinds, paired with a primary of the other direction - an earliest date with a latest - so the two make a window. A primary changed to something that cannot have a secondary takes it off, and that is reported. A secondary already in a file is left alone unless the edit touches the constraints: P6 put it there.
+
+**The pairing rule is our reading of P6's dialog, not something read off a P6 export.** If a real file carries a combination outside it, the file is still scheduled as written; only editing is restricted.
+
+## 89. The demo programme replaces the real one in the suite
+
+Fifty tests needed a programme the size of a real one and skipped whenever the real file was absent, which on a fresh clone is always. They now run against `demo_programme.xer`: invented, built by `make_demo.py`, shaped like Programme A - 346 activities, every link type, progress and retained logic, constraints, two calendars carrying UK bank holidays to 2036, cp1252.
+
+**It proves less than Programme A did, and says so.** Its stored dates are this tool's own, so the comparisons against them are regression tests: they catch the engine changing, not the engine disagreeing with P6. The file is held to its generator byte for byte, so it cannot be hand-edited quietly. Checking against P6 itself still needs a real export, and decision 3 still holds: one is named by `RESCHEDULER_P6_XER` from outside the repository, or dropped in the gitignored private folder, and the same checks run on it too.
+
+## 90. One clock for the bars and the ruler
+
+P6 dates carry no time zone. JavaScript read "2027-06-01T08:00:00" as local time and "2027-06-01" as UTC, so in British Summer Time every bar sat an hour off the ruler beneath it. Both are now read as UTC - not because they are UTC, but so that they are on the same clock in every season and time zone.
+
+Two smaller corrections in the same spirit: the milestones filter goes by activity type, as P6's does, rather than by zero duration, which caught finished tasks; and a lag in the change list is shown in days, as P6 and the Logic panel show it.
+
+## 91. A click opens the activity
+
+A click on an activity's row in the table, or its bar or row in the chart, opens its details at the head of the side column - the way P6's activity details follow the selection. Where a reschedule has moved it, where it was imported sits beside where it is now; with a P6 baseline loaded, its baseline dates and variance are there too. A click is told from a drag by distance, so opening an activity never proposes a change.
+
+## 92. One instance, in memory
+
+Programmes, change sets and critical force jobs are held in the server's memory. On Render that means one instance - a second would not see what the first was given - and a restart or an idle sleep loses them, so the programme has to be imported again. Persisting them is a real piece of work, deferred until it is needed.

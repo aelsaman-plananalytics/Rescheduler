@@ -7,7 +7,7 @@ API returns came out of the pass that matches P6.
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.api.schemas import ( 
+from app.api.schemas import (
     BaselineOut,
     ChangesIn,
     CriticalForceJobOut,
@@ -109,6 +109,8 @@ def apply_changes(programme_id: str, changes: ChangesIn) -> DiffOut:
                     anchor=e.anchor,
                     constraint=e.constraint,
                     duration_hours=e.duration_hours,
+                    constraint2=e.constraint2,
+                    to2=e.to2,
                 )
                 for e in changes.edits
             ],
@@ -179,14 +181,14 @@ def import_baseline(programme_id: str, file: UploadFile = File(...)) -> Baseline
     store.set_project_baseline(programme_id, project_baseline)
     return BaselineOut.build(comparison)
 
-@router.get(
-        "/programmes/{programme_id}/critical-force/{task_id}",
-        response_model=CriticalForceOut,
-)
 
+@router.get(
+    "/programmes/{programme_id}/critical-force/{task_id}",
+    response_model=CriticalForceOut,
+)
 def run_critical_force(programme_id: str, task_id: str) -> CriticalForceOut:
     """Zero each of a milestone's predecessors in turn and measure the pull.
-    
+
     Run against the programme as imported, not against a change set: the
     question is what is holding the milestone in the programme as it stands.
     """
@@ -198,6 +200,7 @@ def run_critical_force(programme_id: str, task_id: str) -> CriticalForceOut:
     except ValueError as exc:
         raise HTTPException(422, str(exc))
     return CriticalForceOut.build(result)
+
 
 @router.post(
     "/programmes/{programme_id}/critical-force/{task_id}",

@@ -21,6 +21,9 @@ export interface Activity {
   is_critical: boolean;
   constraint: string | null;
   constraint_date: string | null;
+  /** P6's secondary constraint, and its date. */
+  constraint2?: string | null;
+  constraint_date2?: string | null;
 }
 
 /**
@@ -99,6 +102,11 @@ export interface PendingEdit {
   anchor: "start" | "finish";
   /** The P6 constraint that holds the date; null means P6 will pull it back. */
   constraint: ConstraintType | null;
+  /** The secondary constraint, set or taken off ("CS_NONE"); absent leaves
+   * the activity's own as it is. */
+  constraint2?: ConstraintType;
+  /** Its day, yyyy-mm-dd. */
+  to2?: string | null;
   from: string | null;
   durationHours: number | null;
   fromDurationHours: number | null;

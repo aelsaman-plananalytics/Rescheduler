@@ -56,7 +56,7 @@ describe("the move panel", () => {
     const onApply = show();
     fireEvent.change(screen.getByLabelText("Start date"), { target: { value: "2027-01-11" } });
     add();
-    expect(onApply).toHaveBeenCalledWith("2027-01-11", "start", null, null);
+    expect(onApply).toHaveBeenCalledWith("2027-01-11", "start", null, null, undefined);
   });
 
   it("sends the constraint picked, at the end it is about", () => {
@@ -64,14 +64,14 @@ describe("the move panel", () => {
     pick("CS_MEOB");
     fireEvent.change(screen.getByLabelText("Finish date"), { target: { value: "2027-01-15" } });
     add();
-    expect(onApply).toHaveBeenCalledWith("2027-01-15", "finish", "CS_MEOB", null);
+    expect(onApply).toHaveBeenCalledWith("2027-01-15", "finish", "CS_MEOB", null, undefined);
   });
 
   it("counts a constraint on today's date as a change", () => {
     const onApply = show();
     pick("CS_MSO");
     add();
-    expect(onApply).toHaveBeenCalledWith("2027-01-04", "start", "CS_MSO", null);
+    expect(onApply).toHaveBeenCalledWith("2027-01-04", "start", "CS_MSO", null, undefined);
   });
 
   it("asks for no date for as late as possible", () => {
@@ -79,7 +79,7 @@ describe("the move panel", () => {
     pick("CS_ALAP");
     expect(screen.queryByLabelText("Start date")).toBeNull();
     add();
-    expect(onApply).toHaveBeenCalledWith(null, "start", "CS_ALAP", null);
+    expect(onApply).toHaveBeenCalledWith(null, "start", "CS_ALAP", null, undefined);
   });
 
   it("explains each constraint", () => {
@@ -143,5 +143,68 @@ describe("a change edited from the change list", () => {
     rerender(<MovePanel {...props} pending={{ ...pending, constraint: "CS_MSO", to: "2027-01-18" }} />);
     expect((screen.getByLabelText("Constraint") as HTMLSelectElement).value).toBe("CS_MSO");
     expect((screen.getByLabelText("Start date") as HTMLInputElement).value).toBe("2027-01-18");
+  });
+});
+
+describe("the secondary constraint", () => {
+  it("is offered beside an on-or-after primary, as the other limit of a window", () => {
+    show();
+    expect(screen.queryByLabelText("Secondary constraint")).toBeNull();
+    pick("CS_MSOA");
+    const options = [...(screen.getByLabelText("Secondary constraint") as HTMLSelectElement).options].map(
+      (o) => o.value,
+    );
+    expect(options).toEqual(["", "CS_MSOB", "CS_MEOB"]);
+  });
+
+  it("is not offered beside a primary that cannot have one", () => {
+    show();
+    pick("CS_MANDSTART");
+    expect(screen.queryByLabelText("Secondary constraint")).toBeNull();
+  });
+
+  it("is sent with its date", () => {
+    const onApply = show();
+    pick("CS_MSOA");
+    fireEvent.change(screen.getByLabelText("Secondary constraint"), { target: { value: "CS_MEOB" } });
+    fireEvent.change(screen.getByLabelText("Secondary constraint date"), { target: { value: "2027-01-22" } });
+    add();
+    expect(onApply).toHaveBeenCalledWith("2027-01-04", "start", "CS_MSOA", null, {
+      constraint2: "CS_MEOB",
+      day2: "2027-01-22",
+    });
+  });
+
+  it("can be set on its own beside the activity's own primary", () => {
+    const onApply = show({ constraint: "CS_MSOA", constraint_date: "2027-01-04T08:00:00" } as Partial<Activity>);
+    fireEvent.change(screen.getByLabelText("Secondary constraint"), { target: { value: "CS_MEOB" } });
+    add();
+    expect(onApply).toHaveBeenCalledWith(null, "start", null, null, {
+      constraint2: "CS_MEOB",
+      day2: "2027-01-08",
+    });
+  });
+
+  it("is taken off by picking None", () => {
+    const onApply = show({
+      constraint: "CS_MSOA",
+      constraint_date: "2027-01-04T08:00:00",
+      constraint2: "CS_MEOB",
+      constraint_date2: "2027-01-22T16:00:00",
+    } as Partial<Activity>);
+    fireEvent.change(screen.getByLabelText("Secondary constraint"), { target: { value: "" } });
+    add();
+    expect(onApply).toHaveBeenCalledWith(null, "start", null, null, { constraint2: "CS_NONE", day2: null });
+  });
+
+  it("says it comes off when the new primary cannot have one", () => {
+    show({
+      constraint: "CS_MSOA",
+      constraint_date: "2027-01-04T08:00:00",
+      constraint2: "CS_MEOB",
+      constraint_date2: "2027-01-22T16:00:00",
+    } as Partial<Activity>);
+    pick("CS_MANDSTART");
+    expect(screen.getByText(/comes off with this one/)).toBeDefined();
   });
 });

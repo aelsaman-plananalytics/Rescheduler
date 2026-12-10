@@ -1,13 +1,14 @@
 import { useMemo, useRef, useState } from "react";
 
 import { ProgrammeView } from "./components/ProgrammeView";
+import { ActivityPanel } from "./components/ActivityPanel";
 import { CriticalForcePanel } from "./components/CriticalForcePanel";
 import { CriticalForceView } from "./components/CriticalForceView";
 import { ChangeSetPanel } from "./components/ChangeSetPanel";
 import { DiffPanel } from "./components/DiffPanel";
 import { LimitationsPanel } from "./components/LimitationsPanel";
 import { LogicPanel } from "./components/LogicPanel";
-import { MovePanel } from "./components/MovePanel";
+import { MovePanel, type Secondary } from "./components/MovePanel";
 import { ReportView } from "./components/ReportView";
 import {
   applyChanges,
@@ -37,6 +38,13 @@ export default function App() {
   // stale the moment a change is run, and a stale copy of a date is exactly
   // the kind of thing this tool exists to stop people reading.
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The side column, scrolled back to its top when an activity is opened so
+  // its details are what comes into view - not wherever the column was left.
+  const sideRef = useRef<HTMLDivElement>(null);
+  function openActivity(taskId: string) {
+    setSelectedId(taskId);
+    sideRef.current?.scrollTo?.({ top: 0 });
+  }
   // Everything being proposed. The server takes the whole set each time and
   // applies it to the baseline, so this is the single source of truth for what
   // the diff below is a diff of.
@@ -231,6 +239,7 @@ export default function App() {
     anchor: "start" | "finish",
     constraint: ConstraintType | null,
     durationHours: number | null,
+    secondary?: Secondary,
   ) {
     if (!baselineSelected) return;
     const edit: PendingEdit = {
@@ -247,6 +256,7 @@ export default function App() {
       durationHours,
       fromDurationHours: baselineSelected.remaining_hours,
       hoursPerDay: baselineSelected.hours_per_day,
+      ...(secondary ? { constraint2: secondary.constraint2, to2: secondary.day2 } : {}),
     };
     // One change per activity: editing replaces, it never stacks. The server
     // refuses two edits on one activity, and so should the thing that builds
@@ -300,6 +310,11 @@ export default function App() {
           durationHours: existing?.durationHours ?? null,
           fromDurationHours: baseline.remaining_hours,
           hoursPerDay: baseline.hours_per_day,
+          // A drag moves the primary date only; a secondary already
+          // proposed stays as it was.
+          ...(existing?.constraint2 !== undefined
+            ? { constraint2: existing.constraint2, to2: existing.to2 }
+            : {}),
         },
       ],
       links,
@@ -494,11 +509,25 @@ export default function App() {
             baseline={comparison}
             unrunEdits={unrun ? edits : []}
             changeNote={changeNote}
-            onSelect={setSelectedId}
+            onSelect={openActivity}
             onPush={push}
           />
-          <div className="side">
-            {/* The change set leads the column. It holds Reschedule, which is
+          <div className="side" ref={sideRef}>
+            {/* What was clicked comes first: a click on an activity, in the
+                table or the chart, is a request to see it. */}
+            {baselineSelected && (
+              <ActivityPanel
+                imported={baselineSelected}
+                now={current.find((a) => a.task_id === baselineSelected.task_id) ?? baselineSelected}
+                wbs={programme.wbs}
+                baseline={comparison?.activities.find((v) => v.key === baselineSelected.task_id) ?? null}
+                predecessorCount={programme.links.filter((l) => l.task_id === baselineSelected.task_id).length}
+                successorCount={programme.links.filter((l) => l.pred_task_id === baselineSelected.task_id).length}
+                onClose={() => setSelectedId(null)}
+              />
+            )}
+
+            {/* The change set leads the rest of the column. It holds Reschedule, which is
                 what a drag has just made necessary - below two other panels it
                 was off the bottom of the screen at the moment it was wanted. */}
             <ChangeSetPanel

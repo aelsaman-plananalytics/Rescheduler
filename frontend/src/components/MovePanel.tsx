@@ -8,11 +8,17 @@ import {
   constraintLabel,
   constraintSide,
   isDated,
+  secondaryOptions,
   type ConstraintType,
 } from "../constraints";
-import { formatDateTime, formatDays, toInputDate } from "../format";
+import { formatDateTime, toInputDate } from "../format";
 import type { Activity, PendingEdit } from "../types";
-import { STATUS_LABELS, TASK_TYPE_LABELS } from "../types";
+
+/** A change to the secondary constraint: set, or taken off with "CS_NONE". */
+export interface Secondary {
+  constraint2: ConstraintType;
+  day2: string | null;
+}
 
 interface Props {
   activity: Activity;
@@ -23,6 +29,7 @@ interface Props {
     anchor: "start" | "finish",
     constraint: ConstraintType | null,
     durationHours: number | null,
+    secondary?: Secondary,
   ) => void;
   onRemove: () => void;
   onReset: () => void;
@@ -58,6 +65,10 @@ export function MovePanel({
   const [end, setEnd] = useState<"start" | "finish">("start");
   const [day, setDay] = useState("");
   const [days, setDays] = useState("");
+  // The secondary as it will stand: the pending change's, else the
+  // activity's own. Null is none.
+  const [secondary, setSecondary] = useState<ConstraintType | null>(null);
+  const [day2, setDay2] = useState("");
 
   const anchor = constraintSide(constraint) ?? end;
   const needsDate = constraint === null || isDated(constraint);
@@ -89,10 +100,26 @@ export function MovePanel({
       setDay(toInputDate(activity.early_start));
       setDays(baselineDays);
     }
+    const ownSecondary = (activity.constraint2 ?? null) as ConstraintType | null;
+    if (pending?.constraint2 !== undefined) {
+      setSecondary(pending.constraint2 === "CS_NONE" ? null : pending.constraint2);
+      setDay2(pending.to2 ?? "");
+    } else {
+      setSecondary(ownSecondary);
+      setDay2(toInputDate(activity.constraint_date2 ?? null));
+    }
     // The pending change can also be edited from the change list, so the
     // panel follows it there too rather than offering a stale copy to save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activity.task_id, pending?.constraint, pending?.to, pending?.anchor, pending?.durationHours]);
+  }, [
+    activity.task_id,
+    pending?.constraint,
+    pending?.to,
+    pending?.anchor,
+    pending?.durationHours,
+    pending?.constraint2,
+    pending?.to2,
+  ]);
 
   // Switching ends starts the date again from that end, unless the pending
   // change is already about it.
@@ -123,8 +150,30 @@ export function MovePanel({
   // Without one, only a different date or duration is.
   const dateTo = constraint ? (needsDate ? day || null : null) : movedTo;
   const missingDate = constraint !== null && needsDate && !day;
-  const nothingToDo = constraint === null && movedTo === null && reduration === null;
   const option = options.find((o) => o.value === constraint);
+
+  // The secondary is offered beside the primary the activity will have: the
+  // one picked, or with none picked, its own - which a date alone leaves.
+  const primary =
+    constraint === "CS_NONE" ? null : (constraint ?? (activity.constraint as ConstraintType | null));
+  const secondaries = secondaryOptions(primary);
+  const ownSecondary = (activity.constraint2 ?? null) as ConstraintType | null;
+  const ownDay2 = toInputDate(activity.constraint_date2 ?? null);
+  // A secondary the new primary cannot have comes off with it.
+  const effectiveSecondary =
+    secondary && secondaries.some((o) => o.value === secondary) ? secondary : null;
+  const secondaryChanged =
+    effectiveSecondary !== ownSecondary || (effectiveSecondary !== null && day2 !== ownDay2);
+  const secondaryEdit: Secondary | undefined = secondaryChanged
+    ? effectiveSecondary
+      ? { constraint2: effectiveSecondary, day2: day2 || null }
+      : ownSecondary
+        ? { constraint2: "CS_NONE", day2: null }
+        : undefined
+    : undefined;
+  const missingDay2 = effectiveSecondary !== null && !day2;
+  const nothingToDo =
+    constraint === null && movedTo === null && reduration === null && !secondaryEdit;
 
   return (
     <section className="panel">
@@ -136,37 +185,10 @@ export function MovePanel({
       </header>
 
       <div className="selected-activity">
-        <p className="mono code">{activity.task_code}</p>
-        <p className="name">{activity.task_name}</p>
-        <dl>
-          <div>
-            <dt>Type</dt>
-            <dd>{TASK_TYPE_LABELS[activity.task_type] ?? activity.task_type}</dd>
-          </div>
-          <div>
-            <dt>Status</dt>
-            <dd>{STATUS_LABELS[activity.status] ?? activity.status}</dd>
-          </div>
-          <div>
-            <dt>Start</dt>
-            <dd className="mono">{formatDateTime(activity.early_start)}</dd>
-          </div>
-          <div>
-            <dt>Finish</dt>
-            <dd className="mono">{formatDateTime(activity.early_finish)}</dd>
-          </div>
-          <div>
-            <dt>Remaining</dt>
-            <dd className="mono">
-              {formatDays(activity.remaining_hours, perDay)}
-            </dd>
-          </div>
-          <div>
-            <dt>Total float</dt>
-            <dd className="mono">{formatDays(activity.total_float, perDay)}</dd>
-          </div>
-        </dl>
-        <p className="hint">Values as they stand in the imported programme.</p>
+        <p className="hint">
+          Changing <span className="mono">{activity.task_code}</span>, from its values in the
+          imported programme.
+        </p>
         {activity.constraint && (
           <p className="note">
             Already constrained: {constraintLabel(activity.constraint)}
@@ -174,13 +196,19 @@ export function MovePanel({
             Setting a constraint replaces it; a date with none leaves it in place.
           </p>
         )}
+        {activity.constraint2 && (
+          <p className="note">
+            Secondary: {constraintLabel(activity.constraint2)}
+            {activity.constraint_date2 ? ` on ${formatDateTime(activity.constraint_date2)}` : ""}.
+          </p>
+        )}
       </div>
 
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!nothingToDo && !invalid && !missingDate) {
-            onApply(dateTo, anchor, constraint, reduration);
+          if (!nothingToDo && !invalid && !missingDate && !missingDay2) {
+            onApply(dateTo, anchor, constraint, reduration, secondaryEdit);
           }
         }}
       >
@@ -234,6 +262,54 @@ export function MovePanel({
           </label>
         )}
 
+        {secondaries.length > 0 && (
+          <div className="secondary">
+            <label className="field">
+              <span>Secondary</span>
+              <select
+                value={effectiveSecondary ?? ""}
+                onChange={(e) => {
+                  const next = (e.target.value || null) as ConstraintType | null;
+                  setSecondary(next);
+                  if (next && !day2) {
+                    setDay2(
+                      toInputDate(
+                        constraintSide(next) === "start" ? activity.early_start : activity.early_finish,
+                      ),
+                    );
+                  }
+                }}
+                aria-label="Secondary constraint"
+              >
+                <option value="">None</option>
+                {secondaries.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {effectiveSecondary && (
+              <label className="field">
+                <span>{constraintSide(effectiveSecondary) === "start" ? "Start" : "Finish"}</span>
+                <input
+                  type="date"
+                  value={day2}
+                  onChange={(e) => setDay2(e.target.value)}
+                  aria-label="Secondary constraint date"
+                />
+              </label>
+            )}
+          </div>
+        )}
+        {ownSecondary && secondaries.length === 0 && constraint !== null && (
+          <p className="hint">
+            Its secondary constraint, {constraintLabel(ownSecondary)}, comes off with this one: a
+            secondary is the other limit of a window, so only an on-or-after or on-or-before
+            constraint can have one.
+          </p>
+        )}
+
         <label className="field">
           <span>Duration</span>
           <input
@@ -251,7 +327,10 @@ export function MovePanel({
         {needsDate && <p className="hint">{DATA_DATE_HINT}</p>}
 
         <div className="actions">
-          <button type="submit" disabled={busy || nothingToDo || invalid || missingDate}>
+          <button
+            type="submit"
+            disabled={busy || nothingToDo || invalid || missingDate || missingDay2}
+          >
             {busy ? "Rescheduling..." : pending ? "Update change" : "Add change"}
           </button>
           {pending && (

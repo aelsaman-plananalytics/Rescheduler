@@ -274,3 +274,93 @@ def test_taking_a_constraint_off_lets_the_logic_have_it():
 def test_taking_a_constraint_off_takes_no_date():
     with pytest.raises(ValueError, match="takes no date"):
         apply_edit(chain(), Edit("A", WED, constraint="CS_NONE"))
+
+
+# -- the secondary constraint --------------------------------------------
+
+FRI_PM = datetime(2027, 1, 8, 16, 0)
+
+
+def test_a_secondary_finish_on_or_before_caps_the_late_finish():
+    prog = programme([activity("A", duration=16), activity("LONG", duration=80)])
+    result, after = run(
+        prog,
+        # A finish picked as Tuesday arrives as the midnight that ends it,
+        # which is how the browser sends a finish day.
+        Edit("A", MON, constraint="CS_MSOA", constraint2="CS_MEOB", to2=datetime(2027, 1, 6)),
+    )
+    a = result.programme.activities["A"]
+    assert (a.cstr_type, a.cstr_type2) == ("CS_MSOA", "CS_MEOB")
+    # And snaps back to the end of that working day.
+    assert a.cstr_date2 == datetime(2027, 1, 5, 16, 0)
+    assert after["A"].late_finish == datetime(2027, 1, 5, 16, 0)
+    assert after["A"].total_float == 0
+
+
+def test_a_secondary_can_be_set_on_its_own_beside_the_existing_primary():
+    prog = programme([activity("A", duration=16, cstr_type="CS_MSOA", cstr_date=MON)])
+    result, _ = run(prog, Edit("A", constraint2="CS_MEOB", to2=FRI_PM))
+    a = result.programme.activities["A"]
+    assert (a.cstr_type, a.cstr_date, a.cstr_type2, a.cstr_date2) == (
+        "CS_MSOA", MON, "CS_MEOB", FRI_PM
+    )
+
+
+def test_a_secondary_can_be_taken_off_and_that_is_reported():
+    prog = programme([
+        activity("A", duration=16, cstr_type="CS_MSOA", cstr_date=MON,
+                 cstr_type2="CS_MEOB", cstr_date2=FRI_PM)
+    ])
+    result, _ = run(prog, Edit("A", constraint2="CS_NONE"))
+    assert result.programme.activities["A"].cstr_type2 is None
+    assert [(r.constraint, r.secondary) for r in result.replaced] == [("CS_MEOB", True)]
+
+
+def test_a_primary_that_cannot_have_a_secondary_takes_it_off():
+    prog = programme([
+        activity("A", duration=16, cstr_type="CS_MSOA", cstr_date=MON,
+                 cstr_type2="CS_MEOB", cstr_date2=FRI_PM)
+    ])
+    result, _ = run(prog, Edit("A", WED, constraint="CS_MANDSTART"))
+    assert result.programme.activities["A"].cstr_type2 is None
+    assert ("CS_MEOB", True) in [(r.constraint, r.secondary) for r in result.replaced]
+
+
+def test_an_edit_that_leaves_the_constraints_alone_keeps_the_secondary():
+    prog = programme([
+        activity("A", duration=16, cstr_type="CS_MSO", cstr_date=MON,
+                 cstr_type2="CS_MEOB", cstr_date2=FRI_PM)
+    ])
+    result, _ = run(prog, Edit("A", duration_hours=8.0))
+    assert result.programme.activities["A"].cstr_type2 == "CS_MEOB"
+
+
+@pytest.mark.parametrize(
+    "primary,secondary",
+    [("CS_MSOA", "CS_MEOA"), ("CS_MSOB", "CS_MEOB"), ("CS_MSO", "CS_MEOB"), ("CS_ALAP", "CS_MSOB")],
+)
+def test_a_secondary_must_be_the_other_limit_of_a_window(primary, secondary):
+    edit = Edit(
+        "A",
+        None if primary == "CS_ALAP" else MON,
+        constraint=primary,
+        constraint2=secondary,
+        to2=FRI_PM,
+    )
+    with pytest.raises(ValueError, match="cannot sit beside"):
+        apply_edit(chain(), edit)
+
+
+def test_a_secondary_needs_a_primary():
+    with pytest.raises(ValueError, match="no primary constraint"):
+        apply_edit(chain(), Edit("A", constraint2="CS_MEOB", to2=FRI_PM))
+
+
+def test_a_secondary_needs_a_date():
+    with pytest.raises(ValueError, match="needs a date"):
+        apply_edit(chain(), Edit("A", MON, constraint="CS_MSOA", constraint2="CS_MEOB"))
+
+
+def test_mandatory_is_never_a_secondary():
+    with pytest.raises(ValueError, match="cannot be a secondary"):
+        apply_edit(chain(), Edit("A", MON, constraint="CS_MSOA", constraint2="CS_MANDFIN", to2=FRI_PM))

@@ -145,18 +145,30 @@ export function ReportView({
             <tbody>
               {edits.flatMap((e) => {
                 const rows = [];
-                if (e.to || e.constraint) {
+                const secondary = e.constraint2
+                  ? e.constraint2 === "CS_NONE"
+                    ? "secondary constraint taken off"
+                    : `secondary ${constraintLabel(e.constraint2)} ${e.to2 ? formatDate(`${e.to2}T00:00:00`) : ""}`.trim()
+                  : null;
+                const dated = !!(e.to || e.constraint);
+                if (dated || secondary) {
                   rows.push(
                     <tr key={`${e.task_id}-date`}>
                       <td className="mono">{e.task_code}</td>
                       <td>{e.task_name}</td>
                       <td>
-                        {e.to ? (e.anchor === "start" ? "Start" : "Finish") : "Constraint"} (
-                        {constraintLabel(e.constraint)})
+                        {dated
+                          ? `${e.to ? (e.anchor === "start" ? "Start" : "Finish") : "Constraint"} (${constraintLabel(e.constraint)})`
+                          : "Secondary constraint"}
+                        {dated && secondary ? `; ${secondary}` : ""}
                       </td>
                       <td className="mono">{e.to ? formatDateTime(e.from) : ""}</td>
                       <td className="mono">
-                        {e.to ? formatDate(`${e.to}T00:00:00`) : constraintLabel(e.constraint)}
+                        {e.to
+                          ? formatDate(`${e.to}T00:00:00`)
+                          : dated
+                            ? constraintLabel(e.constraint)
+                            : secondary}
                       </td>
                     </tr>,
                   );
@@ -164,8 +176,8 @@ export function ReportView({
                 if (e.durationHours !== null) {
                   rows.push(
                     <tr key={`${e.task_id}-duration`}>
-                      <td className="mono">{e.to || e.constraint ? "" : e.task_code}</td>
-                      <td>{e.to || e.constraint ? "" : e.task_name}</td>
+                      <td className="mono">{dated || secondary ? "" : e.task_code}</td>
+                      <td>{dated || secondary ? "" : e.task_name}</td>
                       <td>Duration</td>
                       <td className="mono">
                         {formatDays(e.fromDurationHours, e.hoursPerDay)}

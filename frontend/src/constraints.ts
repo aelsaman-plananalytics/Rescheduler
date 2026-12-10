@@ -93,6 +93,17 @@ export const REMOVE: ConstraintOption = {
   hint: "Takes its constraint off. The reschedule then puts it wherever its logic and the data date allow.",
 };
 
+/**
+ * The secondary constraints P6 offers beside a primary: the other limit of a
+ * window - an earliest date with a latest one. Nothing else can have one.
+ */
+export function secondaryOptions(primary: string | null | undefined): ConstraintOption[] {
+  const earliest = ["CS_MSOA", "CS_MEOA"];
+  const latest = ["CS_MSOB", "CS_MEOB"];
+  const allowed = earliest.includes(primary ?? "") ? latest : latest.includes(primary ?? "") ? earliest : [];
+  return CONSTRAINT_OPTIONS.filter((o) => allowed.includes(o.value));
+}
+
 /** What happens to a date asked for with no constraint. */
 export const NO_CONSTRAINT_HINT =
   "No constraint, so the date will not stick: like F9 in P6, the reschedule puts it straight back where its logic and the data date allow. Pick a constraint to hold it.";

@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ReportView } from "./ReportView";
 import type {
   Activity,
+  Baseline,
   Diff,
   Limitation,
   PendingEdit,
@@ -409,5 +410,84 @@ describe("the document can be read here, and printed from here", () => {
     fireEvent(window, new Event("beforeprint"));
     unmount();
     expect(document.documentElement.classList.contains("gv-report-printing")).toBe(false);
+  });
+});
+
+describe("an imported P6 baseline", () => {
+  function measured(over: Partial<Baseline> = {}): Baseline {
+    return {
+      name: "baseline-rev3.xer",
+      data_date: "2026-06-01T00:00:00",
+      matched_count: 1,
+      added: [],
+      deleted: [],
+      bl_completion: "2027-11-12T16:00:00",
+      completion_variance_hours: -40,
+      activities: [
+        {
+          key: "1",
+          bl_start: "2027-11-08T08:00:00",
+          bl_finish: "2027-11-12T16:00:00",
+          start_variance_hours: -80,
+          finish_variance_hours: -80,
+        },
+      ],
+      wbs: [],
+      ...over,
+    };
+  }
+
+  function withBaseline(before = measured(), after = measured()) {
+    return render(
+      <ReportView
+        programme={programme()}
+        edits={[move]}
+        links={[]}
+        diff={diff({ baseline: after })}
+        baseline={before}
+        onClose={() => {}}
+      />,
+    );
+  }
+
+  it("names the baseline it was measured against", () => {
+    withBaseline();
+    expect(screen.getAllByText("baseline-rev3.xer").length).toBeGreaterThan(0);
+  });
+
+  it("gives where completion stood against it before and after", () => {
+    withBaseline(measured({ completion_variance_hours: 0 }), measured());
+    expect(screen.getByText(/The baseline completion is/)).toBeDefined();
+    expect(screen.getByText("0d")).toBeDefined();
+    expect(screen.getAllByText("-5d").length).toBeGreaterThan(0);
+  });
+
+  it("gives every moved activity its baseline dates and variance", () => {
+    withBaseline();
+    expect(screen.getByText("BL Start")).toBeDefined();
+    expect(screen.getByText("08 Nov 2027 08:00")).toBeDefined();
+    expect(screen.getByText("12 Nov 2027 16:00", { selector: "td" })).toBeDefined();
+    expect(screen.getByText("-10d")).toBeDefined();
+  });
+
+  it("states how the variance is measured", () => {
+    withBaseline();
+    expect(screen.getByText(/matched to this\s+programme by Activity ID/)).toBeDefined();
+  });
+
+  it("says nothing about a baseline when none is loaded", () => {
+    // A diff run before the baseline was removed still carries it.
+    render(
+      <ReportView
+        programme={programme()}
+        edits={[move]}
+        links={[]}
+        diff={diff({ baseline: measured() })}
+        baseline={null}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.queryByText("BL Start")).toBeNull();
+    expect(screen.queryByText(/The baseline completion is/)).toBeNull();
   });
 });

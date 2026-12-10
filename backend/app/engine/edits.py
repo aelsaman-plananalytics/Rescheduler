@@ -22,6 +22,13 @@ primary constraint, and that is reported (`Replaced`), never dropped silently.
 `CS_NONE` takes the primary constraint off, and the reschedule then puts the
 activity wherever its logic and the data date allow.
 
+A secondary constraint is set the same way, alongside the primary. As P6
+allows it, it is only one of the four "on or before / on or after" kinds, and
+only paired with a primary of the other direction - an earliest date with a
+latest one - so that together they make a window. A primary changed to
+something that can no longer have a secondary takes the secondary off, and
+that is reported too.
+
 Several edits apply together, in one pass. Applying them one at a time and
 rescheduling between each would be a different question - and the wrong one,
 since a change event is a set of things that happen, not a sequence of
@@ -40,6 +47,8 @@ __all__ = [
     "CONSTRAINTS",
     "CONSTRAINT_LABELS",
     "REMOVE",
+    "SECONDARY_CONSTRAINTS",
+    "secondary_allowed",
     "Edit",
     "EditResult",
     "LinkEdit",
@@ -57,6 +66,20 @@ ALAP = "CS_ALAP"
 CONSTRAINTS = _START_CONSTRAINTS + _FINISH_CONSTRAINTS + (ALAP,)
 # Not a P6 constraint: what an edit says to take the existing one off.
 REMOVE = "CS_NONE"
+# A secondary constraint is a limit the other way from the primary: an
+# earliest date paired with a latest one.
+_EARLIEST = ("CS_MSOA", "CS_MEOA")
+_LATEST = ("CS_MSOB", "CS_MEOB")
+SECONDARY_CONSTRAINTS = _EARLIEST + _LATEST
+
+
+def secondary_allowed(primary: str | None) -> tuple[str, ...]:
+    """The secondary constraints P6 offers beside a given primary."""
+    if primary in _EARLIEST:
+        return _LATEST
+    if primary in _LATEST:
+        return _EARLIEST
+    return ()
 # What P6 calls each one on screen.
 CONSTRAINT_LABELS = {
     "CS_MSO": "Start On",
@@ -89,6 +112,14 @@ class Edit:
     constraint: str | None = None
     duration_hours: float | None = None
     snap_to_working_time: bool = True
+    # The secondary constraint and its date. Its end of the activity follows
+    # from its kind, so it needs no anchor of its own.
+    constraint2: str | None = None
+    to2: datetime | None = None
+
+    @property
+    def constrains_secondary(self) -> bool:
+        return self.constraint2 is not None
 
     @property
     def moves(self) -> bool:
@@ -137,6 +168,7 @@ class Replaced:
     constraint: str
     # None for as late as possible, which has no date.
     date: datetime | None
+    secondary: bool = False
 
 
 @dataclass(frozen=True)
@@ -231,6 +263,35 @@ def apply_edits(programme: Programme, edits=(), links=()) -> EditResult:
                 )
             )
 
+        # The secondary: set, taken off, or no longer possible beside a primary
+        # this edit has just changed. One read from the file is left alone
+        # unless the edit touches the constraints - P6 put it there.
+        primary = fields.get("cstr_type", target.cstr_type)
+        if edit.constrains_secondary or (
+            edit.constrains
+            and target.cstr_type2
+            and target.cstr_type2 not in secondary_allowed(primary)
+        ):
+            if target.cstr_type2:
+                replaced.append(
+                    Replaced(
+                        task_id=target.task_id,
+                        task_code=target.task_code,
+                        constraint=target.cstr_type2,
+                        date=target.cstr_date2,
+                        secondary=True,
+                    )
+                )
+            if edit.constraint2 in SECONDARY_CONSTRAINTS:
+                fields["cstr_type2"] = edit.constraint2
+                fields["cstr_date2"] = _snap(
+                    programme, calendars, target, edit.to2, _side(edit.constraint2),
+                    edit.snap_to_working_time,
+                )
+            else:
+                fields["cstr_type2"] = None
+                fields["cstr_date2"] = None
+
         if edit.redurations:
             fields["remain_drtn_hr_cnt"] = edit.duration_hours
             # P6 keeps the original duration in step on work that has not
@@ -323,11 +384,17 @@ def _check(programme: Programme, edits) -> None:
         if edit.task_id not in programme.activities:
             raise KeyError(f"no activity {edit.task_id!r} in this programme")
         code = programme.activities[edit.task_id].task_code
-        if not edit.moves and not edit.redurations and not edit.constrains:
+        if (
+            not edit.moves
+            and not edit.redurations
+            and not edit.constrains
+            and not edit.constrains_secondary
+        ):
             raise ValueError(
                 f"the edit to {code} changes nothing: it needs a date, a "
                 "constraint, a duration, or a combination"
             )
+        _check_secondary(programme.activities[edit.task_id], edit, code)
         if edit.anchor not in ("start", "finish"):
             raise ValueError(f"anchor must be 'start' or 'finish', not {edit.anchor!r}")
         if edit.duration_hours is not None:
@@ -370,6 +437,60 @@ def _check(programme: Programme, edits) -> None:
                 "change the existing edit rather than adding another"
             )
         seen.add(edit.task_id)
+
+
+def _check_secondary(target: Activity, edit: Edit, code: str) -> None:
+    if edit.to2 is not None and edit.constraint2 is None:
+        raise ValueError(f"a secondary date on {code} needs a secondary constraint")
+    if edit.constraint2 is None or edit.constraint2 == REMOVE:
+        if edit.to2 is not None:
+            raise ValueError(f"taking the secondary constraint off {code} takes no date")
+        return
+    if edit.constraint2 not in SECONDARY_CONSTRAINTS:
+        raise ValueError(
+            f"{edit.constraint2!r} cannot be a secondary constraint; use one of "
+            f"{', '.join(SECONDARY_CONSTRAINTS)}"
+        )
+    if edit.to2 is None:
+        raise ValueError(f"a secondary {edit.constraint2} constraint on {code} needs a date")
+    primary = (
+        None
+        if edit.constraint == REMOVE
+        else edit.constraint
+        if edit.constraint is not None
+        else target.cstr_type
+    )
+    allowed = secondary_allowed(primary)
+    if edit.constraint2 not in allowed:
+        raise ValueError(
+            f"{edit.constraint2} cannot sit beside "
+            f"{CONSTRAINT_LABELS.get(primary, 'no primary constraint') if primary else 'no primary constraint'} "
+            f"on {code}: a secondary constraint is the other limit of a window, so it "
+            "needs a primary of on-or-after or on-or-before the other way"
+        )
+
+
+def _side(constraint: str) -> str:
+    return "start" if constraint in _START_CONSTRAINTS else "finish"
+
+
+def _snap(
+    programme: Programme,
+    calendars: dict[str, WorkCalendar],
+    target: Activity,
+    when: datetime,
+    anchor: str,
+    snap: bool,
+) -> datetime:
+    """A picked day as a working instant: see _constraint_date."""
+    if not snap:
+        return when
+    calendar = calendars.get(target.clndr_id or programme.project.clndr_id)
+    if calendar is None:
+        return when
+    if anchor == "start":
+        return calendar.next_working_start(when)
+    return calendar.previous_working_finish(when)
 
 
 def _constraint_date(

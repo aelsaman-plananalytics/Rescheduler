@@ -256,3 +256,22 @@ describe("grouping engine", () => {
     expect(tree.filter((n) => n.groupedBy === "WBS").length).toBe(2);
   });
 });
+
+describe("an imported P6 baseline", () => {
+  const figures = { start: "2026-07-01", finish: "2026-12-01", startVarianceDays: 0, finishVarianceDays: -5 };
+
+  test("a WBS group carries its node's baseline figures", () => {
+    const nodes = WBS_NODES.map((n) => (n.id === "W4" ? { ...n, baseline: figures } : n));
+    const tree = buildGroupTree(ACTIVITIES, nodes, ["WBS"]);
+    const drainage = tree.find((g) => g.label === "Drainage")!;
+    const civil = tree.find((g) => g.label === "Civil")!;
+    expect(drainage.baseline).toEqual(figures);
+    expect(civil.baseline).toBeUndefined();
+  });
+
+  test("a group by anything else carries none", () => {
+    const nodes = WBS_NODES.map((n) => ({ ...n, baseline: figures }));
+    const tree = buildGroupTree(ACTIVITIES, nodes, ["Discipline"]);
+    expect(tree.every((g) => g.baseline === undefined)).toBe(true);
+  });
+});

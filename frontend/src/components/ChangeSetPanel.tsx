@@ -1,4 +1,4 @@
-import { isMandatory } from "../constraints";
+import { constraintLabel, isMandatory } from "../constraints";
 import { formatDate, formatDateTime, formatDays } from "../format";
 import { ConstraintPicker, type ConstraintChange } from "./ConstraintPicker";
 import type { PendingEdit, PendingLink } from "../types";
@@ -102,6 +102,13 @@ export function ChangeSetPanel({
                   disabled={busy}
                   onChange={(change) => onConstraintChange(e.task_id, change)}
                 />
+              </div>
+            )}
+            {e.constraint2 && (
+              <div className="changeset-when muted">
+                {e.constraint2 === "CS_NONE"
+                  ? "Secondary constraint taken off"
+                  : `Secondary: ${constraintLabel(e.constraint2)} ${e.to2 ? formatDate(`${e.to2}T00:00:00`) : ""}`}
               </div>
             )}
             {e.to && !e.constraint && (

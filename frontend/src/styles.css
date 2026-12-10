@@ -1521,3 +1521,44 @@ button {
   font-weight: 700;
   color: #b42318;
 }
+
+/* The details of the activity last clicked, at the head of the side column. */
+.activity-panel .name {
+  font-weight: 600;
+  margin: 2px 0;
+}
+
+.activity-panel .wbs-path {
+  font-size: 12px;
+  margin: 0 0 8px;
+}
+
+.activity-panel h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+
+.activity-panel .details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.activity-panel .details div {
+  display: flex;
+  flex-direction: column;
+}
+
+.activity-panel .details dt {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+}
+
+.activity-panel .details dd {
+  margin: 0 0 6px;
+}

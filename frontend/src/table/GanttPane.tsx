@@ -72,6 +72,9 @@ interface GanttPaneProps {
    * working instant on the activity's own calendar is the engine's business.
    */
   onPush?: (activityId: string, days: number) => void;
+  /** A click on an activity's bar, or anywhere along its row in the chart:
+   * opens it, exactly as a click on its row in the table does. */
+  onActivityClick?: (activityId: string) => void;
 }
 
 export function GanttPane({
@@ -90,6 +93,7 @@ export function GanttPane({
   showLogic,
   onWheelVertical,
   onPush,
+  onActivityClick,
 }: GanttPaneProps) {
   const bodyHeight = paneHeight - headerHeight;
   const dataDateX = domain && dataDate ? dateToX(dataDate, domain, chartWidthPx) : null;
@@ -216,6 +220,7 @@ export function GanttPane({
                   domain={domain}
                   chartWidthPx={chartWidthPx}
                   colours={colours}
+                  onClick={onActivityClick}
                   dragDx={
                     drag && row.kind === "activity" && row.activity.activityId === drag.activityId
                       ? drag.dx
@@ -278,6 +283,7 @@ function GanttRow({
   colours,
   dragDx,
   onGrab,
+  onClick,
 }: {
   row: FlatRow;
   rowIndex: number;
@@ -289,6 +295,7 @@ function GanttRow({
   /** Live offset while this row's bar is being dragged. */
   dragDx: number;
   onGrab?: (activityId: string, clientX: number) => void;
+  onClick?: (activityId: string) => void;
 }) {
   const isGroup = row.kind === "group";
   const bars = isGroup ? row.node.summaryBars : row.activity.bars ?? [];
@@ -313,7 +320,18 @@ function GanttRow({
       // scroll offset, and every naive check of "did it move" passes.
       data-gv-row={row.kind === "activity" ? row.activity.activityId : row.node.id}
       data-gv-row-index={rowIndex}
-      style={{ position: "absolute", left: 0, top, height: rowHeight, width: chartWidthPx }}
+      // A click opens the activity; a drag is told apart by distance in the
+      // pane's own handler, and a drag that ends still over the bar opening
+      // the activity it just moved is what anyone would expect anyway.
+      onClick={!isGroup && onClick ? () => onClick(row.activity.activityId) : undefined}
+      style={{
+        position: "absolute",
+        left: 0,
+        top,
+        height: rowHeight,
+        width: chartWidthPx,
+        cursor: !isGroup && onClick ? "pointer" : undefined,
+      }}
     >
       {bars.map((bar, i) => {
         const x1 = dateToX(bar.start, domain, chartWidthPx);

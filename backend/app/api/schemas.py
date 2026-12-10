@@ -40,6 +40,8 @@ class ActivityOut(BaseModel):
     is_critical: bool
     constraint: str | None
     constraint_date: datetime | None
+    constraint2: str | None = None
+    constraint_date2: datetime | None = None
 
     @classmethod
     def build(
@@ -68,6 +70,8 @@ class ActivityOut(BaseModel):
             is_critical=computed.is_critical,
             constraint=activity.cstr_type,
             constraint_date=activity.cstr_date,
+            constraint2=activity.cstr_type2,
+            constraint_date2=activity.cstr_date2,
         )
 
 def _percent_complete(activity: Activity) -> float | None:
@@ -209,6 +213,9 @@ class EditIn(BaseModel):
     anchor: str = "start"
     constraint: str | None = None
     duration_hours: float | None = None
+    # The secondary constraint, and the date it holds.
+    constraint2: str | None = None
+    to2: datetime | None = None
 
 
 class LinkIn(BaseModel):
@@ -301,6 +308,7 @@ class ForceOut(BaseModel):
     def build(cls, f: Force) -> "ForceOut":
         return cls(**f.__dict__)
 
+
 class CriticalForceOut(BaseModel):
     """Which of a milestone's predecessors can bring it in, and by how much."""
 
@@ -326,6 +334,7 @@ class CriticalForceOut(BaseModel):
             forces=[ForceOut.build(f) for f in result.forces],
             off_path=result.off_path,
         )
+
 
 class CriticalForceJobOut(BaseModel):
     """A critical force run in the background, and how far it has got."""
@@ -456,7 +465,8 @@ class DiffOut(BaseModel):
             slip_hours=diff.completion_slip_hours,
             slip_days=diff.completion_slip_days,
             replaced_constraints=[
-                f"{r.task_code}: {CONSTRAINT_LABELS.get(r.constraint, r.constraint)}"
+                f"{r.task_code}: {'secondary ' if r.secondary else ''}"
+                f"{CONSTRAINT_LABELS.get(r.constraint, r.constraint)}"
                 + (f" {r.date:%Y-%m-%d %H:%M}" if r.date else "")
                 for r in replaced
             ],

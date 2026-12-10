@@ -1532,6 +1532,15 @@ export function ScheduleTable({
 
         <GanttPane
           onPush={onPush}
+          onActivityClick={
+            onActivityClick &&
+            ((activityId) => {
+              const row = rows.find(
+                (r) => r.kind === "activity" && r.activity.activityId === activityId,
+              );
+              if (row?.kind === "activity") onActivityClick(row.activity);
+            })
+          }
           rows={rows}
           domain={chartDomain}
           chartWidthPx={chartWidthPx}

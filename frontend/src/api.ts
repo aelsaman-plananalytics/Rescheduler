@@ -7,7 +7,7 @@ import type {
   PendingLink,
   Programme,
 } from "./types";
-import { isDated } from "./constraints";
+import { constraintSide, isDated } from "./constraints";
 import { addDays } from "./format";
 
 /** Vite proxies /api to the backend in development (see vite.config.ts). */
@@ -127,6 +127,11 @@ export async function applyChanges(
           // Null is a real answer: no constraint, so the backend lets the
           // reschedule put the activity back, as P6 would.
           constraint: e.constraint,
+          constraint2: e.constraint2 ?? null,
+          to2:
+            e.constraint2 && e.constraint2 !== "CS_NONE" && e.to2
+              ? toInstant(e.to2, constraintSide(e.constraint2) ?? "start")
+              : null,
           duration_hours: e.durationHours,
         })),
         links: links.map((l) => ({

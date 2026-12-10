@@ -211,9 +211,8 @@ describe("baseline and variance columns", () => {
   });
 
   it("signs variance, because the sign is the whole message", () => {
-    // Positive is later than baseline - the matcher reports current relative
-    // to baseline - and an unsigned "5d" is ambiguous in the one direction
-    // that matters.
+    // P6's sign: baseline minus current, so negative is behind - and an
+    // unsigned "5d" is ambiguous in the one direction that matters.
     expect(column("finishVariance").value(activityRow({ finishVarianceDays: 5 }))).toBe("+5d");
     expect(column("finishVariance").value(activityRow({ finishVarianceDays: -3 }))).toBe("-3d");
   });
@@ -227,6 +226,30 @@ describe("baseline and variance columns", () => {
     // must not render the same.
     expect(column("startVariance").value(activityRow({ startVarianceDays: 0 }))).toBe("0d");
     expect(column("startVariance").value(activityRow({}))).toBe("");
+  });
+
+  it("gives a WBS group its own baseline figures once a P6 baseline is loaded", () => {
+    const row = groupRow({
+      summaryBars: [{ role: "baseline", start: "2026-07-01", finish: "2026-09-30" }],
+      baseline: {
+        start: "2026-06-01",
+        finish: "2026-10-30",
+        startVarianceDays: 0,
+        finishVarianceDays: -12.5,
+      },
+    });
+    // The server's whole-branch figures win over the rolled-up bar.
+    expect(column("baselineStart").value(row)).toBe("01-06-2026");
+    expect(column("baselineFinish").value(row)).toBe("30-10-2026");
+    expect(column("startVariance").value(row)).toBe("0d");
+    expect(column("finishVariance").value(row)).toBe("-12.5d");
+  });
+
+  it("gives any other group no variance", () => {
+    const row = groupRow({
+      summaryBars: [{ role: "baseline", start: "2026-07-01", finish: "2026-09-30" }],
+    });
+    expect(column("finishVariance").value(row)).toBe("");
   });
 
   it("gives a group its rolled-up baseline span", () => {
