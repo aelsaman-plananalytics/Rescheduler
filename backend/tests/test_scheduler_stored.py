@@ -81,11 +81,24 @@ def test_the_project_finish_is_the_one_recorded(computed, stored):
     assert computed.project_finish == stored.project.scd_end_date
 
 
-def test_the_critical_path_is_the_one_flagged(computed, unfinished, stored):
+def test_the_critical_path_is_the_stored_one(computed, unfinished, stored):
+    """Critical by total float means float at or under the project's
+    threshold, so it is checked against P6's stored float.
+
+    Not against `driving_path_flag`: that is P6's Longest Path column, a
+    different set. On Programme A the two happened to coincide; on a later
+    export (decision 93) P6 flags 71 activities on the longest path and 55
+    are critical by float.
+    """
     if stored.project.critical_path_type not in (None, "CT_TotFloat"):
-        pytest.skip("critical here is the longest path, which driving_path_flag records differently")
+        pytest.skip("critical here is the longest path")
+    threshold = stored.project.critical_drtn_hr_cnt or 0.0
     ours = sorted(a.task_code for a in unfinished if computed[a.task_id].is_critical)
-    theirs = sorted(a.task_code for a in unfinished if a.p6.driving_path_flag)
+    theirs = sorted(
+        a.task_code
+        for a in unfinished
+        if a.p6.total_float_hr_cnt is not None and a.p6.total_float_hr_cnt <= threshold
+    )
     assert ours == theirs
 
 

@@ -92,7 +92,7 @@ class Schedule:
     longest_path: set[str] = field(default_factory=set)
     # The predecessors that set each activity's early dates. Empty where
     # nothing upstream did: the activity sits at the data date, or a
-    # constraint holds it
+    # constraint holds it.
     driving: dict[str, set[str]] = field(default_factory=dict)
 
     def __getitem__(self, task_id: str) -> ScheduledActivity:
@@ -465,12 +465,27 @@ class _Scheduler:
         hours over a night and sixty-three over a weekend. A constraint date
         that is already a working instant is left alone, which is what the
         two at 16:00 in decision 72 showed and what this still does.
+
+        **Work with a duration goes the other way.** A task carrying the same
+        17:00 `CS_MEOA` on the same 16:00 calendar finishes at 16:00 that day
+        in P6, not the next morning (decision 93, a fourth programme). Both
+        follow from one rule: P6 counts the duration back from the constraint
+        date and schedules forward from there. Eight hours back from 17:00 is
+        08:00, and eight forward again ends at 16:00 - the last working
+        instant before the date. A milestone has no duration to count back,
+        so it starts at 17:00, which is not working time, and moves to the
+        next working morning.
         """
+        duration = self.duration_of(a)
         for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
             if not kind or not when or kind not in _FINISH_CONSTRAINTS_EARLY:
                 continue
             if not self._at_shift_end(cal, when) and not cal.is_working(when):
-                when = cal.next_working_start(when)
+                when = (
+                    cal.previous_working_finish(when)
+                    if duration > 0
+                    else cal.next_working_start(when)
+                )
             if kind in _HARD or kind == "CS_MEO" or when > early_finish:
                 early_finish = when
         return early_finish
@@ -783,6 +798,25 @@ class _Scheduler:
             if anchor is not None:
                 moment = cal.previous_working_finish(self._offset(lag_cal, anchor, lag))
                 late = moment if late is None else max(late, moment)
+        # A predecessor can close the period too: finish-to-finish from the
+        # work it tracks, where P6 hangs a level of effort's finish on its
+        # predecessors rather than on a successor. Its late finish then runs
+        # to the latest of theirs, not to the end of the programme as an open
+        # end's would (decision 93: four with no successors, all four exact).
+        for rel in self.network.predecessors_of(a.task_id):
+            if rel.pred_type not in ("PR_FF", "PR_SF"):
+                continue
+            pred = self.activities.get(rel.pred_task_id)
+            if pred is None:
+                continue
+            p = self.result.activities[pred.task_id]
+            anchor = p.late_finish if rel.pred_type == "PR_FF" else p.late_start
+            if anchor is not None:
+                lag_cal = self.lag_calendar(rel, pred, a)
+                moment = cal.previous_working_finish(
+                    self._offset(lag_cal, anchor, rel.lag_hr_cnt or 0.0)
+                )
+                late = moment if late is None else max(late, moment)
         if early is not None and not a.is_complete:
             out.early_finish = early
         if late is not None:
@@ -1058,6 +1092,12 @@ class _Scheduler:
         slack = self._successor_slack(a, cal, out)
         if slack is not None:
             return max(0.0, slack)
+        # A level of effort with nothing after it has none: it measures a
+        # period, it does not hold anything up, and P6 reports 0 for every one
+        # of the four in decision 93 - not the run to the project finish that
+        # an ordinary open end gets.
+        if a.task_type == "TT_LOE":
+            return 0.0
         # Nothing downstream to be early for, so the slack runs to the end of
         # the programme. Returning total float instead looks equivalent and is
         # not: an open end held by a finish constraint has no total float at

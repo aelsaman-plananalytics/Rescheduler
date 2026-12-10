@@ -387,6 +387,21 @@ def excel_serial_to_date(serial: int | str) -> date:
     return _EXCEL_EPOCH + timedelta(days=int(serial))
 
 
+def _clock(text: str) -> time:
+    """A shift time as P6 writes it: "08:00", and in some exports "8:00".
+
+    The one-digit hour is not ISO, and `time.fromisoformat` refuses it - which
+    used to drop the shift without a word. On a calendar of 8:00-12:00 and
+    13:00-17:00 that left only the afternoon, so every activity on it took
+    twice as long and started at 13:00, and the whole programme was wrong
+    while looking entirely plausible.
+    """
+    hours, sep, minutes = text.strip().partition(":")
+    if not sep or not hours.isdigit() or not minutes.isdigit() or len(minutes) != 2:
+        raise ValueError(f"not a time of day: {text!r}")
+    return time(int(hours), int(minutes))
+
+
 def _shifts_from(node: Node) -> tuple[Shift, ...]:
     """Read a day's or an exception's shift children."""
     shifts: list[Shift] = []
@@ -396,7 +411,7 @@ def _shifts_from(node: Node) -> tuple[Shift, ...]:
         if not start or not finish:
             continue
         try:
-            shift = Shift(time.fromisoformat(start), time.fromisoformat(finish))
+            shift = Shift(_clock(start), _clock(finish))
         except ValueError:
             continue
         if shift.finish <= shift.start and not shift.ends_at_midnight:

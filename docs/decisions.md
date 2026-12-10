@@ -1126,3 +1126,15 @@ A click on an activity's row in the table, or its bar or row in the chart, opens
 ## 92. One instance, in memory
 
 Programmes, change sets and critical force jobs are held in the server's memory. On Render that means one instance - a second would not see what the first was given - and a restart or an idle sleep loses them, so the programme has to be imported again. Persisting them is a real piece of work, deferred until it is needed.
+
+## 93. A fourth programme: one calendar read wrong, two P6 rules found
+
+A real export of 533 unfinished activities, five calendars and four level-of-effort activities, rescheduled unchanged and compared against P6's own stored results. Before this, 450 of the 533 had the wrong float and 525 the wrong early start. Now every one matches - all four dates, both floats, the project finish and the critical activities - and the checks in `test_scheduler_stored.py` pass against it. Each finding is pinned on a small synthetic network in `test_fourth_programme.py`, so it stays fixed without the programme in the repository.
+
+**Almost all of it was one calendar.** Its shifts were written `s|8:00|f|12:00` - a one-digit hour, not ISO - and `time.fromisoformat` refused it, so the shift was dropped without a word. The calendar was left with its afternoon only, every activity on it took twice as long and started at 13:00, and the whole programme was wrong while looking entirely plausible. Shift times are now read as hours and minutes, with or without the leading zero. The silent skip on a malformed shift is the reason this hid; it remains for shifts that are genuinely unreadable.
+
+**A task with a finish constraint after the working day finishes at the end of that day.** A `CS_MEOA` at 17:00 on a calendar whose day ends at 16:00 puts an eight-hour task's finish at 16:00 that day, where decision 78's milestones with the same constraint went to the next morning. One rule covers both: P6 counts the duration back from the constraint date and schedules forward from there. A milestone has no duration to count back, so it starts at 17:00 and rolls forward; a task's finish lands on the last working instant before the date.
+
+**A level of effort can hang its finish on its predecessors.** Programme C's level-of-effort activities took their finish from successors. These four have none: they are tied finish-to-finish to the work they track. P6 gives each a late finish equal to the latest of those predecessors' - not the project finish an ordinary open end runs to - and a free float of zero.
+
+**And one test was checking the wrong column.** It compared critical activities against `driving_path_flag`, which is P6's Longest Path column. On Programme A the two coincided; here P6 flags 71 activities on the longest path and 55 are critical by total float. Critical is now checked against the stored float. The longest path itself still differs from P6's on this programme - 52 activities against 71 - which matters only to a programme that defines critical by longest path, and is not settled yet.
