@@ -301,9 +301,9 @@ def _upstream(task_id: str, edges: dict[str, set[str]]) -> set[str]:
 
 def _skip_reason(pred) -> str | None:
     if pred.is_complete:
-        return "complete"
+        return "the activity is complete"
     if pred.task_type in SPANNING:
-        return "its duration is whatever it spans"
+        return "the activities that it spans set its duration"
     if not pred.remain_drtn_hr_cnt:
-        return "no duration left to take away"
+        return "the activity has no remaining duration"
     return None

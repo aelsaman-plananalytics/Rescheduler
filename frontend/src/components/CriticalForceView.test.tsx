@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { CriticalForceView, specialCase } from "./CriticalForceView";
@@ -93,18 +93,18 @@ const show = (r: CriticalForce) =>
 describe("the critical force report", () => {
   it("leads with the biggest impact", () => {
     show(result([force({}), force({ task_id: "b", task_code: "PA-200", pull_hours: 0 })]));
-    expect(screen.getByText("PA-100 Pour slab brings PA-1730 in by 3d")).toBeDefined();
-    expect(screen.getByText(/1 of 2 activities tested/)).toBeDefined();
+    expect(screen.getByText("PA-100 Pour slab: PA-1730 finishes 3d earlier.")).toBeDefined();
+    expect(screen.getByText(/1 of 2 activities make it finish earlier/)).toBeDefined();
   });
 
   it("says the figures do not add up", () => {
     show(result([force({})]));
-    expect(screen.getByText("These figures do not add up.")).toBeDefined();
+    expect(screen.getByText("Do not add these values.")).toBeDefined();
   });
 
   it("ranks what brings it in, in days, with what holds it next", () => {
     show(result([force({})]));
-    expect(screen.getByText("What brings it in")).toBeDefined();
+    expect(screen.getByText("Activities that make the milestone finish earlier")).toBeDefined();
     expect(screen.getAllByText("3d").length).toBeGreaterThan(0);
     expect(screen.getByText("PA-200")).toBeDefined();
   });
@@ -116,20 +116,20 @@ describe("the critical force report", () => {
         force({ task_id: "b", task_code: "PA-200", pull_hours: 0, held_by: ["PA-100"], case: "separate_chains" }),
       ]),
     );
-    expect(screen.getByText("Nothing on its own brings PA-1730 in")).toBeDefined();
+    expect(screen.getByText("No single activity makes PA-1730 finish earlier.")).toBeDefined();
     expect(screen.getByText("Special cases")).toBeDefined();
-    expect(screen.getByText(/2 did not, and each is explained under Special cases/)).toBeDefined();
-    expect(screen.getAllByText(/never meet before the data date/)).toHaveLength(2);
+    expect(screen.getByText(/2 activities do not. The Special cases section gives the cause for each/)).toBeDefined();
+    expect(screen.getAllByText(/do not meet before the data date/)).toHaveLength(2);
   });
 
   it("lists what was on the path but could not be tested, and why", () => {
-    show(result([force({}), force({ task_id: "c", task_code: "PA-300", pull_hours: null, skipped: "no duration left to take away" })]));
-    expect(screen.getByText("No duration left to take away")).toBeDefined();
+    show(result([force({}), force({ task_id: "c", task_code: "PA-300", pull_hours: null, skipped: "the activity has no remaining duration" })]));
+    expect(screen.getByText("The activity has no remaining duration.")).toBeDefined();
   });
 
   it("states how many upstream activities were left untested and why that is safe", () => {
     show(result([force({})]));
-    expect(screen.getByText(/12 other activities sit upstream/)).toBeDefined();
+    expect(screen.getByText(/12 other activities are before the milestone/)).toBeDefined();
   });
 });
 
@@ -142,7 +142,7 @@ describe("each special case", () => {
       pull,
     );
     expect(text).toBe(
-      "Runs in parallel with PA-200, which still holds the milestone. Both chains run back to PA-050: cut that instead, which moves both at once (PA-050 brings it in by 4d).",
+      "This activity is parallel to PA-200. PA-200 still holds the milestone. These chains start from PA-050. Set that activity to zero instead. This moves all the chains together. PA-050: the milestone finishes 4d earlier.",
     );
   });
 
@@ -151,7 +151,7 @@ describe("each special case", () => {
       force({ pull_hours: 0, held_by: ["PA-200"], case: "uncuttable_root", meets_at: ["PA-010"] }),
       pull,
     );
-    expect(text).toMatch(/meet at PA-010, which has no duration to cut/);
+    expect(text).toMatch(/start from PA-010\. PA-010 has no duration to decrease/);
   });
 
   it("says when the chains never meet", () => {
@@ -159,7 +159,7 @@ describe("each special case", () => {
       force({ pull_hours: 0, held_by: ["PA-200"], case: "separate_chains" }),
       pull,
     );
-    expect(text).toMatch(/never meet before the data date, so only cutting both together/);
+    expect(text).toMatch(/do not meet before the data date\. Decrease all the chains together/);
   });
 
   it("says when the milestone's constraint takes over", () => {
@@ -167,6 +167,22 @@ describe("each special case", () => {
       force({ pull_hours: 0, held_by: [], held_by_constraint: true, case: "constraint" }),
       pull,
     );
-    expect(text).toMatch(/^The milestone's own constraint holds it/);
+    expect(text).toMatch(/the milestone constraint holds the milestone/);
+  });
+});
+
+describe("printing the critical force report", () => {
+  it("puts the report print layout on while the browser prints, so the whole report prints", () => {
+    show(result([force({})]));
+    const root = document.documentElement;
+    expect(root.classList.contains("gv-report-printing")).toBe(false);
+    act(() => {
+      window.dispatchEvent(new Event("beforeprint"));
+    });
+    expect(root.classList.contains("gv-report-printing")).toBe(true);
+    act(() => {
+      window.dispatchEvent(new Event("afterprint"));
+    });
+    expect(root.classList.contains("gv-report-printing")).toBe(false);
   });
 });

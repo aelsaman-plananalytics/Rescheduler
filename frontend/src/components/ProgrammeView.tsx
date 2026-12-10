@@ -155,6 +155,9 @@ export function ProgrammeView({
   // bottom of a page that does not scroll, and the end of the programme
   // could not be reached at all.
   const gridBox = useRef<HTMLDivElement>(null);
+  // The table's own controls (expand/collapse, export, columns) are drawn
+  // into this slot so the whole toolbar is one row rather than two.
+  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
   const [gridHeight, setGridHeight] = useState(available);
   useEffect(() => {
     const box = gridBox.current;
@@ -313,6 +316,10 @@ export function ProgrammeView({
           onChange={setGroupBy}
         />
 
+        <span className="tb-sep" aria-hidden="true" />
+        <div ref={setToolbarSlot} style={{ display: "contents" }} />
+        <span className="tb-sep" aria-hidden="true" />
+
         <button
           className="gv-button gv-button-secondary"
           aria-pressed={selecting}
@@ -330,7 +337,7 @@ export function ProgrammeView({
         </button>
 
         {selecting && (
-          <div className="field" style={{ gap: 4 }}>
+          <div className="field tb-paint" style={{ gap: 4 }}>
             <span>Paint</span>
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
               {COLOUR_PALETTE.map((entry) => (
@@ -363,19 +370,10 @@ export function ProgrammeView({
           </div>
         )}
 
-        <button className="gv-button gv-button-secondary" onClick={() => window.print()}>
-          Print
-        </button>
-        <button
-          className="gv-button gv-button-secondary"
-          onClick={() => setPrintPreview(true)}
-        >
-          Preview
-        </button>
+        <span className="tb-spacer" aria-hidden="true" />
 
-        <label className="field">
-          <span>Zoom</span>
-          <select className="gv-select" value={zoom} onChange={(e) => setZoom(e.target.value)}>
+        <label className="field tb-end" title="Timescale zoom">
+          <select className="gv-select" aria-label="Zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}>
             {Object.keys(ZOOM_LEVELS).map((id) => (
               <option key={id} value={id}>
                 {id}
@@ -383,10 +381,20 @@ export function ProgrammeView({
             ))}
           </select>
         </label>
+        <button className="gv-button gv-button-secondary tb-end" onClick={() => window.print()}>
+          Print
+        </button>
+        <button
+          className="gv-button gv-button-secondary tb-end"
+          onClick={() => setPrintPreview(true)}
+        >
+          Preview
+        </button>
       </div>
 
       <div className="grid-box" ref={gridBox}>
       <ScheduleTable
+        toolbarSlot={toolbarSlot}
         // Remounted when a baseline loads or goes, so its columns appear
         // without being dug out of the Columns menu.
         key={baseline ? `baseline:${baseline.name}` : "no-baseline"}

@@ -1,9 +1,7 @@
-import { useEffect, useLayoutEffect, useState } from "react";
-import { flushSync } from "react-dom";
-
 import { constraintLabel, isMandatory } from "../constraints";
 import { formatDate, formatDateTime, formatDays, formatSlip, formatVariance } from "../format";
 import { pulledBack } from "./DiffPanel";
+import { useReportPrinting } from "./useReportPrinting";
 import type { Baseline, Diff, PendingEdit, PendingLink, Programme } from "../types";
 import { LINK_TYPE_LABELS } from "../types";
 
@@ -42,40 +40,7 @@ export function ReportView({
   baseline = null,
   onClose,
 }: Props) {
-  /**
-   * The print layout hangs off a class on `<html>` rather than living inside
-   * `@media print`, for the reason viewer.css gives about the Gantt sheet:
-   * print-only styles cannot be looked at, and a print that clipped this
-   * document to one screen - losing the float table, the basis and the
-   * limitations - went unnoticed until someone printed one and read it.
-   * With a class it can be switched on in the browser and inspected.
-   *
-   * There is deliberately no preview mode. This screen *is* the document,
-   * and now that it scrolls, reading it here is the preview; what a preview
-   * mode could add is pagination, which only the browser's own print dialog
-   * can actually show.
-   */
-  const [printing, setPrintingClass] = useState(false);
-
-  useEffect(() => {
-    // flushSync, because the class has to be on <html> before the browser
-    // paginates; a passive update lands a frame too late, which is how the
-    // Gantt shipped a blank sheet twice.
-    const before = () => flushSync(() => setPrintingClass(true));
-    const after = () => flushSync(() => setPrintingClass(false));
-    window.addEventListener("beforeprint", before);
-    window.addEventListener("afterprint", after);
-    return () => {
-      window.removeEventListener("beforeprint", before);
-      window.removeEventListener("afterprint", after);
-    };
-  }, []);
-
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    root.classList.toggle("gv-report-printing", printing);
-    return () => root.classList.remove("gv-report-printing");
-  }, [printing]);
+  useReportPrinting();
 
   const slip = diff.slip_hours ?? 0;
   const eroded = diff.changes

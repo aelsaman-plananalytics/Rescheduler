@@ -19,7 +19,7 @@
 
 import { formatDate, formatDateRange } from "../dates";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { AgGridReact } from "ag-grid-react";
 import type { ColDef, GridApi, ICellRendererParams } from "ag-grid-community";
 import "ag-grid-community/styles/ag-grid.css";
@@ -232,6 +232,10 @@ interface ScheduleTableProps {
    */
   printPreview?: boolean;
   onExitPrintPreview?: () => void;
+  /** Where to draw the expand/collapse, export and columns controls. Given,
+   * they join the toolbar above the table as one row instead of a second
+   * strip of their own; absent, they sit above the grid as before. */
+  toolbarSlot?: HTMLElement | null;
   /** Whether a baseline comparison is loaded. Only decides the *initial*
    * visibility of the baseline columns - they stay in the Columns menu
    * either way, because a column that disappears entirely is one nobody can
@@ -674,6 +678,7 @@ export function ScheduleTable({
   printFooter,
   printPreview = false,
   onExitPrintPreview,
+  toolbarSlot = null,
   showBaselineColumns = false,
   exportTitle = null,
   heightPx = GRID_HEIGHT,
@@ -1235,22 +1240,26 @@ export function ScheduleTable({
     [orderedOptionalColumns, colours, hiddenColumns, selection, selectionEnabled, rows, groups, selectActivity, selectGroup, selectAllVisible]
   );
 
-  return (
-    <div>
-      {/* Expand/collapse-all live here rather than App.tsx because
-          collapsedIds is this component's state - the same reasoning that
-          keeps filters/sort/zoom at App level (they're inputs to what this
-          renders); collapse state is not an input, it's this component's
-          own UI state. */}
-      <div className="gv-no-print" style={{ display: "flex", gap: 8, marginBottom: 8 }}>
-        <button className="gv-button gv-button-secondary" onClick={() => setCollapsedIds(new Set())}>
-          Expand all
+  const controls = (
+      <div
+        className={toolbarSlot ? "gv-no-print tb-slot" : "gv-no-print"}
+        style={toolbarSlot ? undefined : { display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}
+      >
+        <button
+          className="gv-button gv-button-secondary tb-icon"
+          title="Expand all"
+          aria-label="Expand all"
+          onClick={() => setCollapsedIds(new Set())}
+        >
+          +
         </button>
         <button
-          className="gv-button gv-button-secondary"
+          className="gv-button gv-button-secondary tb-icon"
+          title="Collapse all"
+          aria-label="Collapse all"
           onClick={() => setCollapsedIds(new Set(groups.filter((g) => g.childIds.length > 0).map((g) => g.id)))}
         >
-          Collapse all
+          −
         </button>
         {/* Only levels the current grouping actually has - a fixed 1/2/3
             would offer meaningless options when grouping by a single flat
@@ -1258,12 +1267,14 @@ export function ScheduleTable({
         {levels.length > 1 && (
           <select
             className="gv-select"
+            title="Expand to level"
+            aria-label="Expand to level"
             value=""
             onChange={(e) => {
               if (e.target.value) setCollapsedIds(collapsedIdsForLevel(groups, Number(e.target.value)));
             }}
           >
-            <option value="">Expand to level...</option>
+            <option value="">Level…</option>
             {levels.map((level) => (
               <option key={level} value={level}>
                 Level {level}
@@ -1271,9 +1282,9 @@ export function ScheduleTable({
             ))}
           </select>
         )}
-        <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--gv-text-secondary)" }}>
+        <label className="tb-check" title="Show logic lines" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--gv-text-secondary)", whiteSpace: "nowrap" }}>
           <input type="checkbox" checked={showLogic} onChange={(e) => setShowLogic(e.target.checked)} />
-          Logic lines
+          Logic
         </label>
 
         {/* Exports the arrangement, not the file: the user's visible columns
@@ -1283,8 +1294,8 @@ export function ScheduleTable({
             omitted the rows underneath a folded group would be wrong in a
             way nobody would notice until they totalled a column. */}
         <button
-          className="gv-button gv-button-secondary"
-          style={{ marginLeft: "auto" }}
+          className="gv-button gv-button-secondary tb-end"
+          style={toolbarSlot ? undefined : { marginLeft: "auto" }}
           title="Download the visible columns and rows as a spreadsheet"
           onClick={() => {
             const exportable = flattenTree(groups, activities, new Set(), sortActivities, sortGroups);
@@ -1297,7 +1308,7 @@ export function ScheduleTable({
           Export
         </button>
 
-        <div ref={columnsRef} style={{ position: "relative" }}>
+        <div ref={columnsRef} className="tb-end" style={{ position: "relative" }}>
           <button className="gv-button gv-button-secondary" onClick={() => setColumnsOpen((o) => !o)}>
             Columns{hiddenColumns.size > 0 ? ` (${OPTIONAL_COLUMNS.length - hiddenColumns.size}/${OPTIONAL_COLUMNS.length})` : ""}
           </button>
@@ -1357,6 +1368,16 @@ export function ScheduleTable({
           )}
         </div>
       </div>
+  );
+
+  return (
+    <div>
+      {/* Expand/collapse-all live here rather than App.tsx because
+          collapsedIds is this component's state - the same reasoning that
+          keeps filters/sort/zoom at App level (they're inputs to what this
+          renders); collapse state is not an input, it's this component's
+          own UI state. */}
+      {toolbarSlot ? createPortal(controls, toolbarSlot) : controls}
       {/* A schedule with no dates on any activity is a real, valid P6 export -
           an unscheduled programme carrying durations and logic that has never
           been CPM-run (seen on real files). There is genuinely no Gantt to

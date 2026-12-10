@@ -822,6 +822,15 @@ html.gv-report-printing .app {
   overflow: visible;
 }
 
+/* The report scrolls inside this box on screen. On paper it must not, or
+   the box clips the report to its own height. */
+html.gv-report-printing .report-overlay {
+  display: block;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
 html.gv-report-printing,
 html.gv-report-printing body {
   height: auto;
@@ -1515,9 +1524,61 @@ tr.is-changed td.mono:first-child,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
+  gap: 6px;
+  margin-bottom: 6px;
 }
+
+/* One compact row: the toolbar sits above every screen of the table, so its
+   controls are kept small. Only the controls on the bar itself shrink - the
+   popovers they open (filters, sort, columns) keep their normal size. */
+.view-controls .tb-slot {
+  display: contents;
+}
+
+.view-controls > .gv-button,
+.view-controls > * > .gv-button,
+.view-controls .tb-slot > .gv-button,
+.view-controls .tb-slot > * > .gv-button,
+.view-controls .tb-paint .gv-button {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.view-controls > * > .gv-select,
+.view-controls .tb-slot > .gv-select,
+.view-controls > .gv-select {
+  height: 26px;
+  padding: 0 6px;
+  font-size: 12px;
+}
+
+.view-controls .gv-button.tb-icon {
+  width: 26px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1;
+  text-overflow: clip;
+}
+
+.view-controls .tb-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--gv-border);
+}
+
+.view-controls .tb-spacer {
+  flex: 1 1 0;
+}
+
+/* Output and view controls collect at the right end of the row, whichever
+   component draws them. */
+.view-controls .tb-spacer { order: 1; }
+.view-controls .tb-end { order: 2; }
 
 .view-controls .field {
   display: flex;
@@ -1529,7 +1590,7 @@ tr.is-changed td.mono:first-child,
 }
 
 .view-controls .gv-select {
-  min-width: 108px;
+  min-width: 0;
 }
 
 /* The app shell, in the viewer's palette. */

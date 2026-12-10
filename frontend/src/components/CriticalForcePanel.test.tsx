@@ -33,13 +33,13 @@ describe("the critical force panel", () => {
 
   it("shows how far a run has got", () => {
     show({ done: 120, total: 340 });
-    expect(screen.getByText("Testing 120 of 340")).toBeDefined();
+    expect(screen.getByText("Step 2: test activity 120 of 340")).toBeDefined();
     expect(screen.queryByText("Run critical force")).toBeNull();
   });
 
   it("says what it is doing before the count is known", () => {
     show({ done: 0, total: 0 });
-    expect(screen.getByText("Finding the driving paths...")).toBeDefined();
+    expect(screen.getByText("Step 1: find the driving paths")).toBeDefined();
   });
 
   it("can be stopped", () => {

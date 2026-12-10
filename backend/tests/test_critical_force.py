@@ -210,7 +210,7 @@ def test_a_milestone_on_the_path_is_listed_but_not_tested():
         )
     )
     forces = by_code(result)
-    assert forces["GATE"].skipped == "no duration left to take away"
+    assert forces["GATE"].skipped == "the activity has no remaining duration"
     assert forces["WORK"].pull_hours == 16
     assert result.forces[0].task_code == "WORK"
 

@@ -22,8 +22,9 @@ export function CriticalForcePanel({ milestone, running, error, onRun, onCancel 
         <h2>Critical force</h2>
       </header>
       <p className="muted">
-        Takes each activity on the driving paths into {milestone.task_code} down
-        to zero, one at a time, and measures how far the milestone comes in.
+        This test sets the remaining duration of each activity on the driving
+        paths to {milestone.task_code} to zero. It does this for one activity at
+        a time. Then it measures how much earlier the milestone finishes.
       </p>
       {running ? (
         <div className="force-running">
@@ -34,8 +35,8 @@ export function CriticalForcePanel({ milestone, running, error, onRun, onCancel 
           />
           <p className="muted">
             {running.total
-              ? `Testing ${running.done} of ${running.total}`
-              : "Finding the driving paths..."}
+              ? `Step 2: test activity ${running.done} of ${running.total}`
+              : "Step 1: find the driving paths"}
           </p>
           <button className="link" onClick={onCancel}>
             Stop
@@ -47,4 +48,4 @@ export function CriticalForcePanel({ milestone, running, error, onRun, onCancel 
       {error && <p className="error">{error}</p>}
     </section>
   );
-}
+}
