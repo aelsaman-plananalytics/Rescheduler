@@ -14,11 +14,14 @@ interface Props {
  * their programme fall outside what has been proved.
  */
 export function LimitationsPanel({ limitations }: Props) {
-  const [open, setOpen] = useState(true);
-  if (limitations.length === 0) return null;
-
   const wrong = limitations.filter((l) => l.severity === "unsupported");
   const unproven = limitations.filter((l) => l.severity === "unverified");
+  // Something that will be scheduled wrong is open from the start. Things
+  // only not yet checked against P6 start folded to their one-line heading:
+  // still on screen before any date is read, without taking a third of it
+  // from the programme.
+  const [open, setOpen] = useState(wrong.length > 0);
+  if (limitations.length === 0) return null;
 
   return (
     <section className={`limitations ${wrong.length ? "blocking" : ""}`}>

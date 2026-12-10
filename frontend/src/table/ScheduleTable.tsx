@@ -54,6 +54,7 @@ import { extendDomainToFill } from "../print/printGeometry";
 import { PrintView } from "../print/PrintView";
 import { buildCsv, downloadCsv, exportFilename } from "../export/csv";
 import { GanttPane } from "./GanttPane";
+import { wbsLevelColours } from "./wbsLevels";
 import {
   activityIdsUnderGroup,
   addAll,
@@ -304,6 +305,7 @@ function makeLabelCell(colours: ColourMap, showIdInLabel: boolean) {
 
 function GroupLabel({ row, indent }: { row: Extract<FlatRow, { kind: "group" }>; indent: number }) {
   const isWbs = row.node.groupedBy === "WBS";
+  const level = wbsLevelColours(row.depth);
 
   return (
     <div
@@ -314,8 +316,8 @@ function GroupLabel({ row, indent }: { row: Extract<FlatRow, { kind: "group" }>;
         alignItems: "center",
         marginLeft: -16,
         paddingLeft: isWbs ? 12 : 16,
-        borderLeft: isWbs ? "4px solid var(--gv-text-secondary)" : "4px solid transparent",
-        background: isWbs ? "var(--gv-page-bg)" : "transparent",
+        borderLeft: isWbs ? `4px solid ${level.edge}` : "4px solid transparent",
+        background: isWbs ? level.band : "transparent",
         cursor: row.hasChildren ? "pointer" : "default",
       }}
     >
@@ -1471,6 +1473,13 @@ export function ScheduleTable({
             rowData={rows}
             columnDefs={columnDefs}
             getRowId={(p) => (p.data.kind === "activity" ? `a:${p.data.activity.activityId}` : `g:${p.data.node.id}`)}
+            // A WBS band takes its level's colour across the whole row, as in
+            // P6, so the hierarchy shows in every column and not only the label.
+            getRowStyle={(p) =>
+              p.data?.kind === "group" && p.data.node.groupedBy === "WBS"
+                ? { background: wbsLevelColours(p.data.depth).band }
+                : undefined
+            }
             onRowClicked={(e) => {
               // A click on the tick column is a selection gesture, not a
               // request to inspect the activity. AG Grid reports both as the

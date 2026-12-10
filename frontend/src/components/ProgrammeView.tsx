@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { FilterPanel, type FilterPanelState } from "../FilterPanel";
 import { GroupByBuilder } from "../GroupByBuilder";
@@ -45,6 +45,9 @@ interface Props {
 
 /** Everything above the grid: header, controls, the panel's own chrome. */
 const CHROME_PX = 250;
+
+/** Below this the grid is not usable; the page gives it at least this much. */
+const MIN_GRID_PX = 240;
 
 function available(): number {
   return Math.max(320, window.innerHeight - CHROME_PX);
@@ -145,13 +148,26 @@ export function ProgrammeView({
     persistColours(next);
   }
 
-  // The grid fills what the window leaves it, rather than sitting at a fixed
-  // height with the whole page scrolling around it.
+  // The grid fills the space actually left to it, measured, rather than the
+  // window minus a guess at everything above it. The guess was fine until
+  // something else took a share of the screen: with the limitations panel
+  // open above the programme, the grid kept its old height, ran off the
+  // bottom of a page that does not scroll, and the end of the programme
+  // could not be reached at all.
+  const gridBox = useRef<HTMLDivElement>(null);
   const [gridHeight, setGridHeight] = useState(available);
   useEffect(() => {
-    const onResize = () => setGridHeight(available());
-    window.addEventListener("resize", onResize);
-    return () => window.removeEventListener("resize", onResize);
+    const box = gridBox.current;
+    if (!box || typeof ResizeObserver === "undefined") {
+      const onResize = () => setGridHeight(available());
+      window.addEventListener("resize", onResize);
+      return () => window.removeEventListener("resize", onResize);
+    }
+    const measure = () => setGridHeight(Math.max(MIN_GRID_PX, Math.floor(box.clientHeight)));
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    measure();
+    return () => observer.disconnect();
   }, []);
 
   const wbsNodes = useMemo(
@@ -359,6 +375,7 @@ export function ProgrammeView({
         </label>
       </div>
 
+      <div className="grid-box" ref={gridBox}>
       <ScheduleTable
         // Remounted when a baseline loads or goes, so its columns appear
         // without being dug out of the Columns menu.
@@ -391,6 +408,7 @@ export function ProgrammeView({
           if (id) onPush(id, days);
         }}
       />
+      </div>
     </section>
   );
 }

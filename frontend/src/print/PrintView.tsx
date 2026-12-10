@@ -27,6 +27,7 @@
  * exactly the document that gets misread in a meeting.
  */
 
+import { wbsLevelColours } from "../table/wbsLevels";
 import { useMemo } from "react";
 import { createPortal } from "react-dom";
 
@@ -247,7 +248,17 @@ function PrintRow({
   const manualColour = isGroup ? null : colourHex(colours[row.activity.activityId]);
 
   return (
-    <tr className={isGroup ? "gv-print-row gv-print-row-group" : "gv-print-row"} style={{ height: `${ROW_HEIGHT_PT}pt` }}>
+    <tr
+      className={isGroup ? "gv-print-row gv-print-row-group" : "gv-print-row"}
+      style={{
+        height: `${ROW_HEIGHT_PT}pt`,
+        // The same level colours as on screen, so paper shows the hierarchy too.
+        background:
+          row.kind === "group" && row.node.groupedBy === "WBS"
+            ? wbsLevelColours(row.depth).band
+            : undefined,
+      }}
+    >
       {/* The identifier, to the left of the name it identifies. Blank on a
           group row, which has no activity id - the column's own value()
           already returns "" there, so this needs no special case. */}

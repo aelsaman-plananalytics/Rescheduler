@@ -1478,6 +1478,16 @@ button {
 .panel.activities {
   min-height: 0;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Whatever height the panel has left below its controls - measured, and
+   handed to the grid as its height. */
+.panel.activities > .grid-box {
+  flex: 1 1 auto;
+  min-height: 240px;
+  overflow: hidden;
 }
 
 /* The change column fills its height rather than leaving a short box adrift

@@ -32,6 +32,7 @@ import { isCritical, statusOf } from "../activityStatus";
 import { colourHex, type ColourMap } from "../activityColours";
 import { barColor, barOutline, isMilestoneBar } from "./barStyle";
 import type { AxisTick } from "./axisTicks";
+import { wbsLevelColours } from "./wbsLevels";
 import { dateToX, pixelsToDays, type DateDomain } from "./dateScale";
 import type { FlatRow } from "./flattenTree";
 import type { RelationshipLine } from "./relationshipLines";
@@ -298,6 +299,8 @@ function GanttRow({
   onClick?: (activityId: string) => void;
 }) {
   const isGroup = row.kind === "group";
+  const wbsLevel =
+    row.kind === "group" && row.node.groupedBy === "WBS" ? wbsLevelColours(row.depth) : null;
   const bars = isGroup ? row.node.summaryBars : row.activity.bars ?? [];
   const activityType = isGroup ? null : row.activity.activityType;
   const comparisonStatus = isGroup ? undefined : row.activity.comparisonStatus;
@@ -331,6 +334,8 @@ function GanttRow({
         height: rowHeight,
         width: chartWidthPx,
         cursor: !isGroup && onClick ? "pointer" : undefined,
+        // The band carries on across the chart in its level's colour.
+        background: wbsLevel ? wbsLevel.band : undefined,
       }}
     >
       {bars.map((bar, i) => {
@@ -343,7 +348,13 @@ function GanttRow({
         // one: a baseline bar is where the activity *was* planned, and painting
         // both the same colour would make one activity look like two.
         const overridden = manualColour !== null && bar.role !== "baseline";
-        const color = overridden ? manualColour! : barColor(isGroup, isMilestone, comparisonStatus, bar.role);
+        // A WBS band's own summary bar is the stronger shade of its level, so
+        // bar and band read as one; a baseline span keeps its usual grey.
+        const color = overridden
+          ? manualColour!
+          : wbsLevel && bar.role === "current"
+            ? wbsLevel.edge
+            : barColor(isGroup, isMilestone, comparisonStatus, bar.role);
         const title = `${bar.role}${comparisonStatus ? ` (${comparisonStatus})` : ""}: ${formatDateRange(bar.start, bar.finish)}`;
 
         if (isMilestone) {
