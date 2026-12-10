@@ -1,0 +1,966 @@
+ERMHDR	22.12	2027-03-01	Project	demo	demo	dbxDatabaseNoName	Project Management	GBP
+%T	CURRTYPE
+%F	curr_id	curr_short_name	curr_symbol
+%R	1	GBP	£
+%T	PROJECT
+%F	proj_id	proj_short_name	last_recalc_date	clndr_id	scd_end_date	plan_end_date	critical_path_type	critical_drtn_hr_cnt	sched_wbs_heir_type
+%R	4100	DEMO	2027-03-01 00:00	5100	2029-10-23 08:00		CT_TotFloat	0	SH_None
+%T	SCHEDOPTIONS
+%F	schedoptions_id	proj_id	sched_retained_logic	sched_progress_override	sched_calendar_on_relationship_lag	sched_float_type	sched_use_expect_end_flag	sched_use_project_end_date_for_float	sched_open_critical_flag	sched_outer_depend_type	sched_lag_early_start_flag	enable_multiple_longest_path_calc
+%R	1	4100	Y	N	rcal_Predecessor	FT_FF	Y	Y	N	SD_Both	Y	N
+%T	CALENDAR
+%F	clndr_id	clndr_name	clndr_type	base_clndr_id	proj_id	day_hr_cnt	week_hr_cnt	month_hr_cnt	year_hr_cnt	clndr_data
+%R	5100	Demo 5-day	CA_Base			8	40	172	2000	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|08:00|f|16:00)())))(0||3()((0||0(s|08:00|f|16:00)())))(0||4()((0||0(s|08:00|f|16:00)())))(0||5()((0||0(s|08:00|f|16:00)())))(0||6()((0||0(s|08:00|f|16:00)())))(0||7()())))(0||VIEW(ShowTotal|N)())(0||Exceptions()((0||0(d|37622)())(0||1(d|37729)())(0||2(d|37732)())(0||3(d|37746)())(0||4(d|37767)())(0||5(d|37858)())(0||6(d|37980)())(0||7(d|37981)())(0||8(d|37987)())(0||9(d|38086)())(0||10(d|38089)())(0||11(d|38110)())(0||12(d|38138)())(0||13(d|38229)())(0||14(d|38348)())(0||15(d|38349)())(0||16(d|38355)())(0||17(d|38436)())(0||18(d|38439)())(0||19(d|38474)())(0||20(d|38502)())(0||21(d|38593)())(0||22(d|38712)())(0||23(d|38713)())(0||24(d|38719)())(0||25(d|38821)())(0||26(d|38824)())(0||27(d|38838)())(0||28(d|38866)())(0||29(d|38957)())(0||30(d|39076)())(0||31(d|39077)())(0||32(d|39083)())(0||33(d|39178)())(0||34(d|39181)())(0||35(d|39209)())(0||36(d|39230)())(0||37(d|39321)())(0||38(d|39441)())(0||39(d|39442)())(0||40(d|39448)())(0||41(d|39528)())(0||42(d|39531)())(0||43(d|39573)())(0||44(d|39594)())(0||45(d|39685)())(0||46(d|39807)())(0||47(d|39808)())(0||48(d|39814)())(0||49(d|39913)())(0||50(d|39916)())(0||51(d|39937)())(0||52(d|39958)())(0||53(d|40056)())(0||54(d|40172)())(0||55(d|40175)())(0||56(d|40179)())(0||57(d|40270)())(0||58(d|40273)())(0||59(d|40301)())(0||60(d|40329)())(0||61(d|40420)())(0||62(d|40539)())(0||63(d|40540)())(0||64(d|40546)())(0||65(d|40655)())(0||66(d|40658)())(0||67(d|40665)())(0||68(d|40693)())(0||69(d|40784)())(0||70(d|40903)())(0||71(d|40904)())(0||72(d|40910)())(0||73(d|41005)())(0||74(d|41008)())(0||75(d|41036)())(0||76(d|41057)())(0||77(d|41148)())(0||78(d|41268)())(0||79(d|41269)())(0||80(d|41275)())(0||81(d|41362)())(0||82(d|41365)())(0||83(d|41400)())(0||84(d|41421)())(0||85(d|41512)())(0||86(d|41633)())(0||87(d|41634)())(0||88(d|41640)())(0||89(d|41747)())(0||90(d|41750)())(0||91(d|41764)())(0||92(d|41785)())(0||93(d|41876)())(0||94(d|41998)())(0||95(d|41999)())(0||96(d|42005)())(0||97(d|42097)())(0||98(d|42100)())(0||99(d|42128)())(0||100(d|42149)())(0||101(d|42247)())(0||102(d|42363)())(0||103(d|42366)())(0||104(d|42370)())(0||105(d|42454)())(0||106(d|42457)())(0||107(d|42492)())(0||108(d|42520)())(0||109(d|42611)())(0||110(d|42730)())(0||111(d|42731)())(0||112(d|42737)())(0||113(d|42839)())(0||114(d|42842)())(0||115(d|42856)())(0||116(d|42884)())(0||117(d|42975)())(0||118(d|43094)())(0||119(d|43095)())(0||120(d|43101)())(0||121(d|43189)())(0||122(d|43192)())(0||123(d|43227)())(0||124(d|43248)())(0||125(d|43339)())(0||126(d|43459)())(0||127(d|43460)())(0||128(d|43466)())(0||129(d|43574)())(0||130(d|43577)())(0||131(d|43591)())(0||132(d|43612)())(0||133(d|43703)())(0||134(d|43824)())(0||135(d|43825)())(0||136(d|43831)())(0||137(d|43931)())(0||138(d|43934)())(0||139(d|43955)())(0||140(d|43976)())(0||141(d|44074)())(0||142(d|44190)())(0||143(d|44193)())(0||144(d|44197)())(0||145(d|44288)())(0||146(d|44291)())(0||147(d|44319)())(0||148(d|44347)())(0||149(d|44438)())(0||150(d|44557)())(0||151(d|44558)())(0||152(d|44564)())(0||153(d|44666)())(0||154(d|44669)())(0||155(d|44683)())(0||156(d|44711)())(0||157(d|44802)())(0||158(d|44921)())(0||159(d|44922)())(0||160(d|44928)())(0||161(d|45023)())(0||162(d|45026)())(0||163(d|45047)())(0||164(d|45075)())(0||165(d|45166)())(0||166(d|45285)())(0||167(d|45286)())(0||168(d|45292)())(0||169(d|45380)())(0||170(d|45383)())(0||171(d|45418)())(0||172(d|45439)())(0||173(d|45530)())(0||174(d|45651)())(0||175(d|45652)())(0||176(d|45658)())(0||177(d|45765)())(0||178(d|45768)())(0||179(d|45782)())(0||180(d|45803)())(0||181(d|45894)())(0||182(d|46016)())(0||183(d|46017)())(0||184(d|46023)())(0||185(d|46115)())(0||186(d|46118)())(0||187(d|46146)())(0||188(d|46167)())(0||189(d|46265)())(0||190(d|46381)())(0||191(d|46384)())(0||192(d|46388)())(0||193(d|46472)())(0||194(d|46475)())(0||195(d|46510)())(0||196(d|46538)())(0||197(d|46629)())(0||198(d|46748)())(0||199(d|46749)())(0||200(d|46755)())(0||201(d|46857)())(0||202(d|46860)())(0||203(d|46874)())(0||204(d|46902)())(0||205(d|46993)())(0||206(d|47112)())(0||207(d|47113)())(0||208(d|47119)())(0||209(d|47207)())(0||210(d|47210)())(0||211(d|47245)())(0||212(d|47266)())(0||213(d|47357)())(0||214(d|47477)())(0||215(d|47478)())(0||216(d|47484)())(0||217(d|47592)())(0||218(d|47595)())(0||219(d|47609)())(0||220(d|47630)())(0||221(d|47721)())(0||222(d|47842)())(0||223(d|47843)())(0||224(d|47849)())(0||225(d|47949)())(0||226(d|47952)())(0||227(d|47973)())(0||228(d|47994)())(0||229(d|48085)())(0||230(d|48207)())(0||231(d|48208)())(0||232(d|48214)())(0||233(d|48299)())(0||234(d|48302)())(0||235(d|48337)())(0||236(d|48365)())(0||237(d|48456)())(0||238(d|48575)())(0||239(d|48576)())(0||240(d|48582)())(0||241(d|48684)())(0||242(d|48687)())(0||243(d|48701)())(0||244(d|48729)())(0||245(d|48820)())(0||246(d|48939)())(0||247(d|48940)())(0||248(d|48946)())(0||249(d|49041)())(0||250(d|49044)())(0||251(d|49065)())(0||252(d|49093)())(0||253(d|49184)())(0||254(d|49303)())(0||255(d|49304)())(0||256(d|49310)())(0||257(d|49391)())(0||258(d|49394)())(0||259(d|49436)())(0||260(d|49457)())(0||261(d|49548)())(0||262(d|49668)())(0||263(d|49669)())(0||264(d|49675)())(0||265(d|49776)())(0||266(d|49779)())(0||267(d|49800)())(0||268(d|49821)())(0||269(d|49912)())(0||270(d|50034)())(0||271(d|50035)())))))
+%R	5200	Demo 6-day two shifts	CA_Project		4100	9	54	234	2700	(0||CalendarData()((0||DaysOfWeek()((0||1()())(0||2()((0||0(s|07:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||3()((0||0(s|07:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||4()((0||0(s|07:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||5()((0||0(s|07:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||6()((0||0(s|07:00|f|12:00)())(0||1(s|13:00|f|17:00)())))(0||7()((0||0(s|07:00|f|12:00)())(0||1(s|13:00|f|17:00)())))))(0||VIEW(ShowTotal|N)())(0||Exceptions()((0||0(d|37980)())(0||1(d|37981)())(0||2(d|38348)())(0||3(d|38349)())(0||4(d|38712)())(0||5(d|38713)())(0||6(d|39076)())(0||7(d|39077)())(0||8(d|39441)())(0||9(d|39442)())(0||10(d|39807)())(0||11(d|39808)())(0||12(d|40172)())(0||13(d|40175)())(0||14(d|40539)())(0||15(d|40540)())(0||16(d|40903)())(0||17(d|40904)())(0||18(d|41268)())(0||19(d|41269)())(0||20(d|41633)())(0||21(d|41634)())(0||22(d|41998)())(0||23(d|41999)())(0||24(d|42363)())(0||25(d|42366)())(0||26(d|42730)())(0||27(d|42731)())(0||28(d|43094)())(0||29(d|43095)())(0||30(d|43459)())(0||31(d|43460)())(0||32(d|43824)())(0||33(d|43825)())(0||34(d|44190)())(0||35(d|44193)())(0||36(d|44557)())(0||37(d|44558)())(0||38(d|44921)())(0||39(d|44922)())(0||40(d|45285)())(0||41(d|45286)())(0||42(d|45651)())(0||43(d|45652)())(0||44(d|46016)())(0||45(d|46017)())(0||46(d|46381)())(0||47(d|46384)())(0||48(d|46748)())(0||49(d|46749)())(0||50(d|47112)())(0||51(d|47113)())(0||52(d|47477)())(0||53(d|47478)())(0||54(d|47842)())(0||55(d|47843)())(0||56(d|48207)())(0||57(d|48208)())(0||58(d|48575)())(0||59(d|48576)())(0||60(d|48939)())(0||61(d|48940)())(0||62(d|49303)())(0||63(d|49304)())(0||64(d|49668)())(0||65(d|49669)())(0||66(d|50034)())(0||67(d|50035)())))))
+%T	PROJWBS
+%F	wbs_id	proj_id	parent_wbs_id	wbs_short_name	wbs_name
+%R	6000	4100		DEMO	Demo Programme
+%R	6100	4100	6000	ENA	Enabling works
+%R	6101	4100	6100	ENA.1	Enabling works - Design
+%R	6102	4100	6100	ENA.2	Enabling works - Procurement
+%R	6103	4100	6100	ENA.3	Enabling works - Construction
+%R	6104	4100	6100	ENA.4	Enabling works - Commissioning
+%R	6110	4100	6000	SUB	Substructure
+%R	6111	4100	6110	SUB.1	Substructure - Design
+%R	6112	4100	6110	SUB.2	Substructure - Procurement
+%R	6113	4100	6110	SUB.3	Substructure - Construction
+%R	6114	4100	6110	SUB.4	Substructure - Commissioning
+%R	6120	4100	6000	FRM	Frame
+%R	6121	4100	6120	FRM.1	Frame - Design
+%R	6122	4100	6120	FRM.2	Frame - Procurement
+%R	6123	4100	6120	FRM.3	Frame - Construction
+%R	6124	4100	6120	FRM.4	Frame - Commissioning
+%R	6130	4100	6000	ENV	Envelope
+%R	6131	4100	6130	ENV.1	Envelope - Design
+%R	6132	4100	6130	ENV.2	Envelope - Procurement
+%R	6133	4100	6130	ENV.3	Envelope - Construction
+%R	6134	4100	6130	ENV.4	Envelope - Commissioning
+%R	6140	4100	6000	MEP	Services installation
+%R	6141	4100	6140	MEP.1	Services installation - Design
+%R	6142	4100	6140	MEP.2	Services installation - Procurement
+%R	6143	4100	6140	MEP.3	Services installation - Construction
+%R	6144	4100	6140	MEP.4	Services installation - Commissioning
+%R	6150	4100	6000	FIT	Fit-out and finishes
+%R	6151	4100	6150	FIT.1	Fit-out and finishes - Design
+%R	6152	4100	6150	FIT.2	Fit-out and finishes - Procurement
+%R	6153	4100	6150	FIT.3	Fit-out and finishes - Construction
+%R	6154	4100	6150	FIT.4	Fit-out and finishes - Commissioning
+%R	6160	4100	6000	EXT	External works
+%R	6161	4100	6160	EXT.1	External works - Design
+%R	6162	4100	6160	EXT.2	External works - Procurement
+%R	6163	4100	6160	EXT.3	External works - Construction
+%R	6164	4100	6160	EXT.4	External works - Commissioning
+%T	TASK
+%F	task_id	proj_id	wbs_id	clndr_id	task_code	task_name	task_type	status_code	duration_type	complete_pct_type	phys_complete_pct	target_drtn_hr_cnt	remain_drtn_hr_cnt	act_start_date	act_end_date	target_start_date	target_end_date	early_start_date	early_end_date	late_start_date	late_end_date	total_float_hr_cnt	free_float_hr_cnt	driving_path_flag	cstr_type	cstr_date	cstr_type2	cstr_date2	expect_end_date	suspend_date	resume_date	external_early_start_date	external_late_end_date
+%R	70000	4100	6000	5100	DM-1000	Project start	TT_Mile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2026-03-02 08:00	2026-03-02 08:00																		
+%R	70001	4100	6101	5100	DM-1010	Inspect enabling works design 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2026-03-02 08:00	2026-03-03 16:00																		
+%R	70002	4100	6101	5100	DM-1020	Deliver enabling works design 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-03-02 08:00	2026-03-06 16:00																		
+%R	70003	4100	6101	5100	DM-1030	Finish enabling works design 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-03-09 08:00	2026-03-11 16:00																		
+%R	70004	4100	6101	5100	DM-1040	Finish enabling works design 4 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-03-12 08:00	2026-03-16 16:00																		
+%R	70005	4100	6101	5100	DM-1050	Review enabling works design 5 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-03-12 08:00	2026-03-25 16:00																		
+%R	70006	4100	6101	5100	DM-1060	Survey enabling works design 6 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-03-26 08:00	2026-04-01 16:00																		
+%R	70007	4100	6101	5100	DM-1070	Deliver enabling works design 7 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-04-02 08:00	2026-04-08 16:00																		
+%R	70008	4100	6101	5100	DM-1080	Excavate enabling works design 8 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2026-04-09 08:00	2026-04-09 16:00																		
+%R	70009	4100	6101	5100	DM-1090	Test enabling works design 9 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2026-04-10 08:00	2026-04-13 16:00																		
+%R	70010	4100	6101	5100	DM-1100	Enabling works - Design complete	TT_FinMile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2026-04-13 16:00	2026-04-13 16:00																		
+%R	70011	4100	6102	5100	DM-1110	Pour enabling works procurement 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2026-04-14 08:00	2026-05-05 16:00																		
+%R	70012	4100	6102	5100	DM-1120	Inspect enabling works procurement 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-05-06 08:00	2026-05-08 16:00																		
+%R	70013	4100	6102	5100	DM-1130	Prepare enabling works procurement 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-05-11 08:00	2026-05-15 16:00																		
+%R	70014	4100	6102	5100	DM-1140	Connect enabling works procurement 4 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-05-13 08:00	2026-05-15 16:00																		
+%R	70015	4100	6102	5100	DM-1150	Approve enabling works procurement 5 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-05-18 08:00	2026-05-22 16:00																		
+%R	70016	4100	6102	5100	DM-1160	Erect enabling works procurement 6 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-05-26 08:00	2026-06-08 16:00																		
+%R	70017	4100	6102	5100	DM-1170	Review enabling works procurement 7 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-05-26 08:00	2026-06-01 16:00																		
+%R	70018	4100	6102	5100	DM-1180	Test enabling works procurement 8 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2026-06-02 08:00	2026-06-22 16:00																		
+%R	70019	4100	6102	5100	DM-1190	Deliver enabling works procurement 9 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2026-06-23 08:00	2026-06-23 16:00																		
+%R	70020	4100	6102	5100	DM-1200	Enabling works - Procurement complete	TT_FinMile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2026-06-23 16:00	2026-06-23 16:00																		
+%R	70021	4100	6103	5100	DM-1210	Review enabling works construction 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-06-25 08:00	2026-07-01 16:00																		
+%R	70022	4100	6103	5100	DM-1220	Test enabling works construction 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2026-07-02 08:00	2026-07-22 16:00																		
+%R	70023	4100	6103	5100	DM-1230	Install enabling works construction 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-07-23 08:00	2026-07-27 16:00																		
+%R	70024	4100	6103	5100	DM-1240	Deliver enabling works construction 4 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2026-07-28 08:00	2026-08-17 16:00																		
+%R	70025	4100	6103	5100	DM-1250	Test enabling works construction 5 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2026-08-18 08:00	2026-08-19 16:00																		
+%R	70026	4100	6103	5100	DM-1260	Erect enabling works construction 6 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-08-20 08:00	2026-08-26 16:00																		
+%R	70027	4100	6103	5100	DM-1270	Test enabling works construction 7 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2026-08-20 08:00	2026-08-20 16:00																		
+%R	70028	4100	6103	5100	DM-1280	Install enabling works construction 8 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2026-08-19 08:00	2026-08-20 16:00																		
+%R	70029	4100	6103	5100	DM-1290	Enabling works - Construction complete	TT_FinMile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2026-08-20 16:00	2026-08-20 16:00																		
+%R	70030	4100	6104	5100	DM-1300	Deliver enabling works commissioning 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2026-08-21 08:00	2026-08-24 16:00																		
+%R	70031	4100	6104	5100	DM-1310	Connect enabling works commissioning 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-08-25 08:00	2026-09-01 16:00																		
+%R	70032	4100	6104	5100	DM-1320	Finish enabling works commissioning 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-08-27 08:00	2026-09-01 16:00																		
+%R	70033	4100	6104	5100	DM-1330	Fix enabling works commissioning 4 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-09-02 08:00	2026-09-08 16:00																		
+%R	70034	4100	6104	5100	DM-1340	Seal enabling works commissioning 5 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-09-09 08:00	2026-09-22 16:00																		
+%R	70035	4100	6104	5100	DM-1350	Install enabling works commissioning 6 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-09-23 08:00	2026-09-29 16:00																		
+%R	70036	4100	6104	5100	DM-1360	Test enabling works commissioning 7 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-09-30 08:00	2026-10-06 16:00																		
+%R	70037	4100	6104	5100	DM-1370	Test enabling works commissioning 8 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-10-07 08:00	2026-10-09 16:00																		
+%R	70038	4100	6104	5100	DM-1380	Connect enabling works commissioning 9 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2026-10-12 08:00	2026-10-30 16:00																		
+%R	70039	4100	6104	5100	DM-1390	Survey enabling works commissioning 10 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-11-02 08:00	2026-11-06 16:00																		
+%R	70040	4100	6104	5100	DM-1400	Erect enabling works commissioning 11 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-11-02 08:00	2026-11-06 16:00																		
+%R	70041	4100	6104	5100	DM-1410	Install enabling works commissioning 12 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2026-11-09 08:00	2026-11-09 16:00																		
+%R	70042	4100	6104	5100	DM-1420	Pour enabling works commissioning 13 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-11-10 08:00	2026-11-16 16:00																		
+%R	70043	4100	6104	5100	DM-1430	Pour enabling works commissioning 14 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2026-11-17 08:00	2026-11-18 16:00																		
+%R	70044	4100	6104	5100	DM-1440	Enabling works - Commissioning complete	TT_FinMile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2026-11-18 16:00	2026-11-18 16:00																		
+%R	70045	4100	6100	5100	DM-1450	Enabling works complete	TT_FinMile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2026-11-18 16:00	2026-11-18 16:00																		
+%R	70046	4100	6111	5100	DM-1460	Connect substructure design 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-07-15 08:00	2026-07-28 16:00																		
+%R	70047	4100	6111	5100	DM-1470	Approve substructure design 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2026-07-27 08:00	2026-07-28 16:00																		
+%R	70048	4100	6111	5100	DM-1480	Erect substructure design 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-07-29 08:00	2026-08-11 16:00																		
+%R	70049	4100	6111	5100	DM-1490	Erect substructure design 4 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2026-07-29 08:00	2026-07-30 16:00																		
+%R	70050	4100	6111	5100	DM-1500	Prepare substructure design 5 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-07-31 08:00	2026-08-04 16:00																		
+%R	70051	4100	6111	5100	DM-1510	Finish substructure design 6 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2026-08-05 08:00	2026-08-25 16:00																		
+%R	70052	4100	6111	5100	DM-1520	Seal substructure design 7 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-08-05 08:00	2026-08-07 16:00																		
+%R	70053	4100	6111	5100	DM-1530	Approve substructure design 8 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-08-10 08:00	2026-08-21 16:00																		
+%R	70054	4100	6111	5100	DM-1540	Test substructure design 9 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2026-08-24 08:00	2026-09-14 16:00																		
+%R	70055	4100	6111	5100	DM-1550	Deliver substructure design 10 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-09-15 08:00	2026-09-21 16:00																		
+%R	70056	4100	6111	5100	DM-1560	Finish substructure design 11 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-09-22 08:00	2026-09-28 16:00																		
+%R	70057	4100	6111	5100	DM-1570	Install substructure design 12 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-09-29 08:00	2026-10-12 16:00																		
+%R	70058	4100	6111	5100	DM-1580	Connect substructure design 13 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-10-13 08:00	2026-10-19 16:00																		
+%R	70059	4100	6111	5100	DM-1590	Substructure - Design complete	TT_FinMile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2026-10-19 16:00	2026-10-19 16:00																		
+%R	70060	4100	6112	5100	DM-1600	Install substructure procurement 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-10-20 08:00	2026-10-26 16:00																		
+%R	70061	4100	6112	5100	DM-1610	Review substructure procurement 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-10-27 08:00	2026-11-02 16:00																		
+%R	70062	4100	6112	5100	DM-1620	Seal substructure procurement 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-10-27 08:00	2026-11-02 16:00																		
+%R	70063	4100	6112	5100	DM-1630	Inspect substructure procurement 4 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-11-03 08:00	2026-11-09 16:00																		
+%R	70064	4100	6112	5100	DM-1640	Excavate substructure procurement 5 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-11-10 08:00	2026-11-23 16:00																		
+%R	70065	4100	6112	5100	DM-1650	Pour substructure procurement 6 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2026-11-24 08:00	2026-11-24 16:00																		
+%R	70066	4100	6112	5100	DM-1660	Pour substructure procurement 7 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2026-11-25 08:00	2026-12-01 16:00																		
+%R	70067	4100	6112	5100	DM-1670	Finish substructure procurement 8 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-12-02 08:00	2026-12-04 16:00																		
+%R	70068	4100	6112	5100	DM-1680	Inspect substructure procurement 9 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2026-12-07 08:00	2026-12-09 16:00																		
+%R	70069	4100	6112	5100	DM-1690	Survey substructure procurement 10 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2026-12-07 08:00	2026-12-29 16:00																		
+%R	70070	4100	6112	5100	DM-1700	Inspect substructure procurement 11 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2026-12-30 08:00	2027-01-13 16:00																		
+%R	70071	4100	6112	5100	DM-1710	Substructure - Procurement complete	TT_FinMile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2027-01-13 16:00	2027-01-13 16:00																		
+%R	70072	4100	6113	5100	DM-1720	Seal substructure construction 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2027-01-14 08:00	2027-01-20 16:00																		
+%R	70073	4100	6113	5100	DM-1730	Fix substructure construction 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2027-01-21 08:00	2027-01-25 16:00																		
+%R	70074	4100	6113	5100	DM-1740	Prepare substructure construction 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2027-01-21 08:00	2027-01-22 16:00																		
+%R	70075	4100	6113	5100	DM-1750	Survey substructure construction 4 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2027-01-25 08:00	2027-01-27 16:00																		
+%R	70076	4100	6113	5100	DM-1760	Survey substructure construction 5 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2027-01-28 08:00	2027-02-10 16:00																		
+%R	70077	4100	6113	5100	DM-1770	Prepare substructure construction 6 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2027-02-11 08:00	2027-02-12 16:00																		
+%R	70078	4100	6113	5100	DM-1780	Erect substructure construction 7 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2027-02-15 08:00	2027-02-19 16:00																		
+%R	70079	4100	6113	5100	DM-1790	Test substructure construction 8 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	120	80	2027-02-22 08:00				2027-03-01 08:00	2027-03-12 16:00	2027-02-03 08:00	2027-02-16 16:00	-144	0	Y									
+%R	70080	4100	6113	5100	DM-1800	Prepare substructure construction 9 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	24	16	2027-02-22 08:00				2027-03-15 08:00	2027-03-16 16:00	2027-02-17 08:00	2027-02-18 16:00	-144	0	Y									
+%R	70081	4100	6113	5100	DM-1810	Substructure - Construction complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-03-16 16:00	2027-03-16 16:00	2027-02-18 16:00	2027-02-18 16:00	-144	0	Y									
+%R	70082	4100	6114	5100	DM-1820	Excavate substructure commissioning 1 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	16	16	2027-02-25 08:00				2027-03-17 08:00	2027-03-18 16:00	2027-02-19 08:00	2027-02-22 16:00	-144	0	Y									
+%R	70083	4100	6114	5100	DM-1830	Connect substructure commissioning 2 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	40	24	2027-02-22 08:00				2027-03-19 08:00	2027-03-23 16:00	2027-02-23 08:00	2027-02-25 16:00	-144	0	Y									
+%R	70084	4100	6114	5100	DM-1840	Excavate substructure commissioning 3 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	8	8	2027-02-24 08:00				2027-03-24 08:00	2027-03-24 16:00	2027-02-26 08:00	2027-02-26 16:00	-144	0	Y									
+%R	70085	4100	6114	5100	DM-1850	Install substructure commissioning 4 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	120	120	2027-02-22 08:00				2027-03-25 08:00	2027-04-16 16:00	2027-03-01 08:00	2027-03-19 16:00	-144	0	Y									
+%R	70086	4100	6114	5100	DM-1860	Survey substructure commissioning 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-04-16 08:00	2027-04-16 16:00	2027-03-19 08:00	2027-03-19 16:00	-144	0	Y									
+%R	70087	4100	6114	5100	DM-1870	Prepare substructure commissioning 6 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	16	16	2027-02-22 08:00				2027-04-19 08:00	2027-04-20 16:00	2027-03-22 08:00	2027-03-23 16:00	-144	0	Y									
+%R	70088	4100	6114	5100	DM-1880	Prepare substructure commissioning 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-04-21 08:00	2027-04-27 16:00	2027-03-24 08:00	2027-04-01 16:00	-144	0	Y									
+%R	70089	4100	6114	5100	DM-1890	Erect substructure commissioning 8 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	120	120	2027-02-26 08:00				2027-04-28 08:00	2027-05-19 16:00	2027-04-02 08:00	2027-04-22 16:00	-144	0	Y									
+%R	70090	4100	6114	5100	DM-1900	Finish substructure commissioning 9 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	8	8	2027-02-24 08:00				2027-05-20 08:00	2027-05-20 16:00	2027-04-23 08:00	2027-04-23 16:00	-144	0	Y									
+%R	70091	4100	6114	5100	DM-1910	Finish substructure commissioning 10 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	16	8	2027-02-25 08:00				2027-05-21 08:00	2027-05-21 16:00	2029-10-22 08:00	2029-10-22 16:00	4904	0	N									
+%R	70092	4100	6114	5100	DM-1920	Substructure - Commissioning complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-05-21 16:00	2027-05-21 16:00	2029-10-22 16:00	2029-10-22 16:00	4904	0	N									
+%R	70093	4100	6110	5100	DM-1930	Substructure complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-05-21 16:00	2027-05-21 16:00	2029-10-22 16:00	2029-10-22 16:00	4904	4904	N									
+%R	70094	4100	6121	5100	DM-1940	Finish frame design 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2027-01-21 08:00	2027-01-21 16:00																		
+%R	70095	4100	6121	5100	DM-1950	Finish frame design 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2027-01-22 08:00	2027-01-26 16:00																		
+%R	70096	4100	6121	5100	DM-1960	Deliver frame design 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2027-01-20 08:00	2027-01-26 16:00																		
+%R	70097	4100	6121	5100	DM-1970	Seal frame design 4 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	120	0	2027-01-27 08:00	2027-02-16 16:00																		
+%R	70098	4100	6121	5100	DM-1980	Test frame design 5 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	24	0	2027-02-17 08:00	2027-02-19 16:00																		
+%R	70099	4100	6121	5100	DM-1990	Finish frame design 6 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	40	0	2027-02-22 08:00	2027-02-26 16:00																		
+%R	70100	4100	6121	5100	DM-2000	Inspect frame design 7 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2027-02-22 08:00	2027-02-22 16:00																		
+%R	70101	4100	6121	5100	DM-2010	Prepare frame design 8 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2027-02-23 08:00	2027-02-23 16:00																		
+%R	70102	4100	6121	5100	DM-2020	Deliver frame design 9 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2027-02-23 08:00	2027-02-23 16:00																		
+%R	70103	4100	6121	5100	DM-2030	Frame - Design complete	TT_FinMile	TK_Complete	DT_FixedDrtn	CP_Drtn	0	0	0	2027-02-23 16:00	2027-02-23 16:00																		
+%R	70104	4100	6122	5100	DM-2040	Install frame procurement 1 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	16	0	2027-02-24 08:00	2027-02-25 16:00																		
+%R	70105	4100	6122	5100	DM-2050	Survey frame procurement 2 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	80	0	2027-02-12 08:00	2027-02-25 16:00																		
+%R	70106	4100	6122	5100	DM-2060	Erect frame procurement 3 (é)	TT_Task	TK_Complete	DT_FixedDrtn	CP_Drtn	0	8	0	2027-02-26 08:00	2027-02-26 16:00																		
+%R	70107	4100	6122	5100	DM-2070	Review frame procurement 4 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	120	104	2027-02-22 08:00				2027-03-09 08:00	2027-03-25 16:00	2027-04-07 08:00	2027-04-23 16:00	152	296	N									
+%R	70108	4100	6122	5100	DM-2080	Seal frame procurement 5 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	120	104	2027-02-25 08:00				2027-05-21 08:00	2027-06-09 16:00	2027-04-26 08:00	2027-05-13 16:00	-144	0	Y									
+%R	70109	4100	6122	5100	DM-2090	Finish frame procurement 6 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	24	8	2027-02-26 08:00				2027-03-01 08:00	2027-03-01 16:00	2027-04-26 08:00	2027-04-26 16:00	304	0	N									
+%R	70110	4100	6122	5100	DM-2100	Test frame procurement 7 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	80	80	2027-02-24 08:00				2027-03-02 08:00	2027-03-15 16:00	2027-04-27 08:00	2027-05-11 16:00	304	0	N									
+%R	70111	4100	6122	5100	DM-2110	Seal frame procurement 8 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	40	40	2027-02-25 08:00				2027-03-16 08:00	2027-03-22 16:00	2027-05-12 08:00	2027-05-18 16:00	304	0	N									
+%R	70112	4100	6122	5100	DM-2120	Fix frame procurement 9 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	80	64	2027-02-26 08:00				2027-03-23 08:00	2027-04-05 16:00	2027-05-19 08:00	2027-05-28 16:00	304	0	N									
+%R	70113	4100	6122	5100	DM-2130	Frame - Procurement complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-04-05 16:00	2027-04-05 16:00	2027-05-28 16:00	2027-05-28 16:00	304	0	N									
+%R	70114	4100	6123	5200	DM-2140	Inspect frame construction 1 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	120	112	2027-02-25 10:00				2027-04-05 16:00	2027-04-20 10:00	2027-05-29 16:00	2027-06-14 10:00	423	0	N									
+%R	70115	4100	6123	5200	DM-2150	Approve frame construction 2 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	24	8	2027-02-23 13:00				2027-04-20 10:00	2027-04-21 09:00	2027-06-14 10:00	2027-06-15 09:00	423	0	N									
+%R	70116	4100	6123	5200	DM-2160	Prepare frame construction 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-04-21 09:00	2027-04-26 14:00	2027-06-15 09:00	2027-06-19 14:00	423	0	N									
+%R	70117	4100	6123	5200	DM-2170	Seal frame construction 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2027-04-26 14:00	2027-04-29 10:00	2027-06-19 14:00	2027-06-23 10:00	423	0	N									
+%R	70118	4100	6123	5200	DM-2180	Pour frame construction 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-04-26 14:00	2027-05-06 12:00	2027-06-19 14:00	2027-06-30 12:00	423	0	N									
+%R	70119	4100	6123	5200	DM-2190	Deliver frame construction 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-04-29 10:00	2027-05-04 15:00	2027-06-25 08:00	2027-06-30 12:00	439	16	N									
+%R	70120	4100	6123	5200	DM-2200	Prepare frame construction 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2027-05-06 13:00	2027-05-21 16:00	2027-06-30 13:00	2027-07-15 16:00	423	0	N									
+%R	70121	4100	6123	5200	DM-2210	Approve frame construction 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2027-05-06 13:00	2027-05-21 16:00	2027-06-30 13:00	2027-07-15 16:00	423	0	N									
+%R	70122	4100	6123	5200	DM-2220	Install frame construction 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-05-06 13:00	2027-05-17 11:00	2027-07-06 07:00	2027-07-15 16:00	463	406	N									
+%R	70123	4100	6123	5100	DM-2230	Frame - Construction complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-07-08 12:00	2027-07-08 12:00	2027-07-15 16:00	2027-07-15 16:00	44	0	N	CS_MEOA	2027-07-08 12:00							
+%R	70124	4100	6124	5100	DM-2240	Prepare frame commissioning 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-07-09 12:00	2027-07-23 12:00	2027-07-19 08:00	2027-07-30 16:00	44	0	N									
+%R	70125	4100	6124	5100	DM-2250	Install frame commissioning 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-07-23 12:00	2027-07-30 12:00	2027-08-02 08:00	2027-08-06 16:00	44	0	N									
+%R	70126	4100	6124	5100	DM-2260	Approve frame commissioning 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2027-07-27 12:00	2027-07-30 12:00	2027-08-04 08:00	2027-08-06 16:00	44	0	N									
+%R	70127	4100	6124	5100	DM-2270	Survey frame commissioning 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2027-07-30 12:00	2027-08-04 12:00	2027-08-09 08:00	2027-08-11 16:00	44	0	N									
+%R	70128	4100	6124	5100	DM-2280	Excavate frame commissioning 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-08-04 12:00	2027-08-18 12:00	2027-08-12 08:00	2027-08-25 16:00	44	0	N									
+%R	70129	4100	6124	5100	DM-2290	Erect frame commissioning 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2027-08-18 12:00	2027-08-20 12:00	2027-08-26 08:00	2027-08-27 16:00	44	0	N									
+%R	70130	4100	6124	5100	DM-2300	Connect frame commissioning 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-08-20 12:00	2027-08-23 12:00	2027-08-31 08:00	2027-08-31 16:00	44	0	N									
+%R	70131	4100	6124	5100	DM-2310	Inspect frame commissioning 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-08-20 12:00	2027-08-23 12:00	2027-08-31 08:00	2027-08-31 16:00	44	0	N	CS_MSOA	2027-08-17 12:00							
+%R	70132	4100	6124	5100	DM-2320	Erect frame commissioning 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-08-20 12:00	2027-08-23 12:00	2027-08-31 08:00	2027-08-31 16:00	44	0	N									
+%R	70133	4100	6124	5100	DM-2330	Connect frame commissioning 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-08-23 12:00	2027-09-07 12:00	2027-09-01 08:00	2027-09-14 16:00	44	0	N			CS_MEOB	2027-10-05 12:00					
+%R	70134	4100	6124	5100	DM-2340	Install frame commissioning 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2027-09-07 12:00	2027-09-28 12:00	2027-09-15 08:00	2027-10-05 16:00	44	0	N									
+%R	70135	4100	6124	5100	DM-2350	Install frame commissioning 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2027-09-28 12:00	2027-10-01 12:00	2027-10-06 08:00	2027-10-08 16:00	44	0	N									
+%R	70136	4100	6124	5100	DM-2360	Install frame commissioning 13 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-09-17 12:00	2027-10-01 12:00	2027-09-27 08:00	2027-10-08 16:00	44	0	N									
+%R	70137	4100	6124	5100	DM-2370	Deliver frame commissioning 14 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-09-17 12:00	2027-10-01 12:00	2029-10-09 08:00	2029-10-22 16:00	4164	0	N									
+%R	70138	4100	6124	5100	DM-2380	Frame - Commissioning complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-10-01 12:00	2027-10-01 12:00	2029-10-22 16:00	2029-10-22 16:00	4164	0	N									
+%R	70139	4100	6120	5100	DM-2390	Frame complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-10-01 12:00	2027-10-01 12:00	2029-10-22 16:00	2029-10-22 16:00	4164	4164	N									
+%R	70140	4100	6131	5100	DM-2400	Seal envelope design 1 (é)	TT_Task	TK_Active	DT_FixedDrtn	CP_Drtn	0	24	24	2027-02-26 08:00				2027-04-20 08:00	2027-04-22 16:00	2027-08-10 08:00	2027-08-12 16:00	624	0	N									
+%R	70141	4100	6131	5100	DM-2410	Prepare envelope design 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-04-23 08:00	2027-04-29 16:00	2027-08-13 08:00	2027-08-19 16:00	624	0	N									
+%R	70142	4100	6131	5100	DM-2420	Fix envelope design 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2027-04-30 08:00	2027-05-04 16:00	2027-08-20 08:00	2027-08-23 16:00	624	0	N									
+%R	70143	4100	6131	5100	DM-2430	Pour envelope design 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-05-05 08:00	2027-05-05 16:00	2027-08-24 08:00	2027-08-24 16:00	624	248	N									
+%R	70144	4100	6131	5100	DM-2440	Test envelope design 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-06-18 08:00	2027-06-18 16:00	2027-08-24 08:00	2027-08-24 16:00	376	0	N	CS_MSOA	2027-06-17 16:00							
+%R	70145	4100	6131	5100	DM-2450	Install envelope design 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-06-18 08:00	2027-06-18 16:00	2027-08-24 08:00	2027-08-24 16:00	376	0	N									
+%R	70146	4100	6131	5100	DM-2460	Seal envelope design 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2027-06-21 08:00	2027-06-22 16:00	2027-08-25 08:00	2027-08-26 16:00	376	0	N									
+%R	70147	4100	6131	5100	DM-2470	Install envelope design 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2027-06-23 08:00	2027-06-24 16:00	2027-08-27 08:00	2027-08-31 16:00	376	0	N	CS_MSOA	2027-06-17 16:00							
+%R	70148	4100	6131	5100	DM-2480	Deliver envelope design 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2027-06-23 08:00	2027-06-25 16:00	2027-08-27 08:00	2027-09-01 16:00	376	0	N									
+%R	70149	4100	6131	5100	DM-2490	Finish envelope design 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-06-28 08:00	2027-06-28 16:00	2027-09-02 08:00	2027-09-02 16:00	376	0	N									
+%R	70150	4100	6131	5100	DM-2500	Seal envelope design 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-06-28 08:00	2027-06-28 16:00	2027-09-02 08:00	2027-09-02 16:00	376	0	N									
+%R	70151	4100	6131	5100	DM-2510	Survey envelope design 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-06-29 08:00	2027-06-29 16:00	2027-09-03 08:00	2027-09-03 16:00	376	0	N									
+%R	70152	4100	6131	5100	DM-2520	Survey envelope design 13 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-06-29 08:00	2027-07-05 16:00	2027-09-03 08:00	2027-09-09 16:00	376	0	N									
+%R	70153	4100	6131	5100	DM-2530	Survey envelope design 14 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-06-29 08:00	2027-07-12 16:00	2027-09-03 08:00	2027-09-16 16:00	376	40	N									
+%R	70154	4100	6131	5100	DM-2540	Envelope - Design complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-07-20 08:00	2027-07-20 08:00	2027-09-16 16:00	2027-09-16 16:00	336	0	N	CS_MEOA	2027-07-19 17:00							
+%R	70155	4100	6132	5100	DM-2550	Finish envelope procurement 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-07-20 08:00	2027-07-20 16:00	2027-09-17 08:00	2027-09-17 16:00	336	0	N									
+%R	70156	4100	6132	5100	DM-2560	Erect envelope procurement 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-07-21 08:00	2027-07-21 16:00	2027-09-20 08:00	2027-09-20 16:00	336	0	N									
+%R	70157	4100	6132	5100	DM-2570	Test envelope procurement 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2027-07-22 08:00	2027-07-26 16:00	2027-09-21 08:00	2027-09-23 16:00	336	0	N									
+%R	70158	4100	6132	5100	DM-2580	Seal envelope procurement 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2027-07-27 08:00	2027-07-27 16:00	2027-09-24 08:00	2027-09-24 16:00	336	292	N									
+%R	70159	4100	6132	5100	DM-2590	Inspect envelope procurement 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2027-09-17 12:00	2027-09-21 12:00	2027-09-27 08:00	2027-09-28 16:00	44	0	N									
+%R	70160	4100	6132	5100	DM-2600	Excavate envelope procurement 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-09-21 12:00	2027-09-28 12:00	2027-09-29 08:00	2027-10-05 16:00	44	0	N									
+%R	70161	4100	6132	5100	DM-2610	Install envelope procurement 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2027-09-28 12:00	2027-10-19 12:00	2027-10-06 08:00	2027-10-26 16:00	44	0	N									
+%R	70162	4100	6132	5100	DM-2620	Fix envelope procurement 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2027-10-19 12:00	2027-10-21 12:00	2027-10-27 08:00	2027-10-28 16:00	44	0	N	CS_ALAP								
+%R	70163	4100	6132	5100	DM-2630	Inspect envelope procurement 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2027-10-21 12:00	2027-11-11 12:00	2027-10-29 08:00	2027-11-18 16:00	44	0	N									
+%R	70164	4100	6132	5100	DM-2640	Prepare envelope procurement 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2027-11-11 12:00	2027-11-16 12:00	2027-11-19 08:00	2027-11-23 16:00	44	0	N									
+%R	70165	4100	6132	5100	DM-2650	Envelope - Procurement complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2027-11-16 12:00	2027-11-16 12:00	2027-11-23 16:00	2027-11-23 16:00	44	0	N									
+%R	70166	4100	6133	5100	DM-2660	Seal envelope construction 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2027-11-17 12:00	2027-11-19 12:00	2028-02-28 08:00	2028-02-29 16:00	556	0	N									
+%R	70167	4100	6133	5100	DM-2670	Survey envelope construction 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2027-11-19 12:00	2027-12-10 12:00	2028-03-01 08:00	2028-03-21 16:00	556	0	N									
+%R	70168	4100	6133	5100	DM-2680	Excavate envelope construction 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-11-26 12:00	2027-12-10 12:00	2029-06-19 08:00	2029-07-02 16:00	3132	0	N									
+%R	70169	4100	6133	5100	DM-2690	Approve envelope construction 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-11-26 12:00	2027-12-10 12:00	2029-06-19 08:00	2029-07-02 16:00	3132	0	N									
+%R	70170	4100	6133	5100	DM-2700	Survey envelope construction 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2027-11-26 12:00	2027-12-01 12:00	2029-07-05 08:00	2029-07-09 16:00	3228	0	N									
+%R	70171	4100	6133	5100	DM-2710	Prepare envelope construction 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2027-12-01 12:00	2027-12-15 12:00	2029-07-10 08:00	2029-07-23 16:00	3228	96	N	CS_MSOA	2027-11-26 12:00							
+%R	70172	4100	6133	5100	DM-2720	Seal envelope construction 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2027-12-10 12:00	2028-01-05 12:00	2029-07-03 08:00	2029-07-23 16:00	3132	0	N									
+%R	70173	4100	6133	5100	DM-2730	Install envelope construction 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-01-05 12:00	2028-01-12 12:00	2029-07-24 08:00	2029-07-30 16:00	3132	0	N									
+%R	70174	4100	6133	5100	DM-2740	Approve envelope construction 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-01-12 12:00	2028-01-19 12:00	2029-07-31 08:00	2029-08-06 16:00	3132	0	N									
+%R	70175	4100	6133	5100	DM-2750	Fix envelope construction 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-01-19 12:00	2028-01-26 12:00	2029-08-07 08:00	2029-08-13 16:00	3132	0	N									
+%R	70176	4100	6133	5100	DM-2760	Prepare envelope construction 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-01-26 12:00	2028-02-02 12:00	2029-08-14 08:00	2029-08-20 16:00	3132	0	N									
+%R	70177	4100	6133	5100	DM-2770	Connect envelope construction 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-02-02 12:00	2028-02-04 12:00	2029-08-21 08:00	2029-08-22 16:00	3132	4	N									
+%R	70178	4100	6133	5100	DM-2780	Envelope - Construction complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-02-07 08:00	2028-02-07 08:00	2029-08-22 16:00	2029-08-22 16:00	3128	0	N	CS_MEOA	2028-02-04 17:00							
+%R	70179	4100	6134	5100	DM-2790	Install envelope commissioning 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-02-07 08:00	2028-02-11 16:00	2029-08-23 08:00	2029-08-30 16:00	3128	0	N									
+%R	70180	4100	6134	5100	DM-2800	Fix envelope commissioning 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-02-11 08:00	2028-02-11 16:00	2029-08-30 08:00	2029-08-30 16:00	3128	0	N									
+%R	70181	4100	6134	5100	DM-2810	Pour envelope commissioning 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-02-14 08:00	2028-03-03 16:00	2029-08-31 08:00	2029-09-20 16:00	3128	0	N									
+%R	70182	4100	6134	5100	DM-2820	Test envelope commissioning 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-03-06 08:00	2028-03-07 16:00	2029-09-21 08:00	2029-09-24 16:00	3128	0	N									
+%R	70183	4100	6134	5100	DM-2830	Install envelope commissioning 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-03-06 08:00	2028-03-24 16:00	2029-09-21 08:00	2029-10-11 16:00	3128	0	N									
+%R	70184	4100	6134	5100	DM-2840	Install envelope commissioning 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-03-20 08:00	2028-03-24 16:00	2029-10-05 08:00	2029-10-11 16:00	3128	0	N									
+%R	70185	4100	6134	5100	DM-2850	Review envelope commissioning 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-03-27 08:00	2028-03-28 16:00	2029-10-12 08:00	2029-10-15 16:00	3128	0	N									
+%R	70186	4100	6134	5100	DM-2860	Connect envelope commissioning 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-03-29 08:00	2028-04-04 16:00	2029-10-16 08:00	2029-10-22 16:00	3128	0	N									
+%R	70187	4100	6134	5100	DM-2870	Envelope - Commissioning complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-04-04 16:00	2028-04-04 16:00	2029-10-22 16:00	2029-10-22 16:00	3128	0	N									
+%R	70188	4100	6130	5100	DM-2880	Envelope complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-04-04 16:00	2028-04-04 16:00	2029-10-22 16:00	2029-10-22 16:00	3128	3128	N									
+%R	70189	4100	6141	5100	DM-2890	Inspect services installation design 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-12-07 12:00	2027-12-14 12:00	2027-12-15 08:00	2027-12-21 16:00	44	0	N									
+%R	70190	4100	6141	5100	DM-2900	Review services installation design 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-12-14 12:00	2027-12-21 12:00	2027-12-22 08:00	2027-12-30 16:00	44	0	N									
+%R	70191	4100	6141	5100	DM-2910	Seal services installation design 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2027-12-21 12:00	2027-12-23 12:00	2027-12-31 08:00	2028-01-04 16:00	44	0	N									
+%R	70192	4100	6141	5100	DM-2920	Excavate services installation design 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2027-12-23 12:00	2028-01-04 12:00	2028-01-05 08:00	2028-01-11 16:00	44	0	N									
+%R	70193	4100	6141	5100	DM-2930	Test services installation design 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2027-12-23 12:00	2028-01-18 12:00	2028-01-05 08:00	2028-01-25 16:00	44	0	N									
+%R	70194	4100	6141	5100	DM-2940	Erect services installation design 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-01-18 12:00	2028-01-25 12:00	2028-01-26 08:00	2028-02-01 16:00	44	0	N									
+%R	70195	4100	6141	5100	DM-2950	Test services installation design 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-01-04 12:00	2028-01-25 12:00	2028-01-12 08:00	2028-02-01 16:00	44	0	N									
+%R	70196	4100	6141	5100	DM-2960	Finish services installation design 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-01-25 12:00	2028-02-15 12:00	2028-02-02 08:00	2028-02-22 16:00	44	0	N									
+%R	70197	4100	6141	5100	DM-2970	Services installation - Design complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-02-15 12:00	2028-02-15 12:00	2028-02-22 16:00	2028-02-22 16:00	44	0	N									
+%R	70198	4100	6142	5100	DM-2980	Prepare services installation procurement 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-02-16 12:00	2028-02-18 12:00	2028-02-24 08:00	2028-02-25 16:00	44	0	N									
+%R	70199	4100	6142	5100	DM-2990	Inspect services installation procurement 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-02-11 12:00	2028-02-18 12:00	2028-02-21 08:00	2028-02-25 16:00	44	0	N									
+%R	70200	4100	6142	5100	DM-3000	Fix services installation procurement 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-02-18 12:00	2028-02-22 12:00	2028-02-28 08:00	2028-02-29 16:00	44	0	N									
+%R	70201	4100	6142	5100	DM-3010	Test services installation procurement 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-02-22 12:00	2028-03-14 12:00	2028-03-01 08:00	2028-03-21 16:00	44	0	N									
+%R	70202	4100	6142	5100	DM-3020	Pour services installation procurement 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-03-14 12:00	2028-03-28 12:00	2028-03-22 08:00	2028-04-04 16:00	44	0	N									
+%R	70203	4100	6142	5100	DM-3030	Deliver services installation procurement 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-03-14 12:00	2028-03-15 12:00	2028-03-22 08:00	2028-03-22 16:00	44	0	N									
+%R	70204	4100	6142	5100	DM-3040	Inspect services installation procurement 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-03-15 12:00	2028-03-22 12:00	2028-03-23 08:00	2028-03-29 16:00	44	0	N									
+%R	70205	4100	6142	5100	DM-3050	Install services installation procurement 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-03-22 12:00	2028-03-23 12:00	2028-03-30 08:00	2028-03-30 16:00	44	40	N									
+%R	70206	4100	6142	5100	DM-3060	Services installation - Procurement complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-03-30 12:00	2028-03-30 12:00	2028-03-30 16:00	2028-03-30 16:00	4	0	N	CS_MEOA	2028-03-30 12:00							
+%R	70207	4100	6143	5100	DM-3070	Finish services installation construction 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-03-30 12:00	2028-04-24 12:00	2029-02-02 08:00	2029-02-22 16:00	1700	0	N									
+%R	70208	4100	6143	5100	DM-3080	Prepare services installation construction 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-04-24 12:00	2028-05-02 12:00	2029-02-23 08:00	2029-03-01 16:00	1700	0	N									
+%R	70209	4100	6143	5100	DM-3090	Connect services installation construction 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-05-02 12:00	2028-05-09 12:00	2029-03-02 08:00	2029-03-08 16:00	1700	0	N									
+%R	70210	4100	6143	5100	DM-3100	Fix services installation construction 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-05-09 12:00	2028-05-16 12:00	2029-03-09 08:00	2029-03-15 16:00	1700	0	N									
+%R	70211	4100	6143	5100	DM-3110	Connect services installation construction 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-05-16 12:00	2028-05-17 12:00	2029-03-16 08:00	2029-03-16 16:00	1700	0	N									
+%R	70212	4100	6143	5100	DM-3120	Connect services installation construction 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-05-10 12:00	2028-05-17 12:00	2029-03-12 08:00	2029-03-16 16:00	1700	0	N									
+%R	70213	4100	6143	5100	DM-3130	Erect services installation construction 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-05-10 12:00	2028-05-24 12:00	2029-03-12 08:00	2029-03-23 16:00	1700	0	N									
+%R	70214	4100	6143	5100	DM-3140	Seal services installation construction 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-05-24 12:00	2028-05-30 12:00	2029-03-26 08:00	2029-03-28 16:00	1700	0	N									
+%R	70215	4100	6143	5100	DM-3150	Install services installation construction 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-05-30 12:00	2028-06-13 12:00	2029-03-29 08:00	2029-04-13 16:00	1700	0	N	CS_MSOA	2028-05-22 12:00							
+%R	70216	4100	6143	5100	DM-3160	Fix services installation construction 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-06-13 12:00	2028-06-15 12:00	2029-04-16 08:00	2029-04-17 16:00	1700	0	N									
+%R	70217	4100	6143	5100	DM-3170	Install services installation construction 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-06-15 12:00	2028-06-22 12:00	2029-04-18 08:00	2029-04-24 16:00	1700	0	N									
+%R	70218	4100	6143	5100	DM-3180	Excavate services installation construction 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-06-22 12:00	2028-06-29 12:00	2029-04-25 08:00	2029-05-01 16:00	1700	0	N									
+%R	70219	4100	6143	5100	DM-3190	Survey services installation construction 13 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-06-08 12:00	2028-06-29 12:00	2029-04-11 08:00	2029-05-01 16:00	1700	0	N									
+%R	70220	4100	6143	5100	DM-3200	Services installation - Construction complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-06-29 12:00	2028-06-29 12:00	2029-05-01 16:00	2029-05-01 16:00	1700	0	N									
+%R	70221	4100	6144	5100	DM-3210	Erect services installation commissioning 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-06-29 12:00	2028-07-04 12:00	2029-05-02 08:00	2029-05-04 16:00	1700	0	N	CS_MSOA	2028-06-19 12:00							
+%R	70222	4100	6144	5100	DM-3220	Deliver services installation commissioning 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-07-04 12:00	2028-07-11 12:00	2029-05-08 08:00	2029-05-14 16:00	1700	0	N									
+%R	70223	4100	6144	5100	DM-3230	Fix services installation commissioning 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-07-11 12:00	2028-07-25 12:00	2029-08-31 08:00	2029-09-13 16:00	2308	0	N									
+%R	70224	4100	6144	5100	DM-3240	Erect services installation commissioning 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-07-25 12:00	2028-07-27 12:00	2029-09-14 08:00	2029-09-17 16:00	2308	0	N									
+%R	70225	4100	6144	5100	DM-3250	Deliver services installation commissioning 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-07-27 12:00	2028-07-31 12:00	2029-09-18 08:00	2029-09-19 16:00	2308	0	N									
+%R	70226	4100	6144	5100	DM-3260	Prepare services installation commissioning 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-07-31 12:00	2028-08-03 12:00	2029-09-20 08:00	2029-09-24 16:00	2308	0	N									
+%R	70227	4100	6144	5100	DM-3270	Erect services installation commissioning 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-08-03 12:00	2028-08-04 12:00	2029-09-25 08:00	2029-09-25 16:00	2308	0	N	CS_MSOA	2028-08-03 12:00							
+%R	70228	4100	6144	5100	DM-3280	Finish services installation commissioning 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-08-04 12:00	2028-08-09 12:00	2029-09-26 08:00	2029-09-28 16:00	2308	0	N									
+%R	70229	4100	6144	5100	DM-3290	Install services installation commissioning 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-08-09 12:00	2028-08-10 12:00	2029-10-01 08:00	2029-10-01 16:00	2308	0	N									
+%R	70230	4100	6144	5100	DM-3300	Excavate services installation commissioning 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-08-10 12:00	2028-09-01 12:00	2029-10-02 08:00	2029-10-22 16:00	2308	4	N									
+%R	70231	4100	6144	5100	DM-3310	Services installation - Commissioning complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-09-04 08:00	2028-09-04 08:00	2029-10-22 16:00	2029-10-22 16:00	2304	0	N	CS_MEOA	2028-09-01 17:00							
+%R	70232	4100	6140	5100	DM-3320	Services installation complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-09-04 08:00	2028-09-04 08:00	2029-10-22 16:00	2029-10-22 16:00	2304	2304	N									
+%R	70233	4100	6151	5100	DM-3330	Install fit-out and finishes design 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-04-06 12:00	2028-04-11 12:00	2028-04-07 08:00	2028-04-11 16:00	4	0	N									
+%R	70234	4100	6151	5100	DM-3340	Test fit-out and finishes design 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-04-11 12:00	2028-04-18 12:00	2028-04-12 08:00	2028-04-18 16:00	4	0	N									
+%R	70235	4100	6151	5100	DM-3350	Survey fit-out and finishes design 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-04-18 12:00	2028-04-21 12:00	2028-04-19 08:00	2028-04-21 16:00	4	0	N									
+%R	70236	4100	6151	5100	DM-3360	Connect fit-out and finishes design 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-04-21 12:00	2028-04-28 12:00	2028-04-24 08:00	2028-04-28 16:00	4	0	N	CS_MSOA	2028-04-12 12:00							
+%R	70237	4100	6151	5100	DM-3370	Test fit-out and finishes design 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-04-28 12:00	2028-05-08 12:00	2028-05-02 08:00	2028-05-08 16:00	4	0	N									
+%R	70238	4100	6151	5100	DM-3380	Fix fit-out and finishes design 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-05-08 12:00	2028-05-30 12:00	2028-05-09 08:00	2028-05-30 16:00	4	0	N									
+%R	70239	4100	6151	5100	DM-3390	Finish fit-out and finishes design 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-05-30 12:00	2028-06-06 12:00	2028-05-31 08:00	2028-06-06 16:00	4	0	N									
+%R	70240	4100	6151	5100	DM-3400	Prepare fit-out and finishes design 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-06-06 12:00	2028-06-07 12:00	2028-06-07 08:00	2028-06-07 16:00	4	0	N									
+%R	70241	4100	6151	5100	DM-3410	Review fit-out and finishes design 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-06-07 12:00	2028-06-08 12:00	2028-06-08 08:00	2028-06-08 16:00	4	0	N									
+%R	70242	4100	6151	5100	DM-3420	Deliver fit-out and finishes design 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-06-07 12:00	2028-06-28 12:00	2028-06-08 08:00	2028-06-28 16:00	4	0	N									
+%R	70243	4100	6151	5100	DM-3430	Test fit-out and finishes design 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-06-28 12:00	2028-07-03 12:00	2028-06-29 08:00	2028-07-03 16:00	4	0	N									
+%R	70244	4100	6151	5100	DM-3440	Prepare fit-out and finishes design 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-07-03 12:00	2028-07-06 12:00	2028-07-04 08:00	2028-07-06 16:00	4	0	N									
+%R	70245	4100	6151	5100	DM-3450	Connect fit-out and finishes design 13 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-07-06 12:00	2028-07-11 12:00	2028-07-07 08:00	2028-07-11 16:00	4	0	N									
+%R	70246	4100	6151	5100	DM-3460	Fit-out and finishes - Design complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-07-11 12:00	2028-07-11 12:00	2028-07-11 16:00	2028-07-11 16:00	4	0	N									
+%R	70247	4100	6152	5100	DM-3470	Fix fit-out and finishes procurement 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-07-11 12:00	2028-07-12 12:00	2028-07-12 08:00	2028-07-12 16:00	4	0	N									
+%R	70248	4100	6152	5100	DM-3480	Seal fit-out and finishes procurement 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-07-12 12:00	2028-08-02 12:00	2028-07-13 08:00	2028-08-02 16:00	4	0	N									
+%R	70249	4100	6152	5100	DM-3490	Finish fit-out and finishes procurement 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-08-02 12:00	2028-08-07 12:00	2028-08-03 08:00	2028-08-07 16:00	4	0	N									
+%R	70250	4100	6152	5100	DM-3500	Connect fit-out and finishes procurement 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-07-31 12:00	2028-08-07 12:00	2028-08-01 08:00	2028-08-07 16:00	4	0	N									
+%R	70251	4100	6152	5100	DM-3510	Excavate fit-out and finishes procurement 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-08-07 12:00	2028-08-08 12:00	2028-08-08 08:00	2028-08-08 16:00	4	0	N									
+%R	70252	4100	6152	5100	DM-3520	Excavate fit-out and finishes procurement 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-08-07 12:00	2028-08-14 12:00	2028-08-09 08:00	2028-08-15 16:00	12	8	N									
+%R	70253	4100	6152	5100	DM-3530	Survey fit-out and finishes procurement 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-08-08 12:00	2028-08-15 12:00	2028-08-09 08:00	2028-08-15 16:00	4	0	N									
+%R	70254	4100	6152	5100	DM-3540	Inspect fit-out and finishes procurement 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-08-15 12:00	2028-08-30 12:00	2028-08-16 08:00	2028-08-30 16:00	4	0	N									
+%R	70255	4100	6152	5100	DM-3550	Pour fit-out and finishes procurement 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-08-30 12:00	2028-09-20 12:00	2028-08-31 08:00	2028-09-20 16:00	4	0	N									
+%R	70256	4100	6152	5100	DM-3560	Prepare fit-out and finishes procurement 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-09-20 12:00	2028-09-27 12:00	2028-09-21 08:00	2028-09-27 16:00	4	0	N									
+%R	70257	4100	6152	5100	DM-3570	Survey fit-out and finishes procurement 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-09-27 12:00	2028-10-11 12:00	2028-09-28 08:00	2028-10-11 16:00	4	0	N									
+%R	70258	4100	6152	5100	DM-3580	Seal fit-out and finishes procurement 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-10-11 12:00	2028-10-18 12:00	2028-10-12 08:00	2028-10-18 16:00	4	0	N									
+%R	70259	4100	6152	5100	DM-3590	Prepare fit-out and finishes procurement 13 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-10-17 12:00	2028-10-18 12:00	2028-10-18 08:00	2028-10-18 16:00	4	4	N									
+%R	70260	4100	6152	5100	DM-3600	Fit-out and finishes - Procurement complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-10-19 08:00	2028-10-19 08:00	2028-10-18 16:00	2028-10-18 16:00	0	0	Y	CS_MEOA	2028-10-18 17:00							
+%R	70261	4100	6153	5200	DM-3610	Pour fit-out and finishes construction 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-10-19 08:00	2028-10-19 17:00	2029-05-14 16:00	2029-05-15 15:00	1582	0	N	CS_ALAP								
+%R	70262	4100	6153	5200	DM-3620	Approve fit-out and finishes construction 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-10-20 07:00	2028-10-21 15:00	2029-05-15 15:00	2029-05-17 12:00	1582	0	N									
+%R	70263	4100	6153	5200	DM-3630	Excavate fit-out and finishes construction 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-10-21 15:00	2028-10-24 12:00	2029-05-17 13:00	2029-05-19 10:00	1582	0	N	CS_MSOA	2028-10-18 08:00							
+%R	70264	4100	6153	5200	DM-3640	Erect fit-out and finishes construction 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-10-24 13:00	2028-10-28 17:00	2029-05-19 10:00	2029-05-24 15:00	1582	0	N									
+%R	70265	4100	6153	5200	DM-3650	Finish fit-out and finishes construction 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-10-30 07:00	2028-11-03 11:00	2029-05-24 15:00	2029-05-30 09:00	1582	0	N									
+%R	70266	4100	6153	5200	DM-3660	Excavate fit-out and finishes construction 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-10-24 13:00	2028-11-03 11:00	2029-05-19 10:00	2029-05-30 09:00	1582	0	N									
+%R	70267	4100	6153	5200	DM-3670	Approve fit-out and finishes construction 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-11-03 11:00	2028-11-14 10:00	2029-05-30 09:00	2029-06-09 08:00	1582	0	N	CS_MSOA	2028-10-30 15:00							
+%R	70268	4100	6153	5200	DM-3680	Erect fit-out and finishes construction 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2028-11-14 10:00	2028-11-15 09:00	2029-06-09 08:00	2029-06-09 17:00	1582	0	N									
+%R	70269	4100	6153	5200	DM-3690	Prepare fit-out and finishes construction 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-11-15 09:00	2028-11-20 14:00	2029-06-11 07:00	2029-06-15 11:00	1582	0	N	CS_MSOA	2028-11-02 11:00							
+%R	70270	4100	6153	5200	DM-3700	Approve fit-out and finishes construction 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-11-15 09:00	2028-11-20 14:00	2029-06-11 07:00	2029-06-15 11:00	1582	0	N									
+%R	70271	4100	6153	5200	DM-3710	Connect fit-out and finishes construction 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-11-20 14:00	2028-11-22 11:00	2029-06-15 11:00	2029-06-18 09:00	1582	0	N									
+%R	70272	4100	6153	5200	DM-3720	Test fit-out and finishes construction 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-11-22 11:00	2028-12-07 15:00	2029-06-18 09:00	2029-07-03 12:00	1582	0	N									
+%R	70273	4100	6153	5200	DM-3730	Pour fit-out and finishes construction 13 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-12-07 15:00	2028-12-13 09:00	2029-07-03 13:00	2029-07-07 17:00	1582	0	N									
+%R	70274	4100	6153	5200	DM-3740	Pour fit-out and finishes construction 14 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-12-13 09:00	2028-12-23 08:00	2029-07-09 07:00	2029-07-18 16:00	1582	9	N									
+%R	70275	4100	6153	5100	DM-3750	Fit-out and finishes - Construction complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2028-12-27 08:00	2028-12-27 08:00	2029-07-18 16:00	2029-07-18 16:00	1128	0	N									
+%R	70276	4100	6154	5100	DM-3760	Test fit-out and finishes commissioning 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-12-27 08:00	2028-12-29 16:00	2029-07-19 08:00	2029-07-23 16:00	1128	0	N									
+%R	70277	4100	6154	5100	DM-3770	Test fit-out and finishes commissioning 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2029-01-02 08:00	2029-01-04 16:00	2029-07-24 08:00	2029-07-26 16:00	1128	0	N									
+%R	70278	4100	6154	5100	DM-3780	Connect fit-out and finishes commissioning 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-01-02 08:00	2029-01-08 16:00	2029-07-24 08:00	2029-07-30 16:00	1128	0	N									
+%R	70279	4100	6154	5100	DM-3790	Excavate fit-out and finishes commissioning 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-01-09 08:00	2029-01-29 16:00	2029-07-31 08:00	2029-08-20 16:00	1128	0	N									
+%R	70280	4100	6154	5100	DM-3800	Install fit-out and finishes commissioning 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-01-30 08:00	2029-02-05 16:00	2029-08-21 08:00	2029-08-28 16:00	1128	0	N									
+%R	70281	4100	6154	5100	DM-3810	Erect fit-out and finishes commissioning 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-02-06 08:00	2029-02-12 16:00	2029-08-29 08:00	2029-09-04 16:00	1128	0	N									
+%R	70282	4100	6154	5100	DM-3820	Survey fit-out and finishes commissioning 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-02-13 08:00	2029-02-14 16:00	2029-09-05 08:00	2029-09-06 16:00	1128	0	N									
+%R	70283	4100	6154	5100	DM-3830	Approve fit-out and finishes commissioning 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2029-02-15 08:00	2029-02-15 16:00	2029-09-07 08:00	2029-09-07 16:00	1128	0	N									
+%R	70284	4100	6154	5100	DM-3840	Excavate fit-out and finishes commissioning 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-02-15 08:00	2029-02-16 16:00	2029-09-07 08:00	2029-09-10 16:00	1128	0	N									
+%R	70285	4100	6154	5100	DM-3850	Connect fit-out and finishes commissioning 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-02-19 08:00	2029-02-23 16:00	2029-09-11 08:00	2029-09-17 16:00	1128	0	N									
+%R	70286	4100	6154	5100	DM-3860	Deliver fit-out and finishes commissioning 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-02-26 08:00	2029-03-02 16:00	2029-09-18 08:00	2029-09-24 16:00	1128	0	N									
+%R	70287	4100	6154	5100	DM-3870	Finish fit-out and finishes commissioning 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2029-02-19 08:00	2029-03-02 16:00	2029-09-11 08:00	2029-09-24 16:00	1128	0	N									
+%R	70288	4100	6154	5100	DM-3880	Pour fit-out and finishes commissioning 13 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-03-05 08:00	2029-03-23 16:00	2029-09-25 08:00	2029-10-15 16:00	1128	0	N									
+%R	70289	4100	6154	5100	DM-3890	Deliver fit-out and finishes commissioning 14 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-03-26 08:00	2029-04-03 16:00	2029-10-16 08:00	2029-10-22 16:00	1128	0	N									
+%R	70290	4100	6154	5100	DM-3900	Fit-out and finishes - Commissioning complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2029-04-03 16:00	2029-04-03 16:00	2029-10-22 16:00	2029-10-22 16:00	1128	0	N	CS_MEOA	2029-03-23 17:00							
+%R	70291	4100	6150	5100	DM-3910	Fit-out and finishes complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2029-04-04 08:00	2029-04-04 08:00	2029-10-22 16:00	2029-10-22 16:00	1128	1128	N	CS_MEOA	2029-04-03 17:00							
+%R	70292	4100	6161	5100	DM-3920	Finish external works design 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-11-02 08:00	2028-11-15 16:00	2028-11-02 08:00	2028-11-15 16:00	0	0	Y									
+%R	70293	4100	6161	5100	DM-3930	Erect external works design 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-11-16 08:00	2028-11-22 16:00	2028-11-16 08:00	2028-11-22 16:00	0	0	Y									
+%R	70294	4100	6161	5100	DM-3940	Test external works design 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2028-11-23 08:00	2028-11-29 16:00	2028-11-23 08:00	2028-11-29 16:00	0	0	Y									
+%R	70295	4100	6161	5100	DM-3950	Finish external works design 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2028-11-30 08:00	2028-12-20 16:00	2028-11-30 08:00	2028-12-20 16:00	0	0	Y									
+%R	70296	4100	6161	5100	DM-3960	Approve external works design 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2028-12-21 08:00	2028-12-27 16:00	2028-12-21 08:00	2028-12-27 16:00	0	0	Y	CS_MSOA	2028-12-08 12:00							
+%R	70297	4100	6161	5100	DM-3970	Seal external works design 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2028-12-28 08:00	2028-12-29 16:00	2028-12-28 08:00	2028-12-29 16:00	0	0	Y	CS_MSOA	2028-12-13 12:00							
+%R	70298	4100	6161	5100	DM-3980	Pour external works design 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-01-02 08:00	2029-01-08 16:00	2029-01-02 08:00	2029-01-08 16:00	0	0	Y	CS_MSOA	2028-12-15 12:00							
+%R	70299	4100	6161	5100	DM-3990	Inspect external works design 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2028-12-21 08:00	2029-01-08 16:00	2028-12-21 08:00	2029-01-08 16:00	0	0	Y									
+%R	70300	4100	6161	5100	DM-4000	Seal external works design 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-01-09 08:00	2029-01-15 16:00	2029-01-09 08:00	2029-01-15 16:00	0	0	Y									
+%R	70301	4100	6161	5100	DM-4010	Pour external works design 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-01-16 08:00	2029-02-05 16:00	2029-01-16 08:00	2029-02-05 16:00	0	0	Y									
+%R	70302	4100	6161	5100	DM-4020	Approve external works design 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-02-06 08:00	2029-02-12 16:00	2029-02-06 08:00	2029-02-12 16:00	0	0	Y									
+%R	70303	4100	6161	5100	DM-4030	External works - Design complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2029-02-12 16:00	2029-02-12 16:00	2029-02-12 16:00	2029-02-12 16:00	0	0	Y									
+%R	70304	4100	6162	5100	DM-4040	Prepare external works procurement 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-02-13 08:00	2029-03-05 16:00	2029-02-13 08:00	2029-03-05 16:00	0	0	Y									
+%R	70305	4100	6162	5100	DM-4050	Approve external works procurement 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-03-06 08:00	2029-03-12 16:00	2029-03-06 08:00	2029-03-12 16:00	0	0	Y									
+%R	70306	4100	6162	5100	DM-4060	Erect external works procurement 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-03-06 08:00	2029-03-26 16:00	2029-03-06 08:00	2029-03-26 16:00	0	0	Y									
+%R	70307	4100	6162	5100	DM-4070	Seal external works procurement 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-03-27 08:00	2029-03-28 16:00	2029-03-27 08:00	2029-03-28 16:00	0	0	Y	CS_MSOA	2029-03-14 12:00							
+%R	70308	4100	6162	5100	DM-4080	Connect external works procurement 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-03-29 08:00	2029-04-20 16:00	2029-03-29 08:00	2029-04-20 16:00	0	0	Y									
+%R	70309	4100	6162	5100	DM-4090	Fix external works procurement 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2029-04-23 08:00	2029-04-23 16:00	2029-04-23 08:00	2029-04-23 16:00	0	0	Y									
+%R	70310	4100	6162	5100	DM-4100	Excavate external works procurement 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2029-04-24 08:00	2029-04-26 16:00	2029-04-24 08:00	2029-04-26 16:00	0	0	Y									
+%R	70311	4100	6162	5100	DM-4110	Prepare external works procurement 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2029-04-27 08:00	2029-05-01 16:00	2029-04-27 08:00	2029-05-01 16:00	0	0	Y									
+%R	70312	4100	6162	5100	DM-4120	Approve external works procurement 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-05-02 08:00	2029-05-09 16:00	2029-05-02 08:00	2029-05-09 16:00	0	0	Y									
+%R	70313	4100	6162	5100	DM-4130	Deliver external works procurement 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2029-05-10 08:00	2029-05-14 16:00	2029-05-10 08:00	2029-05-14 16:00	0	0	Y									
+%R	70314	4100	6162	5100	DM-4140	Pour external works procurement 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2029-05-10 08:00	2029-05-14 16:00	2029-05-10 08:00	2029-05-14 16:00	0	0	Y									
+%R	70315	4100	6162	5100	DM-4150	Seal external works procurement 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-05-11 08:00	2029-05-14 16:00	2029-05-11 08:00	2029-05-14 16:00	0	0	Y									
+%R	70316	4100	6162	5100	DM-4160	External works - Procurement complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2029-05-14 16:00	2029-05-14 16:00	2029-05-14 16:00	2029-05-14 16:00	0	0	Y									
+%R	70317	4100	6163	5100	DM-4170	Erect external works construction 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2029-05-15 08:00	2029-05-15 16:00	2029-05-15 08:00	2029-05-15 16:00	0	0	Y									
+%R	70318	4100	6163	5100	DM-4180	Survey external works construction 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-05-16 08:00	2029-05-22 16:00	2029-05-16 08:00	2029-05-22 16:00	0	0	Y									
+%R	70319	4100	6163	5100	DM-4190	Seal external works construction 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-05-23 08:00	2029-05-24 16:00	2029-05-23 08:00	2029-05-24 16:00	0	0	Y									
+%R	70320	4100	6163	5100	DM-4200	Inspect external works construction 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2029-05-25 08:00	2029-06-08 16:00	2029-05-25 08:00	2029-06-08 16:00	0	0	Y									
+%R	70321	4100	6163	5100	DM-4210	Test external works construction 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-05-25 08:00	2029-06-15 16:00	2029-05-25 08:00	2029-06-15 16:00	0	0	Y									
+%R	70322	4100	6163	5100	DM-4220	Pour external works construction 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2029-06-18 08:00	2029-06-20 16:00	2029-06-18 08:00	2029-06-20 16:00	0	0	Y									
+%R	70323	4100	6163	5100	DM-4230	Seal external works construction 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2029-06-18 08:00	2029-06-20 16:00	2029-06-18 08:00	2029-06-20 16:00	0	0	Y									
+%R	70324	4100	6163	5100	DM-4240	Inspect external works construction 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2029-06-21 08:00	2029-07-04 16:00	2029-06-21 08:00	2029-07-04 16:00	0	0	Y									
+%R	70325	4100	6163	5100	DM-4250	Test external works construction 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-07-05 08:00	2029-07-11 16:00	2029-07-05 08:00	2029-07-11 16:00	0	0	Y									
+%R	70326	4100	6163	5100	DM-4260	Finish external works construction 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-07-12 08:00	2029-07-18 16:00	2029-07-12 08:00	2029-07-18 16:00	0	0	Y									
+%R	70327	4100	6163	5100	DM-4270	Excavate external works construction 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-07-19 08:00	2029-07-20 16:00	2029-07-19 08:00	2029-07-20 16:00	0	0	Y									
+%R	70328	4100	6163	5100	DM-4280	External works - Construction complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2029-07-20 16:00	2029-07-20 16:00	2029-07-20 16:00	2029-07-20 16:00	0	0	Y	CS_MEOA	2029-07-13 17:00							
+%R	70329	4100	6164	5100	DM-4290	Finish external works commissioning 1 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-07-23 08:00	2029-07-24 16:00	2029-07-23 08:00	2029-07-24 16:00	0	0	Y	CS_MSOA	2029-07-10 12:00							
+%R	70330	4100	6164	5100	DM-4300	Install external works commissioning 2 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-07-25 08:00	2029-08-14 16:00	2029-07-25 08:00	2029-08-14 16:00	0	0	Y									
+%R	70331	4100	6164	5100	DM-4310	Review external works commissioning 3 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-08-15 08:00	2029-08-16 16:00	2029-08-15 08:00	2029-08-16 16:00	0	0	Y									
+%R	70332	4100	6164	5100	DM-4320	Seal external works commissioning 4 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2029-08-17 08:00	2029-08-31 16:00	2029-08-17 08:00	2029-08-31 16:00	0	0	Y									
+%R	70333	4100	6164	5100	DM-4330	Excavate external works commissioning 5 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-08-17 08:00	2029-08-23 16:00	2029-08-17 08:00	2029-08-23 16:00	0	0	Y									
+%R	70334	4100	6164	5100	DM-4340	Inspect external works commissioning 6 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-08-24 08:00	2029-08-31 16:00	2029-08-24 08:00	2029-08-31 16:00	0	0	Y									
+%R	70335	4100	6164	5100	DM-4350	Survey external works commissioning 7 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	8	8					2029-08-31 08:00	2029-08-31 16:00	2029-08-31 08:00	2029-08-31 16:00	0	0	Y									
+%R	70336	4100	6164	5100	DM-4360	Fix external works commissioning 8 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-09-03 08:00	2029-09-04 16:00	2029-09-03 08:00	2029-09-04 16:00	0	0	Y									
+%R	70337	4100	6164	5100	DM-4370	Pour external works commissioning 9 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	120	120					2029-09-05 08:00	2029-09-25 16:00	2029-09-05 08:00	2029-09-25 16:00	0	0	Y									
+%R	70338	4100	6164	5100	DM-4380	Connect external works commissioning 10 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-09-26 08:00	2029-09-27 16:00	2029-09-26 08:00	2029-09-27 16:00	0	0	Y									
+%R	70339	4100	6164	5100	DM-4390	Pour external works commissioning 11 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	40	40					2029-09-28 08:00	2029-10-04 16:00	2029-09-28 08:00	2029-10-04 16:00	0	0	Y									
+%R	70340	4100	6164	5100	DM-4400	Test external works commissioning 12 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	80	80					2029-10-05 08:00	2029-10-18 16:00	2029-10-05 08:00	2029-10-18 16:00	0	0	Y									
+%R	70341	4100	6164	5100	DM-4410	Finish external works commissioning 13 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	16	16					2029-10-19 08:00	2029-10-22 16:00	2029-10-19 08:00	2029-10-22 16:00	0	0	Y									
+%R	70342	4100	6164	5100	DM-4420	Erect external works commissioning 14 (é)	TT_Task	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	24	24					2029-10-18 08:00	2029-10-22 16:00	2029-10-18 08:00	2029-10-22 16:00	0	0	Y									
+%R	70343	4100	6164	5100	DM-4430	External works - Commissioning complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2029-10-23 08:00	2029-10-23 08:00	2029-10-22 16:00	2029-10-22 16:00	0	0	Y	CS_MEOA	2029-10-22 17:00							
+%R	70344	4100	6160	5100	DM-4440	External works complete	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2029-10-23 08:00	2029-10-23 08:00	2029-10-22 16:00	2029-10-22 16:00	0	0	Y	CS_MEOA	2029-10-22 12:00							
+%R	70345	4100	6000	5100	DM-4450	Practical completion	TT_FinMile	TK_NotStart	DT_FixedDrtn	CP_Drtn	0	0	0					2029-10-23 08:00	2029-10-23 08:00	2029-10-22 16:00	2029-10-22 16:00	0	0	Y									
+%T	TASKPRED
+%F	task_pred_id	task_id	pred_task_id	proj_id	pred_proj_id	pred_type	lag_hr_cnt
+%R	90000	70002	70001	4100	4100	PR_FF	0
+%R	90001	70003	70002	4100	4100	PR_FS	0
+%R	90002	70004	70003	4100	4100	PR_FS	0
+%R	90003	70005	70004	4100	4100	PR_SS	0
+%R	90004	70006	70005	4100	4100	PR_FS	0
+%R	90005	70007	70006	4100	4100	PR_FS	0
+%R	90006	70008	70007	4100	4100	PR_FS	0
+%R	90007	70009	70008	4100	4100	PR_FS	0
+%R	90008	70008	70006	4100	4100	PR_FS	0
+%R	90009	70009	70001	4100	4100	PR_FS	0
+%R	90010	70001	70000	4100	4100	PR_FS	0
+%R	90011	70010	70009	4100	4100	PR_FF	0
+%R	90012	70010	70008	4100	4100	PR_FS	0
+%R	90013	70012	70011	4100	4100	PR_FS	0
+%R	90014	70013	70012	4100	4100	PR_FS	0
+%R	90015	70014	70013	4100	4100	PR_FF	0
+%R	90016	70015	70014	4100	4100	PR_FS	0
+%R	90017	70016	70015	4100	4100	PR_FS	0
+%R	90018	70017	70016	4100	4100	PR_SS	0
+%R	90019	70018	70017	4100	4100	PR_FS	0
+%R	90020	70019	70018	4100	4100	PR_FS	0
+%R	90021	70019	70011	4100	4100	PR_FS	0
+%R	90022	70015	70012	4100	4100	PR_FS	0
+%R	90023	70011	70010	4100	4100	PR_FS	0
+%R	90024	70020	70019	4100	4100	PR_FF	0
+%R	90025	70020	70018	4100	4100	PR_FS	0
+%R	90026	70022	70021	4100	4100	PR_FS	0
+%R	90027	70023	70022	4100	4100	PR_FS	0
+%R	90028	70024	70023	4100	4100	PR_FS	0
+%R	90029	70025	70024	4100	4100	PR_FS	0
+%R	90030	70026	70025	4100	4100	PR_FS	0
+%R	90031	70027	70026	4100	4100	PR_SS	0
+%R	90032	70028	70027	4100	4100	PR_FF	0
+%R	90033	70028	70023	4100	4100	PR_FS	0
+%R	90034	70027	70024	4100	4100	PR_FS	0
+%R	90035	70021	70020	4100	4100	PR_FS	8
+%R	90036	70029	70028	4100	4100	PR_FF	0
+%R	90037	70029	70027	4100	4100	PR_FS	0
+%R	90038	70031	70030	4100	4100	PR_FS	0
+%R	90039	70032	70031	4100	4100	PR_FF	0
+%R	90040	70033	70032	4100	4100	PR_FS	0
+%R	90041	70034	70033	4100	4100	PR_FS	0
+%R	90042	70035	70034	4100	4100	PR_FS	0
+%R	90043	70036	70035	4100	4100	PR_FS	0
+%R	90044	70037	70036	4100	4100	PR_FS	0
+%R	90045	70038	70037	4100	4100	PR_FS	0
+%R	90046	70039	70038	4100	4100	PR_FS	0
+%R	90047	70040	70039	4100	4100	PR_FF	0
+%R	90048	70041	70040	4100	4100	PR_FS	0
+%R	90049	70042	70041	4100	4100	PR_FS	0
+%R	90050	70043	70042	4100	4100	PR_FS	0
+%R	90051	70043	70039	4100	4100	PR_FS	0
+%R	90052	70037	70035	4100	4100	PR_FS	0
+%R	90053	70041	70036	4100	4100	PR_FS	0
+%R	90054	70030	70029	4100	4100	PR_FS	0
+%R	90055	70044	70043	4100	4100	PR_FF	0
+%R	90056	70044	70042	4100	4100	PR_FS	0
+%R	90057	70045	70029	4100	4100	PR_FS	0
+%R	90058	70045	70044	4100	4100	PR_FS	0
+%R	90059	70047	70046	4100	4100	PR_FF	0
+%R	90060	70048	70047	4100	4100	PR_FS	0
+%R	90061	70049	70048	4100	4100	PR_SS	0
+%R	90062	70050	70049	4100	4100	PR_FS	0
+%R	90063	70051	70050	4100	4100	PR_FS	0
+%R	90064	70052	70051	4100	4100	PR_SS	0
+%R	90065	70053	70052	4100	4100	PR_FS	0
+%R	90066	70054	70053	4100	4100	PR_FS	0
+%R	90067	70055	70054	4100	4100	PR_FS	0
+%R	90068	70056	70055	4100	4100	PR_FS	0
+%R	90069	70057	70056	4100	4100	PR_FS	0
+%R	90070	70058	70057	4100	4100	PR_FS	0
+%R	90071	70056	70049	4100	4100	PR_FS	0
+%R	90072	70052	70050	4100	4100	PR_FS	0
+%R	90073	70055	70052	4100	4100	PR_FS	0
+%R	90074	70051	70049	4100	4100	PR_FS	0
+%R	90075	70046	70020	4100	4100	PR_SS	120
+%R	90076	70059	70058	4100	4100	PR_FF	0
+%R	90077	70059	70057	4100	4100	PR_FS	0
+%R	90078	70061	70060	4100	4100	PR_FS	0
+%R	90079	70062	70061	4100	4100	PR_FF	0
+%R	90080	70063	70062	4100	4100	PR_FS	0
+%R	90081	70064	70063	4100	4100	PR_FS	0
+%R	90082	70065	70064	4100	4100	PR_FS	0
+%R	90083	70066	70065	4100	4100	PR_FS	0
+%R	90084	70067	70066	4100	4100	PR_FS	0
+%R	90085	70068	70067	4100	4100	PR_FS	0
+%R	90086	70069	70068	4100	4100	PR_SS	0
+%R	90087	70070	70069	4100	4100	PR_FS	0
+%R	90088	70070	70061	4100	4100	PR_FS	0
+%R	90089	70063	70060	4100	4100	PR_FS	0
+%R	90090	70070	70068	4100	4100	PR_FS	0
+%R	90091	70060	70059	4100	4100	PR_FS	0
+%R	90092	70071	70070	4100	4100	PR_FF	0
+%R	90093	70071	70069	4100	4100	PR_FS	0
+%R	90094	70073	70072	4100	4100	PR_FS	0
+%R	90095	70074	70073	4100	4100	PR_SS	0
+%R	90096	70075	70074	4100	4100	PR_FS	0
+%R	90097	70076	70075	4100	4100	PR_FS	0
+%R	90098	70077	70076	4100	4100	PR_FS	0
+%R	90099	70078	70077	4100	4100	PR_FS	0
+%R	90100	70079	70078	4100	4100	PR_FS	0
+%R	90101	70080	70079	4100	4100	PR_FS	0
+%R	90102	70080	70077	4100	4100	PR_FS	0
+%R	90103	70079	70072	4100	4100	PR_FS	0
+%R	90104	70079	70074	4100	4100	PR_FS	0
+%R	90105	70072	70071	4100	4100	PR_FS	0
+%R	90106	70081	70080	4100	4100	PR_FF	0
+%R	90107	70081	70079	4100	4100	PR_FS	0
+%R	90108	70083	70082	4100	4100	PR_FS	0
+%R	90109	70084	70083	4100	4100	PR_FS	0
+%R	90110	70085	70084	4100	4100	PR_FS	0
+%R	90111	70086	70085	4100	4100	PR_FF	0
+%R	90112	70087	70086	4100	4100	PR_FS	0
+%R	90113	70088	70087	4100	4100	PR_FS	0
+%R	90114	70089	70088	4100	4100	PR_FS	0
+%R	90115	70090	70089	4100	4100	PR_FS	0
+%R	90116	70091	70090	4100	4100	PR_FS	0
+%R	90117	70091	70089	4100	4100	PR_FS	0
+%R	90118	70086	70083	4100	4100	PR_FS	0
+%R	90119	70082	70081	4100	4100	PR_FS	0
+%R	90120	70092	70091	4100	4100	PR_FF	0
+%R	90121	70092	70090	4100	4100	PR_FS	0
+%R	90122	70093	70081	4100	4100	PR_FS	0
+%R	90123	70093	70092	4100	4100	PR_FS	0
+%R	90124	70095	70094	4100	4100	PR_FS	0
+%R	90125	70096	70095	4100	4100	PR_FF	0
+%R	90126	70097	70096	4100	4100	PR_FS	0
+%R	90127	70098	70097	4100	4100	PR_FS	0
+%R	90128	70099	70098	4100	4100	PR_FS	0
+%R	90129	70100	70099	4100	4100	PR_SS	0
+%R	90130	70101	70100	4100	4100	PR_FS	0
+%R	90131	70102	70101	4100	4100	PR_SS	0
+%R	90132	70102	70096	4100	4100	PR_FS	0
+%R	90133	70099	70095	4100	4100	PR_FS	0
+%R	90134	70099	70096	4100	4100	PR_FS	0
+%R	90135	70094	70071	4100	4100	PR_SS	40
+%R	90136	70103	70102	4100	4100	PR_FF	0
+%R	90137	70103	70101	4100	4100	PR_FS	0
+%R	90138	70105	70104	4100	4100	PR_FF	0
+%R	90139	70106	70105	4100	4100	PR_FS	0
+%R	90140	70107	70106	4100	4100	PR_FS	0
+%R	90141	70108	70107	4100	4100	PR_FS	0
+%R	90142	70109	70108	4100	4100	PR_SS	0
+%R	90143	70110	70109	4100	4100	PR_FS	0
+%R	90144	70111	70110	4100	4100	PR_FS	0
+%R	90145	70112	70111	4100	4100	PR_FS	0
+%R	90146	70110	70104	4100	4100	PR_FS	0
+%R	90147	70112	70106	4100	4100	PR_FS	0
+%R	90148	70104	70103	4100	4100	PR_FS	0
+%R	90149	70113	70112	4100	4100	PR_FF	0
+%R	90150	70113	70111	4100	4100	PR_FS	0
+%R	90151	70115	70114	4100	4100	PR_FS	0
+%R	90152	70116	70115	4100	4100	PR_FS	0
+%R	90153	70117	70116	4100	4100	PR_FS	0
+%R	90154	70118	70117	4100	4100	PR_SS	0
+%R	90155	70119	70118	4100	4100	PR_SS	0
+%R	90156	70120	70119	4100	4100	PR_FS	0
+%R	90157	70121	70120	4100	4100	PR_FF	0
+%R	90158	70122	70121	4100	4100	PR_SS	0
+%R	90159	70121	70117	4100	4100	PR_FS	0
+%R	90160	70119	70117	4100	4100	PR_FS	0
+%R	90161	70120	70118	4100	4100	PR_FS	0
+%R	90162	70114	70113	4100	4100	PR_FS	0
+%R	90163	70123	70122	4100	4100	PR_FF	0
+%R	90164	70123	70121	4100	4100	PR_FS	0
+%R	90165	70125	70124	4100	4100	PR_FS	0
+%R	90166	70126	70125	4100	4100	PR_FF	0
+%R	90167	70127	70126	4100	4100	PR_FS	0
+%R	90168	70128	70127	4100	4100	PR_FS	0
+%R	90169	70129	70128	4100	4100	PR_FS	0
+%R	90170	70130	70129	4100	4100	PR_FS	0
+%R	90171	70131	70130	4100	4100	PR_FF	0
+%R	90172	70132	70131	4100	4100	PR_FF	0
+%R	90173	70133	70132	4100	4100	PR_FS	0
+%R	90174	70134	70133	4100	4100	PR_FS	0
+%R	90175	70135	70134	4100	4100	PR_FS	0
+%R	90176	70136	70135	4100	4100	PR_FF	0
+%R	90177	70137	70136	4100	4100	PR_FF	0
+%R	90178	70131	70128	4100	4100	PR_FS	0
+%R	90179	70132	70128	4100	4100	PR_FS	0
+%R	90180	70124	70123	4100	4100	PR_FS	8
+%R	90181	70138	70137	4100	4100	PR_FF	0
+%R	90182	70138	70136	4100	4100	PR_FS	0
+%R	90183	70139	70123	4100	4100	PR_FS	0
+%R	90184	70139	70138	4100	4100	PR_FS	0
+%R	90185	70141	70140	4100	4100	PR_FS	0
+%R	90186	70142	70141	4100	4100	PR_FS	0
+%R	90187	70143	70142	4100	4100	PR_FS	0
+%R	90188	70144	70143	4100	4100	PR_SS	0
+%R	90189	70145	70144	4100	4100	PR_FF	0
+%R	90190	70146	70145	4100	4100	PR_FS	0
+%R	90191	70147	70146	4100	4100	PR_FS	0
+%R	90192	70148	70147	4100	4100	PR_SS	0
+%R	90193	70149	70148	4100	4100	PR_FS	0
+%R	90194	70150	70149	4100	4100	PR_SS	0
+%R	90195	70151	70150	4100	4100	PR_FS	0
+%R	90196	70152	70151	4100	4100	PR_SS	0
+%R	90197	70153	70152	4100	4100	PR_SS	0
+%R	90198	70149	70143	4100	4100	PR_FS	0
+%R	90199	70148	70141	4100	4100	PR_FS	0
+%R	90200	70152	70145	4100	4100	PR_FS	0
+%R	90201	70140	70113	4100	4100	PR_SS	80
+%R	90202	70154	70153	4100	4100	PR_FF	0
+%R	90203	70154	70152	4100	4100	PR_FS	0
+%R	90204	70156	70155	4100	4100	PR_FS	0
+%R	90205	70157	70156	4100	4100	PR_FS	0
+%R	90206	70158	70157	4100	4100	PR_FS	0
+%R	90207	70159	70158	4100	4100	PR_FS	0
+%R	90208	70160	70159	4100	4100	PR_FS	0
+%R	90209	70161	70160	4100	4100	PR_FS	0
+%R	90210	70162	70161	4100	4100	PR_FS	0
+%R	90211	70163	70162	4100	4100	PR_FS	0
+%R	90212	70164	70163	4100	4100	PR_FS	0
+%R	90213	70160	70158	4100	4100	PR_FS	0
+%R	90214	70163	70160	4100	4100	PR_FS	0
+%R	90215	70163	70157	4100	4100	PR_FS	0
+%R	90216	70155	70154	4100	4100	PR_FS	0
+%R	90217	70165	70164	4100	4100	PR_FF	0
+%R	90218	70165	70163	4100	4100	PR_FS	0
+%R	90219	70167	70166	4100	4100	PR_FS	0
+%R	90220	70168	70167	4100	4100	PR_FF	0
+%R	90221	70169	70168	4100	4100	PR_SS	0
+%R	90222	70170	70169	4100	4100	PR_SS	0
+%R	90223	70171	70170	4100	4100	PR_FS	0
+%R	90224	70172	70171	4100	4100	PR_FF	0
+%R	90225	70173	70172	4100	4100	PR_FS	0
+%R	90226	70174	70173	4100	4100	PR_FS	0
+%R	90227	70175	70174	4100	4100	PR_FS	0
+%R	90228	70176	70175	4100	4100	PR_FS	0
+%R	90229	70177	70176	4100	4100	PR_FS	0
+%R	90230	70172	70169	4100	4100	PR_FS	0
+%R	90231	70174	70169	4100	4100	PR_FS	0
+%R	90232	70177	70174	4100	4100	PR_FS	0
+%R	90233	70177	70169	4100	4100	PR_FS	0
+%R	90234	70166	70165	4100	4100	PR_FS	8
+%R	90235	70178	70177	4100	4100	PR_FF	0
+%R	90236	70178	70176	4100	4100	PR_FS	0
+%R	90237	70180	70179	4100	4100	PR_FF	0
+%R	90238	70181	70180	4100	4100	PR_FS	0
+%R	90239	70182	70181	4100	4100	PR_FS	0
+%R	90240	70183	70182	4100	4100	PR_SS	0
+%R	90241	70184	70183	4100	4100	PR_FF	0
+%R	90242	70185	70184	4100	4100	PR_FS	0
+%R	90243	70186	70185	4100	4100	PR_FS	0
+%R	90244	70186	70179	4100	4100	PR_FS	0
+%R	90245	70179	70178	4100	4100	PR_FS	0
+%R	90246	70187	70186	4100	4100	PR_FF	0
+%R	90247	70187	70185	4100	4100	PR_FS	0
+%R	90248	70188	70178	4100	4100	PR_FS	0
+%R	90249	70188	70187	4100	4100	PR_FS	0
+%R	90250	70190	70189	4100	4100	PR_FS	0
+%R	90251	70191	70190	4100	4100	PR_FS	0
+%R	90252	70192	70191	4100	4100	PR_FS	0
+%R	90253	70193	70192	4100	4100	PR_SS	0
+%R	90254	70194	70193	4100	4100	PR_FS	0
+%R	90255	70195	70194	4100	4100	PR_FF	0
+%R	90256	70196	70195	4100	4100	PR_FS	0
+%R	90257	70194	70189	4100	4100	PR_FS	0
+%R	90258	70189	70165	4100	4100	PR_SS	120
+%R	90259	70197	70196	4100	4100	PR_FF	0
+%R	90260	70197	70195	4100	4100	PR_FS	0
+%R	90261	70199	70198	4100	4100	PR_FF	0
+%R	90262	70200	70199	4100	4100	PR_FS	0
+%R	90263	70201	70200	4100	4100	PR_FS	0
+%R	90264	70202	70201	4100	4100	PR_FS	0
+%R	90265	70203	70202	4100	4100	PR_SS	0
+%R	90266	70204	70203	4100	4100	PR_FS	0
+%R	90267	70205	70204	4100	4100	PR_FS	0
+%R	90268	70202	70198	4100	4100	PR_FS	0
+%R	90269	70204	70199	4100	4100	PR_FS	0
+%R	90270	70198	70197	4100	4100	PR_FS	8
+%R	90271	70206	70205	4100	4100	PR_FF	0
+%R	90272	70206	70204	4100	4100	PR_FS	0
+%R	90273	70208	70207	4100	4100	PR_FS	0
+%R	90274	70209	70208	4100	4100	PR_FS	0
+%R	90275	70210	70209	4100	4100	PR_FS	0
+%R	90276	70211	70210	4100	4100	PR_FS	0
+%R	90277	70212	70211	4100	4100	PR_FF	0
+%R	90278	70213	70212	4100	4100	PR_SS	0
+%R	90279	70214	70213	4100	4100	PR_FS	0
+%R	90280	70215	70214	4100	4100	PR_FS	0
+%R	90281	70216	70215	4100	4100	PR_FS	0
+%R	90282	70217	70216	4100	4100	PR_FS	0
+%R	90283	70218	70217	4100	4100	PR_FS	0
+%R	90284	70219	70218	4100	4100	PR_FF	0
+%R	90285	70216	70207	4100	4100	PR_FS	0
+%R	90286	70218	70209	4100	4100	PR_FS	0
+%R	90287	70214	70211	4100	4100	PR_FS	0
+%R	90288	70207	70206	4100	4100	PR_FS	0
+%R	90289	70220	70219	4100	4100	PR_FF	0
+%R	90290	70220	70218	4100	4100	PR_FS	0
+%R	90291	70222	70221	4100	4100	PR_FS	0
+%R	90292	70223	70222	4100	4100	PR_FS	0
+%R	90293	70224	70223	4100	4100	PR_FS	0
+%R	90294	70225	70224	4100	4100	PR_FS	0
+%R	90295	70226	70225	4100	4100	PR_FS	0
+%R	90296	70227	70226	4100	4100	PR_FS	0
+%R	90297	70228	70227	4100	4100	PR_FS	0
+%R	90298	70229	70228	4100	4100	PR_FS	0
+%R	90299	70230	70229	4100	4100	PR_FS	0
+%R	90300	70229	70227	4100	4100	PR_FS	0
+%R	90301	70228	70221	4100	4100	PR_FS	0
+%R	90302	70227	70222	4100	4100	PR_FS	0
+%R	90303	70221	70220	4100	4100	PR_FS	0
+%R	90304	70231	70230	4100	4100	PR_FF	0
+%R	90305	70231	70229	4100	4100	PR_FS	0
+%R	90306	70232	70220	4100	4100	PR_FS	0
+%R	90307	70232	70231	4100	4100	PR_FS	0
+%R	90308	70234	70233	4100	4100	PR_FS	0
+%R	90309	70235	70234	4100	4100	PR_FS	0
+%R	90310	70236	70235	4100	4100	PR_FS	0
+%R	90311	70237	70236	4100	4100	PR_FS	0
+%R	90312	70238	70237	4100	4100	PR_FS	0
+%R	90313	70239	70238	4100	4100	PR_FS	0
+%R	90314	70240	70239	4100	4100	PR_FS	0
+%R	90315	70241	70240	4100	4100	PR_FS	0
+%R	90316	70242	70241	4100	4100	PR_SS	0
+%R	90317	70243	70242	4100	4100	PR_FS	0
+%R	90318	70244	70243	4100	4100	PR_FS	0
+%R	90319	70245	70244	4100	4100	PR_FS	0
+%R	90320	70245	70239	4100	4100	PR_FS	0
+%R	90321	70244	70241	4100	4100	PR_FS	0
+%R	90322	70236	70234	4100	4100	PR_FS	0
+%R	90323	70233	70206	4100	4100	PR_SS	40
+%R	90324	70246	70245	4100	4100	PR_FF	0
+%R	90325	70246	70244	4100	4100	PR_FS	0
+%R	90326	70248	70247	4100	4100	PR_FS	0
+%R	90327	70249	70248	4100	4100	PR_FS	0
+%R	90328	70250	70249	4100	4100	PR_FF	0
+%R	90329	70251	70250	4100	4100	PR_FS	0
+%R	90330	70252	70251	4100	4100	PR_SS	0
+%R	90331	70253	70252	4100	4100	PR_FF	0
+%R	90332	70254	70253	4100	4100	PR_FS	0
+%R	90333	70255	70254	4100	4100	PR_FS	0
+%R	90334	70256	70255	4100	4100	PR_FS	0
+%R	90335	70257	70256	4100	4100	PR_FS	0
+%R	90336	70258	70257	4100	4100	PR_FS	0
+%R	90337	70259	70258	4100	4100	PR_FF	0
+%R	90338	70255	70248	4100	4100	PR_FS	0
+%R	90339	70257	70247	4100	4100	PR_FS	0
+%R	90340	70253	70251	4100	4100	PR_FS	0
+%R	90341	70253	70250	4100	4100	PR_FS	0
+%R	90342	70247	70246	4100	4100	PR_FS	0
+%R	90343	70260	70259	4100	4100	PR_FF	0
+%R	90344	70260	70258	4100	4100	PR_FS	0
+%R	90345	70262	70261	4100	4100	PR_FS	0
+%R	90346	70263	70262	4100	4100	PR_FS	0
+%R	90347	70264	70263	4100	4100	PR_FS	0
+%R	90348	70265	70264	4100	4100	PR_FS	0
+%R	90349	70266	70265	4100	4100	PR_FF	0
+%R	90350	70267	70266	4100	4100	PR_FS	0
+%R	90351	70268	70267	4100	4100	PR_FS	0
+%R	90352	70269	70268	4100	4100	PR_FS	0
+%R	90353	70270	70269	4100	4100	PR_FF	0
+%R	90354	70271	70270	4100	4100	PR_FS	0
+%R	90355	70272	70271	4100	4100	PR_FS	0
+%R	90356	70273	70272	4100	4100	PR_FS	0
+%R	90357	70274	70273	4100	4100	PR_FS	0
+%R	90358	70266	70261	4100	4100	PR_FS	0
+%R	90359	70269	70261	4100	4100	PR_FS	0
+%R	90360	70274	70268	4100	4100	PR_FS	0
+%R	90361	70272	70263	4100	4100	PR_FS	0
+%R	90362	70261	70260	4100	4100	PR_FS	0
+%R	90363	70275	70274	4100	4100	PR_FF	0
+%R	90364	70275	70273	4100	4100	PR_FS	0
+%R	90365	70277	70276	4100	4100	PR_FS	0
+%R	90366	70278	70277	4100	4100	PR_SS	0
+%R	90367	70279	70278	4100	4100	PR_FS	0
+%R	90368	70280	70279	4100	4100	PR_FS	0
+%R	90369	70281	70280	4100	4100	PR_FS	0
+%R	90370	70282	70281	4100	4100	PR_FS	0
+%R	90371	70283	70282	4100	4100	PR_FS	0
+%R	90372	70284	70283	4100	4100	PR_SS	0
+%R	90373	70285	70284	4100	4100	PR_FS	0
+%R	90374	70286	70285	4100	4100	PR_FS	0
+%R	90375	70287	70286	4100	4100	PR_FF	0
+%R	90376	70288	70287	4100	4100	PR_FS	0
+%R	90377	70289	70288	4100	4100	PR_FS	0
+%R	90378	70284	70276	4100	4100	PR_FS	0
+%R	90379	70289	70286	4100	4100	PR_FS	0
+%R	90380	70286	70280	4100	4100	PR_FS	0
+%R	90381	70281	70276	4100	4100	PR_FS	0
+%R	90382	70276	70275	4100	4100	PR_FS	0
+%R	90383	70290	70289	4100	4100	PR_FF	0
+%R	90384	70290	70288	4100	4100	PR_FS	0
+%R	90385	70291	70275	4100	4100	PR_FS	0
+%R	90386	70291	70290	4100	4100	PR_FS	0
+%R	90387	70293	70292	4100	4100	PR_FS	0
+%R	90388	70294	70293	4100	4100	PR_FS	0
+%R	90389	70295	70294	4100	4100	PR_FS	0
+%R	90390	70296	70295	4100	4100	PR_FS	0
+%R	90391	70297	70296	4100	4100	PR_FS	0
+%R	90392	70298	70297	4100	4100	PR_FS	0
+%R	90393	70299	70298	4100	4100	PR_FF	0
+%R	90394	70300	70299	4100	4100	PR_FS	0
+%R	90395	70301	70300	4100	4100	PR_FS	0
+%R	90396	70302	70301	4100	4100	PR_FS	0
+%R	90397	70302	70293	4100	4100	PR_FS	0
+%R	90398	70292	70260	4100	4100	PR_SS	80
+%R	90399	70303	70302	4100	4100	PR_FF	0
+%R	90400	70303	70301	4100	4100	PR_FS	0
+%R	90401	70305	70304	4100	4100	PR_FS	0
+%R	90402	70306	70305	4100	4100	PR_SS	0
+%R	90403	70307	70306	4100	4100	PR_FS	0
+%R	90404	70308	70307	4100	4100	PR_FS	0
+%R	90405	70309	70308	4100	4100	PR_FS	0
+%R	90406	70310	70309	4100	4100	PR_FS	0
+%R	90407	70311	70310	4100	4100	PR_FS	0
+%R	90408	70312	70311	4100	4100	PR_FS	0
+%R	90409	70313	70312	4100	4100	PR_FS	0
+%R	90410	70314	70313	4100	4100	PR_FF	0
+%R	90411	70315	70314	4100	4100	PR_FF	0
+%R	90412	70311	70307	4100	4100	PR_FS	0
+%R	90413	70311	70306	4100	4100	PR_FS	0
+%R	90414	70314	70311	4100	4100	PR_FS	0
+%R	90415	70304	70303	4100	4100	PR_FS	0
+%R	90416	70316	70315	4100	4100	PR_FF	0
+%R	90417	70316	70314	4100	4100	PR_FS	0
+%R	90418	70318	70317	4100	4100	PR_FS	0
+%R	90419	70319	70318	4100	4100	PR_FS	0
+%R	90420	70320	70319	4100	4100	PR_FS	0
+%R	90421	70321	70320	4100	4100	PR_SS	0
+%R	90422	70322	70321	4100	4100	PR_FS	0
+%R	90423	70323	70322	4100	4100	PR_SS	0
+%R	90424	70324	70323	4100	4100	PR_FS	0
+%R	90425	70325	70324	4100	4100	PR_FS	0
+%R	90426	70326	70325	4100	4100	PR_FS	0
+%R	90427	70327	70326	4100	4100	PR_FS	0
+%R	90428	70323	70320	4100	4100	PR_FS	0
+%R	90429	70325	70323	4100	4100	PR_FS	0
+%R	90430	70323	70321	4100	4100	PR_FS	0
+%R	90431	70317	70316	4100	4100	PR_FS	0
+%R	90432	70328	70327	4100	4100	PR_FF	0
+%R	90433	70328	70326	4100	4100	PR_FS	0
+%R	90434	70330	70329	4100	4100	PR_FS	0
+%R	90435	70331	70330	4100	4100	PR_FS	0
+%R	90436	70332	70331	4100	4100	PR_FS	0
+%R	90437	70333	70332	4100	4100	PR_SS	0
+%R	90438	70334	70333	4100	4100	PR_FS	0
+%R	90439	70335	70334	4100	4100	PR_FF	0
+%R	90440	70336	70335	4100	4100	PR_FS	0
+%R	90441	70337	70336	4100	4100	PR_FS	0
+%R	90442	70338	70337	4100	4100	PR_FS	0
+%R	90443	70339	70338	4100	4100	PR_FS	0
+%R	90444	70340	70339	4100	4100	PR_FS	0
+%R	90445	70341	70340	4100	4100	PR_FS	0
+%R	90446	70342	70341	4100	4100	PR_FF	0
+%R	90447	70340	70334	4100	4100	PR_FS	0
+%R	90448	70340	70337	4100	4100	PR_FS	0
+%R	90449	70340	70332	4100	4100	PR_FS	0
+%R	90450	70329	70328	4100	4100	PR_FS	0
+%R	90451	70343	70342	4100	4100	PR_FF	0
+%R	90452	70343	70341	4100	4100	PR_FS	0
+%R	90453	70344	70328	4100	4100	PR_FS	0
+%R	90454	70344	70343	4100	4100	PR_FS	0
+%R	90455	70313	70048	4100	4100	PR_SS	16
+%R	90456	70299	70067	4100	4100	PR_SF	0
+%R	90457	70152	70014	4100	4100	PR_FF	8
+%R	90458	70126	70082	4100	4100	PR_FS	0
+%R	90459	70280	70210	4100	4100	PR_SF	0
+%R	90460	70211	70112	4100	4100	PR_FS	0
+%R	90461	70252	70192	4100	4100	PR_SS	0
+%R	90462	70200	70089	4100	4100	PR_SF	0
+%R	90463	70274	70127	4100	4100	PR_FS	0
+%R	90464	70164	70128	4100	4100	PR_SS	8
+%R	90465	70323	70099	4100	4100	PR_SS	40
+%R	90466	70274	70026	4100	4100	PR_FF	0
+%R	90467	70247	70070	4100	4100	PR_SS	40
+%R	90468	70337	70258	4100	4100	PR_SF	0
+%R	90469	70085	70008	4100	4100	PR_SF	0
+%R	90470	70211	70034	4100	4100	PR_FF	0
+%R	90471	70075	70013	4100	4100	PR_SS	16
+%R	90472	70313	70052	4100	4100	PR_FF	0
+%R	90473	70292	70017	4100	4100	PR_SS	0
+%R	90474	70313	70222	4100	4100	PR_FF	0
+%R	90475	70077	70060	4100	4100	PR_FS	40
+%R	90476	70299	70028	4100	4100	PR_FS	0
+%R	90477	70277	70105	4100	4100	PR_FS	0
+%R	90478	70295	70061	4100	4100	PR_SF	0
+%R	90479	70304	70107	4100	4100	PR_FF	0
+%R	90480	70214	70108	4100	4100	PR_SF	0
+%R	90481	70185	70124	4100	4100	PR_SF	0
+%R	90482	70318	70118	4100	4100	PR_FF	0
+%R	90483	70182	70109	4100	4100	PR_SS	0
+%R	90484	70209	70017	4100	4100	PR_SF	0
+%R	90485	70159	70136	4100	4100	PR_SS	0
+%R	90486	70274	70106	4100	4100	PR_FF	40
+%R	90487	70201	70028	4100	4100	PR_SF	0
+%R	90488	70286	70036	4100	4100	PR_SF	0
+%R	90489	70107	70084	4100	4100	PR_FF	8
+%R	90490	70279	70003	4100	4100	PR_SF	8
+%R	90491	70203	70167	4100	4100	PR_FS	0
+%R	90492	70277	70017	4100	4100	PR_FF	16
+%R	90493	70228	70205	4100	4100	PR_FS	0
+%R	90494	70088	70049	4100	4100	PR_FF	0
+%R	90495	70066	70008	4100	4100	PR_SS	0
+%R	90496	70277	70017	4100	4100	PR_SF	0
+%R	90497	70281	70238	4100	4100	PR_FS	8
+%R	90498	70277	70047	4100	4100	PR_SF	0
+%R	90499	70186	70055	4100	4100	PR_FS	8
+%R	90500	70105	70047	4100	4100	PR_SS	0
+%R	90501	70083	70064	4100	4100	PR_SF	0
+%R	90502	70250	70104	4100	4100	PR_SF	0
+%R	90503	70160	70083	4100	4100	PR_SF	0
+%R	90504	70122	70048	4100	4100	PR_FS	0
+%R	90505	70272	70202	4100	4100	PR_FS	40
+%R	90506	70325	70024	4100	4100	PR_FF	0
+%R	90507	70320	70049	4100	4100	PR_SS	16
+%R	90508	70345	70045	4100	4100	PR_FS	0
+%R	90509	70345	70093	4100	4100	PR_FS	0
+%R	90510	70345	70139	4100	4100	PR_FS	0
+%R	90511	70345	70188	4100	4100	PR_FS	0
+%R	90512	70345	70232	4100	4100	PR_FS	0
+%R	90513	70345	70291	4100	4100	PR_FS	0
+%R	90514	70345	70344	4100	4100	PR_FS	0
+%R	90515	70085	70079	4100	4100	PR_FS	0
+%R	90516	70108	70090	4100	4100	PR_FS	0
+%R	90517	70089	70087	4100	4100	PR_FS	0
+%T	UDFTYPE
+%F	udf_type_id	table_name	udf_type_name	udf_type_label
+%R	1	TASK	user_field_1	Package
+%T	UDFVALUE
+%F	udf_type_id	fk_id	proj_id	udf_text
+%R	1	70000	4100	6000
+%R	1	70001	4100	6101
+%R	1	70002	4100	6101
+%R	1	70003	4100	6101
+%R	1	70004	4100	6101
+%R	1	70005	4100	6101
+%R	1	70006	4100	6101
+%R	1	70007	4100	6101
+%R	1	70008	4100	6101
+%R	1	70009	4100	6101
+%R	1	70010	4100	6101
+%R	1	70011	4100	6102
+%R	1	70012	4100	6102
+%R	1	70013	4100	6102
+%R	1	70014	4100	6102
+%R	1	70015	4100	6102
+%R	1	70016	4100	6102
+%R	1	70017	4100	6102
+%R	1	70018	4100	6102
+%R	1	70019	4100	6102
+%R	1	70020	4100	6102
+%R	1	70021	4100	6103
+%R	1	70022	4100	6103
+%R	1	70023	4100	6103
+%R	1	70024	4100	6103
+%R	1	70025	4100	6103
+%R	1	70026	4100	6103
+%R	1	70027	4100	6103
+%R	1	70028	4100	6103
+%R	1	70029	4100	6103
+%R	1	70030	4100	6104
+%R	1	70031	4100	6104
+%R	1	70032	4100	6104
+%R	1	70033	4100	6104
+%R	1	70034	4100	6104
+%R	1	70035	4100	6104
+%R	1	70036	4100	6104
+%R	1	70037	4100	6104
+%R	1	70038	4100	6104
+%R	1	70039	4100	6104
+%E

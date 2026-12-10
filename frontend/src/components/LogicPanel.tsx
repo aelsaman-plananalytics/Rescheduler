@@ -99,6 +99,7 @@ export function LogicPanel({
       task_code: succ.task_code,
       pred_type: type,
       lag_hr_cnt: (Number(lagDays) || 0) * perDay,
+      hoursPerDay: perDay,
       action: "add",
     });
     setOther("");

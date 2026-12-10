@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { computeDateDomain, dateToX, pixelsToDays } from "./dateScale";
+import { computeDateDomain, dateToX, instantMs, pixelsToDays } from "./dateScale";
 
 describe("computeDateDomain", () => {
   test("finds min/max across dates regardless of input order", () => {
@@ -71,5 +71,24 @@ describe("pixelsToDays", () => {
   test("does not divide by a zero-width pane", () => {
     expect(pixelsToDays(50, domain, 0)).toBeTypeOf("number");
     expect(Number.isFinite(pixelsToDays(50, domain, 0))).toBe(true);
+  });
+});
+
+describe("one clock for bars and ruler", () => {
+  test("a summer date-time sits on the same day line as the bare date", () => {
+    // Read as local time, midnight on 1 June in British Summer Time is an
+    // hour before the ruler's 1 June - the offset every bar used to carry.
+    expect(instantMs("2027-06-01T00:00:00")).toBe(instantMs("2027-06-01"));
+    expect(instantMs("2027-06-01T08:00:00") - instantMs("2027-06-01")).toBe(8 * 3_600_000);
+  });
+
+  test("a date that says its zone keeps it", () => {
+    expect(instantMs("2027-06-01T08:00:00Z")).toBe(Date.UTC(2027, 5, 1, 8));
+    expect(instantMs("2027-06-01T09:00:00+01:00")).toBe(Date.UTC(2027, 5, 1, 8));
+  });
+
+  test("puts a bar's start exactly on its day's tick", () => {
+    const domain = computeDateDomain(["2027-05-01", "2027-07-01"])!;
+    expect(dateToX("2027-06-01T00:00:00", domain, 1000)).toBe(dateToX("2027-06-01", domain, 1000));
   });
 });

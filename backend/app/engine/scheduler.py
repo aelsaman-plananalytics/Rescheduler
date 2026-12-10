@@ -15,6 +15,7 @@ gives. Three in particular (decisions.md 18 and 19):
 P6's own results live on Activity.p6 and are never read here.
 """
 
+import heapq
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -89,6 +90,10 @@ class Schedule:
     # of critical can be compared on any programme rather than only where one
     # of them happens to be configured.
     longest_path: set[str] = field(default_factory=set)
+    # The predecessors that set each activity's early dates. Empty where
+    # nothing upstream did: the activity sits at the data date, or a
+    # constraint holds it
+    driving: dict[str, set[str]] = field(default_factory=dict)
 
     def __getitem__(self, task_id: str) -> ScheduledActivity:
         return self.activities[task_id]
@@ -266,6 +271,7 @@ class _Scheduler:
         self._as_late_as_possible()
         self._span()
         self._float()
+        self.result.driving = self.driving
         return self.result
 
     def _forward(self) -> None:
@@ -343,6 +349,16 @@ class _Scheduler:
             early_finish = constrained
             early_start = cal.add_work_hours(early_finish, -duration)
             held_by_constraint = True
+
+        # Nothing left to do is scheduled before the data date - not even by
+        # a mandatory constraint. The constraint still binds the backward
+        # pass, which is where it shows: as negative float.
+        if self.data_date is not None:
+            floor = self._as_start(a, cal, self.data_date)
+            if early_start < floor:
+                early_start = floor
+                early_finish = cal.add_work_hours(early_start, duration)
+                held_by_constraint = True
 
         self.driving[a.task_id] = self._drivers(
             candidates,
@@ -600,10 +616,18 @@ class _Scheduler:
         """
         duration = self.duration_of(a)
         for kind, when in ((a.cstr_type, a.cstr_date), (a.cstr_type2, a.cstr_date2)):
-            if not kind or when is None or kind not in ("CS_MSO", "CS_MANDSTART"):
+            if not kind or when is None:
                 continue
-            late_start = self._as_start(a, cal, when)
-            late_finish = cal.add_work_hours(late_start, duration)
+            if kind in ("CS_MSO", "CS_MANDSTART"):
+                late_start = self._as_start(a, cal, when)
+                late_finish = cal.add_work_hours(late_start, duration)
+            elif kind == "CS_MSOB":
+                # Start on or before: a ceiling on the late start, as finish on
+                # or before is on the late finish. Only ever brings it in.
+                cap = self._as_start(a, cal, when)
+                if cap < late_start:
+                    late_start = cap
+                    late_finish = cal.add_work_hours(late_start, duration)
         return late_start, late_finish
 
     # -- how long the work takes -------------------------------------------
@@ -1049,3 +1073,111 @@ class _Scheduler:
         return max(
             0.0, cal.work_hours_between(out.early_finish, self.result.project_finish)
         )
+
+
+class ForwardTrial:
+    """Change one activity and find where one target lands - quickly.
+
+    Critical force reschedules the whole programme once per activity tested,
+    and almost all of that work is wasted: it only reads the target's early
+    finish and who drives it. Both come out of the forward pass alone, and
+    the forward pass can only move what is downstream of the change. So this
+    reruns the forward step for exactly the activities that are downstream
+    of the changed one *and* upstream of the target, in the order the full
+    sweep uses, and takes every other date from the schedule already run.
+
+    The answer is the one a full reschedule gives, not an approximation of
+    it, and the tests hold it to that on random networks. It rests on two
+    facts about the pass:
+
+    - An activity's early dates depend only on its own fields and its
+      predecessors' early dates. Nothing upstream of the change, and nothing
+      off to the side of it, can move.
+    - The backward pass, float and the spanning pass feed nothing back into
+      early dates. The one thing that does is the as-late-as-possible slide,
+      which runs after the backward pass - so where an unstarted ALAP activity
+      sits upstream of the target, `exact` is False and the caller must
+      reschedule in full.
+    """
+
+    def __init__(self, programme: Programme, baseline: Schedule, target_id: str) -> None:
+        s = _Scheduler(programme)
+        # A copy, so swapping the changed activity in never touches the
+        # programme the caller holds.
+        s.activities = dict(programme.activities)
+        for task_id, out in baseline.activities.items():
+            mine = s.result.activities.get(task_id)
+            if mine is not None:
+                mine.early_start, mine.early_finish = out.early_start, out.early_finish
+        s.driving = {task_id: set(d) for task_id, d in baseline.driving.items()}
+        self._s = s
+        self.target_id = target_id
+
+        # Everything the target's dates can depend on.
+        upstream = {target_id}
+        stack = [target_id]
+        while stack:
+            for rel in s.network.driving_predecessors_of(stack.pop()):
+                if rel.pred_task_id not in upstream:
+                    upstream.add(rel.pred_task_id)
+                    stack.append(rel.pred_task_id)
+        self._upstream = upstream
+        self._position = {t: i for i, t in enumerate(s.network.order)}
+        self.exact = not any(
+            _is_alap(s.activities[t]) and not s.activities[t].is_started
+            for t in upstream
+            if t in s.activities
+        )
+
+    def run(self, changed: Activity) -> tuple[datetime | None, dict[str, set[str]]]:
+        """The target's early finish with `changed` in place, and the driving
+        sets of the target and of the changed activity.
+
+        Only what actually moves is stepped again. An activity whose
+        predecessors all kept their dates gets exactly the answer it had -
+        dates and drivers both - so the walk goes on only from what moved, in
+        the full sweep's order, and stops wherever float soaks the change up.
+        """
+        s = self._s
+        saved: dict[str, tuple] = {}
+        original = s.activities[changed.task_id]
+        s.activities[changed.task_id] = changed
+        # Expected-finish durations are recorded by the step that derives
+        # them, and anything stepped again must derive its own afresh.
+        s._durations = {}
+        queue = (
+            [(self._position[changed.task_id], changed.task_id)]
+            if changed.task_id in self._upstream
+            else []
+        )
+        queued = {changed.task_id}
+        try:
+            while queue:
+                _, task_id = heapq.heappop(queue)
+                a = s.activities[task_id]
+                if a.is_complete:
+                    continue
+                out = s.result.activities[task_id]
+                before = (out.early_start, out.early_finish)
+                saved[task_id] = (*before, s.driving.get(task_id))
+                s.driving.pop(task_id, None)
+                out.early_start, out.early_finish = s._forward_one(a)
+                if task_id != changed.task_id and (out.early_start, out.early_finish) == before:
+                    continue
+                for rel in s.network.successors_of(task_id):
+                    succ = rel.task_id
+                    if succ in self._upstream and succ not in queued:
+                        queued.add(succ)
+                        heapq.heappush(queue, (self._position[succ], succ))
+            return s.result.activities[self.target_id].early_finish, {
+                t: set(s.driving.get(t, ())) for t in (self.target_id, changed.task_id)
+            }
+        finally:
+            s.activities[changed.task_id] = original
+            for task_id, (start, finish, driving) in saved.items():
+                out = s.result.activities[task_id]
+                out.early_start, out.early_finish = start, finish
+                if driving is None:
+                    s.driving.pop(task_id, None)
+                else:
+                    s.driving[task_id] = driving

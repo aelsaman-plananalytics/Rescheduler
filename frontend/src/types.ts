@@ -1,5 +1,7 @@
 /** Mirrors backend/app/api/schemas.py. Dates arrive as ISO strings. */
 
+import type { ConstraintType } from "./constraints";
+
 export interface Activity {
   task_id: string;
   task_code: string;
@@ -60,6 +62,8 @@ export interface PendingLink extends Link {
   action: "add" | "remove";
   pred_code: string;
   task_code: string;
+  /** For showing its lag in days, as P6 does. */
+  hoursPerDay?: number;
 }
 
 export interface Programme {
@@ -93,7 +97,8 @@ export interface PendingEdit {
   task_name: string;
   to: string | null;
   anchor: "start" | "finish";
-  hard: boolean;
+  /** The P6 constraint that holds the date; null means P6 will pull it back. */
+  constraint: ConstraintType | null;
   from: string | null;
   durationHours: number | null;
   fromDurationHours: number | null;
@@ -146,6 +151,65 @@ export interface Baseline {
   wbs: BaselineVariance[];
 }
 
+/** One activity on a driving path into a milestone, and what zeroing it did. */
+export interface Force {
+  task_id: string;
+  task_code: string;
+  task_name: string;
+  remaining_hours: number | null;
+  critical: boolean;
+  /** Drives the milestone directly, rather than further back. */
+  driving: boolean;
+  /** Working hours the milestone came in by, on its own calendar. */
+  pull_hours: number | null;
+  finish_after: string | null;
+  /** Activity IDs setting the milestone's date once this one is zeroed. */
+  held_by: string[];
+  held_by_constraint: boolean;
+  /** Why it was not tested, when it was not. */
+  skipped: string | null;
+  /** Why one that brought the milestone in by nothing did not. */
+  case: "constraint" | "shared_root" | "uncuttable_root" | "separate_chains" | "data_date" | null;
+  /** Where its chain meets the one still holding the milestone. */
+  meets_at: string[];
+}
+
+/** Which activities upstream of a milestone can bring it in, and by how much. */
+export interface CriticalForce {
+  milestone_id: string;
+  milestone_code: string;
+  milestone_name: string;
+  finish: string | null;
+  held_by: string[];
+  held_by_constraint: boolean;
+  forces: Force[];
+  /** Upstream of the milestone but on no driving path, so not tested. */
+  off_path: number;
+}
+
+/** A critical force run on the server, and how far it has got. */
+export interface CriticalForceJob {
+  id: string;
+  milestone_id: string;
+  status: "running" | "done" | "failed" | "cancelled";
+  /** Activities tested so far, out of `total`. */
+  done: number;
+  total: number;
+  result: CriticalForce | null;
+  error: string | null;
+}
+
+/** A date asked for with no constraint, and where the reschedule put it. */
+export interface PulledBack {
+  task_id: string;
+  task_code: string;
+  anchor: "start" | "finish";
+  asked: string;
+  scheduled: string | null;
+  /** What sets the date it went to: Activity IDs, or empty for the data date. */
+  held_by: string[];
+}
+
 export interface Diff {
   completion_before: string | null;
   completion_after: string | null;
@@ -157,6 +221,8 @@ export interface Diff {
   changes: Change[];
   newly_critical: string[];
   newly_negative: string[];
+  /** Dates asked for with nothing to hold them, so the reschedule put them back. */
+  pulled_back?: PulledBack[];
   /** The rescheduled programme against the P6 baseline, when one is loaded. */
   baseline?: Baseline | null;  
 }

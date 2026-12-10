@@ -93,7 +93,7 @@ const move: PendingEdit = {
   task_name: activity.task_name,
   to: "2027-11-22",
   anchor: "start",
-  hard: false,
+  constraint: "CS_MSOA",
   from: activity.early_start,
   durationHours: null,
   fromDurationHours: 40,
@@ -140,12 +140,12 @@ describe("the document stands on its own", () => {
 
   it("says which kind of constraint was applied", () => {
     show();
-    expect(screen.getByText(/on-or-after constraints/)).toBeDefined();
+    expect(screen.getByText(/Start \(Start On or After\)/)).toBeDefined();
 
     render(
       <ReportView
         programme={programme()}
-        edits={[{ ...move, hard: true }]}
+        edits={[{ ...move, constraint: "CS_MANDSTART" }]}
         links={[]}
         diff={diff()}
         onClose={() => {}}
@@ -204,7 +204,7 @@ describe("a change that breaks the programme", () => {
   });
 
   it("does not let an earlier finish read as good news", () => {
-    show(programme(), broken, [{ ...move, hard: true }]);
+    show(programme(), broken, [{ ...move, constraint: "CS_MANDSTART" }]);
     expect(screen.getByText(/5 days earlier/)).toBeDefined();
     expect(
       screen.getByText(/the programme as shown cannot be built/),
@@ -212,7 +212,7 @@ describe("a change that breaks the programme", () => {
   });
 
   it("names the activities that went negative", () => {
-    show(programme(), broken, [{ ...move, hard: true }]);
+    show(programme(), broken, [{ ...move, constraint: "CS_MANDSTART" }]);
     expect(screen.getByText("PA-3460, PA-3530")).toBeDefined();
   });
 });
@@ -256,6 +256,7 @@ describe("a change to how long something takes", () => {
   const shorten: PendingEdit = {
     ...move,
     to: null,
+    constraint: null,
     durationHours: 16,
     fromDurationHours: 40,
   };
@@ -275,8 +276,8 @@ describe("a change to how long something takes", () => {
   });
 
   it("gives a date and a duration on one activity a row each", () => {
-    show(programme(), diff(), [{ ...shorten, to: "2027-11-22" }]);
-    expect(screen.getByText("Start")).toBeDefined();
+    show(programme(), diff(), [{ ...shorten, to: "2027-11-22", constraint: "CS_MSOA" }]);
+    expect(screen.getByText(/^Start \(/)).toBeDefined();
     expect(screen.getByText("Duration")).toBeDefined();
     // The code is named once, on the first of the two rows.
     expect(screen.getAllByText("PA-3530")).toHaveLength(2);

@@ -83,9 +83,9 @@ def test_a_programme_measured_against_itself_has_no_variance(minimal_xer):
     assert result.completion_variance_hours == 0
 
 
-def test_the_real_programme_against_itself_has_no_variance(programme_a_xer):
-    """Its stored dates are P6's, and the engine reproduces every one of them."""
-    programme = parse_programme(programme_a_xer)
+def test_a_programme_against_itself_has_no_variance(demo_xer):
+    """Its stored dates are the schedule's own, so nothing has moved."""
+    programme = parse_programme(demo_xer)
     result = compare(programme, schedule(programme), read_baseline(programme, "self"))
     assert result.added == [] and result.deleted == []
     off = [v for v in result.activities if v.finish_variance_hours not in (0, None)]
@@ -214,4 +214,4 @@ def test_a_baseline_can_be_removed(client, minimal_xer):
 
 def test_a_baseline_for_a_programme_that_is_not_loaded_is_a_404(client, minimal_xer):
     response = post(client, "/api/programmes/nope/baseline", minimal_xer)
-    assert response.status_code == 404
+    assert response.status_code == 404

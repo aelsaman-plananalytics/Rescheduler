@@ -7,9 +7,19 @@ API returns came out of the pass that matches P6.
 
 from fastapi import APIRouter, File, HTTPException, UploadFile
 
-from app.api.schemas import BaselineOut, ChangesIn, DiffOut, ProgrammeOut
+from app.api.schemas import ( 
+    BaselineOut,
+    ChangesIn,
+    CriticalForceJobOut,
+    CriticalForceOut,
+    DiffOut,
+    ProgrammeOut,
+    PulledBackOut,
+)
+from app.api.jobs import jobs
 from app.api.store import store
 from app.engine.baseline import compare, read_baseline
+from app.engine.critical_force import check_milestone, critical_force
 from app.engine.diff import diff_schedules
 from app.engine.edits import Edit, LinkEdit, apply_edits
 from app.engine.scheduler import schedule
@@ -124,7 +134,10 @@ def apply_changes(programme_id: str, changes: ChangesIn) -> DiffOut:
         if held.project_baseline
         else None
     )
-    return DiffOut.build(diff, held.programme, result.replaced, comparison)
+    pulled_back = [
+        PulledBackOut.build(p, held.programme, after) for p in result.pulled_back
+    ]
+    return DiffOut.build(diff, held.programme, result.replaced, comparison, pulled_back)
 
 
 @router.post("/programmes/{programme_id}/baseline", response_model=BaselineOut)
@@ -165,6 +178,64 @@ def import_baseline(programme_id: str, file: UploadFile = File(...)) -> Baseline
     # leaves any baseline already attached in place.
     store.set_project_baseline(programme_id, project_baseline)
     return BaselineOut.build(comparison)
+
+@router.get(
+        "/programmes/{programme_id}/critical-force/{task_id}",
+        response_model=CriticalForceOut,
+)
+
+def run_critical_force(programme_id: str, task_id: str) -> CriticalForceOut:
+    """Zero each of a milestone's predecessors in turn and measure the pull.
+    
+    Run against the programme as imported, not against a change set: the
+    question is what is holding the milestone in the programme as it stands.
+    """
+    held = _held(programme_id)
+    if task_id not in held.programme.activities:
+        raise HTTPException(404, f"no activity {task_id!r} in this programme")
+    try:
+        result = critical_force(held.programme, held.baseline, task_id)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    return CriticalForceOut.build(result)
+
+@router.post(
+    "/programmes/{programme_id}/critical-force/{task_id}",
+    response_model=CriticalForceJobOut,
+    status_code=202,
+)
+def start_critical_force(programme_id: str, task_id: str) -> CriticalForceJobOut:
+    """Start critical force in the background and return at once.
+
+    The milestone is checked here, before the job starts, so a wrong pick is
+    refused straight away rather than reported as a failed job.
+    """
+    held = _held(programme_id)
+    try:
+        check_milestone(held.programme, task_id)
+    except KeyError:
+        raise HTTPException(404, f"no activity {task_id!r} in this programme")
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    job = jobs.start(programme_id, held.programme, held.baseline, task_id)
+    return CriticalForceJobOut.build(job)
+
+
+@router.get("/critical-force/jobs/{job_id}", response_model=CriticalForceJobOut)
+def get_critical_force_job(job_id: str) -> CriticalForceJobOut:
+    job = jobs.get(job_id)
+    if job is None:
+        raise HTTPException(404, "that run has finished and been cleared, or never existed")
+    return CriticalForceJobOut.build(job)
+
+
+@router.delete("/critical-force/jobs/{job_id}", response_model=CriticalForceJobOut)
+def cancel_critical_force_job(job_id: str) -> CriticalForceJobOut:
+    """Stop a run. It stops before its next test, so not quite at once."""
+    job = jobs.cancel(job_id)
+    if job is None:
+        raise HTTPException(404, "that run has finished and been cleared, or never existed")
+    return CriticalForceJobOut.build(job)
 
 
 @router.delete("/programmes/{programme_id}/baseline", status_code=204)

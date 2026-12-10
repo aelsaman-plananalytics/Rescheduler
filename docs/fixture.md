@@ -1,8 +1,33 @@
 # Test fixtures
 
-## The real programme: Programme A
+## The demo programme
 
-Any `.xer` in `backend/tests/fixtures/private/` - gitignored, never committed. The directory is read by glob, so the file is not named here or anywhere in the repository.
+`backend/tests/fixtures/demo_programme.xer`, built by `make_demo.py` beside it. An invented programme, committed, so the tests that need a programme the size and shape of a real one always run - they used to skip whenever the real file was absent, which on a fresh clone was always.
+
+**It is not evidence about P6.** Its early and late dates, floats and critical flags are this tool's own answers, written in when the file was built. Tests that compare the engine against "the stored dates" in it are regression tests: they catch the engine changing its answer, not the engine disagreeing with P6. `test_the_generator_reproduces_the_file` holds the file to the generator, byte for byte, so it cannot be hand-edited without the suite saying so. Re-run the generator only on purpose, after a change meant to change the engine's answers, and say so in the commit.
+
+Every figure below is asserted in `test_demo_fixture.py`.
+
+- **Encoding: cp1252** - the task names carry an e-acute, so the file is not valid UTF-8 and every parse goes through the fallback.
+- **Tables:** CURRTYPE (1), PROJECT (1), SCHEDOPTIONS (1), CALENDAR (2), PROJWBS (36), TASK (346), TASKPRED (518), UDFTYPE (1), UDFVALUE (40).
+- **Dates:** data date 2027-03-01 00:00, scheduled finish 2029-10-23 08:00, no must-finish-by.
+- **Activities (346):** 309 tasks, 36 finish milestones, 1 start milestone. 92 complete, 19 in progress, 235 not started.
+- **Logic (518 links):** 375 FS, 76 FF, 50 SS, 17 SF. 25 positive lags, 8 to 120 hours. One activity starts the programme and one finishes it; nothing else is open-ended.
+- **Retained logic:** 19 FS links where the successor started before its predecessor finished.
+- **Constraints:** 16 `CS_MSOA`, 11 `CS_MEOA` (some written at 17:00, after the working day, as real exports do), 2 `CS_ALAP`, and one secondary `CS_MEOB`. No mandatory constraints.
+- **Calendars:** the project default, Monday to Friday 08:00-16:00 carrying every England and Wales bank holiday from 2003 to 2036 (272 exceptions); and a six-day calendar of two shifts, 07:00-12:00 and 13:00-17:00, used by 23 activities.
+- **Float:** stored on the 254 unfinished activities, from -144 to 4,904 hours; 68 at zero or below.
+- **Options:** the same SCHEDOPTIONS as Programme A below, and like it, PROJECT carries none of them.
+
+Nothing in it is outside what the engine has matched P6 on, so the limitations check reports nothing for it.
+
+## Checking against P6 itself
+
+Only a real export can do that, and a real programme must never be committed - this repository is public. Set `RESCHEDULER_P6_XER` to a real `.xer` kept anywhere outside it (or drop one in `backend/tests/fixtures/private/`, which is gitignored), and `test_scheduler_stored.py` runs every check a second time against it: all four dates on every unfinished activity, both floats, the project finish and the critical path, to the minute. Without one those checks skip, and say why.
+
+## The real programme the engine was first validated on: Programme A
+
+Not in the repository. Kept here as the record of what was matched, and what the demo's profile was modelled on.
 
 P6 v22.12, exported 2026-11-30. Data date (`last_recalc_date`) 2026-12-01 00:00, scheduled finish (`scd_end_date`) 2027-11-19 16:00.
 

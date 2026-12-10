@@ -162,6 +162,36 @@ body {
   color: var(--muted);
 }
 
+.force-progress {
+  width: 100%;
+}
+
+/* A change's constraint and its date, picked in the change list. */
+.constraint-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+}
+
+.constraint-picker select,
+.constraint-picker input {
+  font: inherit;
+  font-size: 12px;
+  height: 24px;
+  padding: 0 4px;
+}
+
+.constraint-picker select {
+  flex: 1 1 140px;
+}
+
+.changeset-when.mandatory select {
+  color: var(--critical);
+  font-weight: 600;
+}
+
 .mono {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-size: 0.82rem;

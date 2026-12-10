@@ -1,5 +1,5 @@
 import { formatDateTime, formatDays, formatSlip, floatTone } from "../format";
-import type { Diff } from "../types";
+import type { Diff, PulledBack } from "../types";
 
 interface Props {
   diff: Diff;
@@ -53,6 +53,21 @@ export function DiffPanel({ diff, hoursPerDay, stale, onReport }: Props) {
             </p>
           )}
           <p className="mono">{diff.newly_negative.join(", ")}</p>
+        </div>
+      )}
+
+      {(diff.pulled_back ?? []).length > 0 && (
+        <div className="note">
+          <p>
+            <strong>Put back by the reschedule:</strong> no constraint held{" "}
+            {diff.pulled_back!.length === 1 ? "this date" : "these dates"}, so each
+            activity went where its logic and the data date allow, as in P6.
+          </p>
+          <ul className="pulled-back">
+            {diff.pulled_back!.map((p) => (
+              <li key={p.task_id}>{pulledBack(p)}</li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -155,4 +170,11 @@ export function DiffPanel({ diff, hoursPerDay, stale, onReport }: Props) {
       )}
     </section>
   );
+}
+
+/** One date that did not stick, and what put it where it went. */
+export function pulledBack(p: PulledBack): string {
+  const end = p.anchor === "start" ? "start" : "finish";
+  const by = p.held_by.length ? `driven by ${p.held_by.join(" and ")}` : "held at the data date";
+  return `${p.task_code}: asked to ${end} ${formatDateTime(p.asked)}, scheduled ${formatDateTime(p.scheduled)} - ${by}.`;
 }

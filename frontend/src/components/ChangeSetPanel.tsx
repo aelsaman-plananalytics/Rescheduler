@@ -1,4 +1,6 @@
+import { isMandatory } from "../constraints";
 import { formatDate, formatDateTime, formatDays } from "../format";
+import { ConstraintPicker, type ConstraintChange } from "./ConstraintPicker";
 import type { PendingEdit, PendingLink } from "../types";
 import { LINK_TYPE_LABELS } from "../types";
 
@@ -13,6 +15,10 @@ interface Props {
   onRemove: (taskId: string) => void;
   onRemoveLink: (link: PendingLink) => void;
   onClear: () => void;
+  /** Change a listed change's constraint, or its date. */
+  onConstraintChange?: (taskId: string, change: ConstraintChange) => void;
+  /** Whether the activity has a constraint of its own to take off. */
+  hasOwnConstraint?: (taskId: string) => boolean;
 }
 
 /**
@@ -34,6 +40,8 @@ export function ChangeSetPanel({
   onRemove,
   onRemoveLink,
   onClear,
+  onConstraintChange,
+  hasOwnConstraint = () => false,
 }: Props) {
   const total = edits.length + links.length;
   if (total === 0) return null;
@@ -79,8 +87,25 @@ export function ChangeSetPanel({
                 {e.anchor === "start" ? "Start" : "Finish"}{" "}
                 <span className="mono">{formatDateTime(e.from)}</span> &rarr;{" "}
                 <span className="mono">{formatDate(`${e.to}T00:00:00`)}</span>
-                {e.hard && <strong className="mandatory"> mandatory</strong>}
               </div>
+            )}
+
+            {onConstraintChange && (
+              <div
+                className={`changeset-when ${isMandatory(e.constraint) ? "mandatory" : ""}`}
+              >
+                <ConstraintPicker
+                  code={e.task_code}
+                  constraint={e.constraint}
+                  day={e.to}
+                  canRemove={hasOwnConstraint(e.task_id)}
+                  disabled={busy}
+                  onChange={(change) => onConstraintChange(e.task_id, change)}
+                />
+              </div>
+            )}
+            {e.to && !e.constraint && (
+              <div className="changeset-when muted">No constraint, so it will be put back</div>
             )}
 
             {e.durationHours !== null && (
@@ -122,7 +147,7 @@ export function ChangeSetPanel({
               <span className="mono">{l.pred_code}</span> &rarr;{" "}
               <span className="mono">{l.task_code}</span>
               {l.lag_hr_cnt !== 0 && l.action === "add" && (
-                <span> with {l.lag_hr_cnt} hours lag</span>
+                <span> with {formatDays(l.lag_hr_cnt, l.hoursPerDay ?? 8)} lag</span>
               )}
             </div>
             <button

@@ -1,5 +1,15 @@
 import { useEffect, useState } from "react";
 
+import {
+  CONSTRAINT_OPTIONS,
+  DATA_DATE_HINT,
+  NO_CONSTRAINT_HINT,
+  REMOVE,
+  constraintLabel,
+  constraintSide,
+  isDated,
+  type ConstraintType,
+} from "../constraints";
 import { formatDateTime, formatDays, toInputDate } from "../format";
 import type { Activity, PendingEdit } from "../types";
 import { STATUS_LABELS, TASK_TYPE_LABELS } from "../types";
@@ -11,7 +21,7 @@ interface Props {
   onApply: (
     day: string | null,
     anchor: "start" | "finish",
-    hard: boolean,
+    constraint: ConstraintType | null,
     durationHours: number | null,
   ) => void;
   onRemove: () => void;
@@ -29,6 +39,10 @@ const toDays = (hours: number | null, perDay: number) =>
  * that is what the server applies every change against. Showing it where the
  * current change set has put it would invite a change relative to a state
  * that is about to be discarded and recomputed.
+ *
+ * A date is asked for the way P6 would take it: with a constraint to hold it,
+ * or with none - in which case the reschedule puts the activity back where
+ * its logic and the data date allow, and the panel says so before it happens.
  */
 export function MovePanel({
   activity,
@@ -39,11 +53,16 @@ export function MovePanel({
   onReset,
 }: Props) {
   const perDay = activity.hours_per_day || 8;
-  const [anchor, setAnchor] = useState<"start" | "finish">("start");
-  const [hard, setHard] = useState(false);
+  const [constraint, setConstraint] = useState<ConstraintType | null>(null);
+  // Which end a date with no constraint is about. A constraint decides it.
+  const [end, setEnd] = useState<"start" | "finish">("start");
   const [day, setDay] = useState("");
   const [days, setDays] = useState("");
 
+  const anchor = constraintSide(constraint) ?? end;
+  const needsDate = constraint === null || isDated(constraint);
+  // Taking a constraint off is only on offer where there is one to take off.
+  const options = activity.constraint ? [...CONSTRAINT_OPTIONS, REMOVE] : CONSTRAINT_OPTIONS;
   const anchored = anchor === "start" ? activity.early_start : activity.early_finish;
   const baselineDay = toInputDate(anchored);
   const baselineDays = toDays(activity.remaining_hours, perDay);
@@ -53,22 +72,30 @@ export function MovePanel({
   // second the server would refuse.
   useEffect(() => {
     if (pending) {
-      setAnchor(pending.anchor);
-      setHard(pending.hard);
-      setDay(pending.to ?? toInputDate(anchored));
+      setConstraint(pending.constraint);
+      setEnd(pending.anchor);
+      setDay(
+        pending.to ??
+          toInputDate(pending.anchor === "start" ? activity.early_start : activity.early_finish),
+      );
       setDays(
         pending.durationHours === null
           ? baselineDays
           : toDays(pending.durationHours, perDay),
       );
     } else {
-      setHard(false);
-      setDay(baselineDay);
+      setConstraint(null);
+      setEnd("start");
+      setDay(toInputDate(activity.early_start));
       setDays(baselineDays);
     }
+    // The pending change can also be edited from the change list, so the
+    // panel follows it there too rather than offering a stale copy to save.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activity.task_id]);
+  }, [activity.task_id, pending?.constraint, pending?.to, pending?.anchor, pending?.durationHours]);
 
+  // Switching ends starts the date again from that end, unless the pending
+  // change is already about it.
   useEffect(() => {
     if (!pending || pending.anchor !== anchor) setDay(toInputDate(anchored));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -91,7 +118,13 @@ export function MovePanel({
     (baselineHours === null || Math.abs(asHours - baselineHours) > 1e-6)
       ? asHours
       : null;
-  const nothingToDo = movedTo === null && reduration === null;
+
+  // A constraint is a change even on today's date - it is what holds it.
+  // Without one, only a different date or duration is.
+  const dateTo = constraint ? (needsDate ? day || null : null) : movedTo;
+  const missingDate = constraint !== null && needsDate && !day;
+  const nothingToDo = constraint === null && movedTo === null && reduration === null;
+  const option = options.find((o) => o.value === constraint);
 
   return (
     <section className="panel">
@@ -136,8 +169,9 @@ export function MovePanel({
         <p className="hint">Values as they stand in the imported programme.</p>
         {activity.constraint && (
           <p className="note">
-            Already constrained: {activity.constraint} on{" "}
-            {formatDateTime(activity.constraint_date)}. Moving it replaces that.
+            Already constrained: {constraintLabel(activity.constraint)}
+            {activity.constraint_date ? ` on ${formatDateTime(activity.constraint_date)}` : ""}.
+            Setting a constraint replaces it; a date with none leaves it in place.
           </p>
         )}
       </div>
@@ -145,37 +179,60 @@ export function MovePanel({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          if (!nothingToDo && !invalid) onApply(movedTo, anchor, hard, reduration);
+          if (!nothingToDo && !invalid && !missingDate) {
+            onApply(dateTo, anchor, constraint, reduration);
+          }
         }}
       >
-        <fieldset>
-          <legend>Drag the</legend>
-          <label>
-            <input
-              type="radio"
-              checked={anchor === "start"}
-              onChange={() => setAnchor("start")}
-            />
-            Start
-          </label>
-          <label>
-            <input
-              type="radio"
-              checked={anchor === "finish"}
-              onChange={() => setAnchor("finish")}
-            />
-            Finish
-          </label>
-        </fieldset>
-
         <label className="field">
-          <span>To</span>
-          <input
-            type="date"
-            value={day}
-            onChange={(e) => setDay(e.target.value)}
-          />
+          <span>Constraint</span>
+          <select
+            value={constraint ?? ""}
+            onChange={(e) => setConstraint((e.target.value || null) as ConstraintType | null)}
+            aria-label="Constraint"
+          >
+            <option value="">None</option>
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
         </label>
+
+        {constraint === null && (
+          <fieldset>
+            <legend>Date for the</legend>
+            <label>
+              <input
+                type="radio"
+                checked={end === "start"}
+                onChange={() => setEnd("start")}
+              />
+              Start
+            </label>
+            <label>
+              <input
+                type="radio"
+                checked={end === "finish"}
+                onChange={() => setEnd("finish")}
+              />
+              Finish
+            </label>
+          </fieldset>
+        )}
+
+        {needsDate && (
+          <label className="field">
+            <span>{anchor === "start" ? "Start" : "Finish"}</span>
+            <input
+              type="date"
+              value={day}
+              onChange={(e) => setDay(e.target.value)}
+              aria-label={anchor === "start" ? "Start date" : "Finish date"}
+            />
+          </label>
+        )}
 
         <label className="field">
           <span>Duration</span>
@@ -190,22 +247,11 @@ export function MovePanel({
           <span className="muted">days</span>
         </label>
 
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={hard}
-            onChange={(e) => setHard(e.target.checked)}
-          />
-          Mandatory date
-        </label>
-        <p className="hint">
-          {hard
-            ? "Overrides the logic. The activity will sit on this date even if its predecessors have not finished, and the float can go negative."
-            : "Start on or after. The logic still holds, so the activity moves no earlier than its predecessors allow."}
-        </p>
+        <p className="hint">{option ? option.hint : NO_CONSTRAINT_HINT}</p>
+        {needsDate && <p className="hint">{DATA_DATE_HINT}</p>}
 
         <div className="actions">
-          <button type="submit" disabled={busy || nothingToDo || invalid}>
+          <button type="submit" disabled={busy || nothingToDo || invalid || missingDate}>
             {busy ? "Rescheduling..." : pending ? "Update change" : "Add change"}
           </button>
           {pending && (
@@ -220,8 +266,9 @@ export function MovePanel({
           )}
         </div>
         {invalid && <p className="hint">A duration cannot be negative.</p>}
+        {missingDate && <p className="hint">Pick the date this constraint holds it to.</p>}
         {nothingToDo && !invalid && (
-          <p className="hint">Change the date or the duration.</p>
+          <p className="hint">Change the date, the duration or the constraint.</p>
         )}
       </form>
     </section>

@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { constraintLabel, isMandatory } from "../constraints";
 import { formatDate, formatDateTime, formatDays, formatSlip, formatVariance } from "../format";
+import { pulledBack } from "./DiffPanel";
 import type { Baseline, Diff, PendingEdit, PendingLink, Programme } from "../types";
 import { LINK_TYPE_LABELS } from "../types";
 
@@ -82,8 +84,10 @@ export function ReportView({
   const moved = diff.changes.filter((c) => c.moved);
   const wrong = programme.limitations.filter((l) => l.severity === "unsupported");
   const unproven = programme.limitations.filter((l) => l.severity === "unverified");
-  const anyMandatory = edits.some((e) => e.hard && e.to);
-  const anyMoved = edits.some((e) => e.to);
+  const anyMandatory = edits.some((e) => isMandatory(e.constraint) && e.to);
+  const anyConstrained = edits.some((e) => e.constraint);
+  const anyUnheld = edits.some((e) => e.to && !e.constraint);
+  const putBack = diff.pulled_back ?? [];
   const one = edits.length + links.length === 1;
   // Only while a baseline is loaded: a diff run before it was removed still
   // carries the comparison it was run with.
@@ -141,25 +145,27 @@ export function ReportView({
             <tbody>
               {edits.flatMap((e) => {
                 const rows = [];
-                if (e.to) {
+                if (e.to || e.constraint) {
                   rows.push(
                     <tr key={`${e.task_id}-date`}>
                       <td className="mono">{e.task_code}</td>
                       <td>{e.task_name}</td>
                       <td>
-                        {e.anchor === "start" ? "Start" : "Finish"}
-                        {e.hard ? " (mandatory)" : ""}
+                        {e.to ? (e.anchor === "start" ? "Start" : "Finish") : "Constraint"} (
+                        {constraintLabel(e.constraint)})
                       </td>
-                      <td className="mono">{formatDateTime(e.from)}</td>
-                      <td className="mono">{formatDate(`${e.to}T00:00:00`)}</td>
+                      <td className="mono">{e.to ? formatDateTime(e.from) : ""}</td>
+                      <td className="mono">
+                        {e.to ? formatDate(`${e.to}T00:00:00`) : constraintLabel(e.constraint)}
+                      </td>
                     </tr>,
                   );
                 }
                 if (e.durationHours !== null) {
                   rows.push(
                     <tr key={`${e.task_id}-duration`}>
-                      <td className="mono">{e.to ? "" : e.task_code}</td>
-                      <td>{e.to ? "" : e.task_name}</td>
+                      <td className="mono">{e.to || e.constraint ? "" : e.task_code}</td>
+                      <td>{e.to || e.constraint ? "" : e.task_name}</td>
                       <td>Duration</td>
                       <td className="mono">
                         {formatDays(e.fromDurationHours, e.hoursPerDay)}
@@ -193,15 +199,34 @@ export function ReportView({
             </tbody>
           </table>
           <p className="basis">
+            {anyConstrained
+              ? "Each date is held by the P6 constraint named beside it, set on the activity in place of any it had before."
+              : !anyUnheld
+                ? "Durations are changed in place; no constraint was added."
+                : ""}{" "}
             {anyMandatory
-              ? "Mandatory dates override the logic: an activity will sit on its date even if its predecessors have not finished, and the float can go negative. Other dates are applied as on-or-after constraints, which hold the logic intact."
-              : anyMoved
-                ? "Dates are applied as on-or-after constraints, which hold the logic intact."
-                : "Durations are changed in place; no constraint was added."}{" "}
+              ? "Mandatory dates override the logic: an activity will sit on its date even if its predecessors have not finished, and the float can go negative."
+              : ""}{" "}
+            {anyUnheld
+              ? "A date asked for with no constraint does not hold: as in P6, the reschedule puts the activity back where its logic and the data date allow."
+              : ""}{" "}
+            {anyConstrained || anyUnheld
+              ? "Nothing is scheduled before the data date, whatever its constraint."
+              : ""}{" "}
             {one
               ? "The programme was then rescheduled in full."
               : "All of them were applied together and the programme was rescheduled once, so the figures below are the effect of the set rather than of any single change."}
           </p>
+          {putBack.length > 0 && (
+            <div className="basis">
+              <p>Put back by the reschedule, with no constraint to hold them:</p>
+              <ul>
+                {putBack.map((p) => (
+                  <li key={p.task_id}>{pulledBack(p)}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {diff.replaced_constraints.length > 0 && (
             <p className="basis">
               {diff.replaced_constraints.length === 1

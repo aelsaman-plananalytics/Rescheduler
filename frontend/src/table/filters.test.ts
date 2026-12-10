@@ -140,6 +140,19 @@ describe("applyFilters", () => {
         "LABELLED",
       ]);
     });
+
+    test("goes by P6's activity type when there is one, as P6's own filter does", () => {
+      const activities = [
+        activity({ activityId: "START_MILE", start: "2026-05-01T08:00:00", finish: "2026-05-01T08:00:00", activityType: "TT_Mile" }),
+        activity({ activityId: "FINISH_MILE", start: "2026-05-01T16:00:00", finish: "2026-05-01T16:00:00", activityType: "TT_FinMile" }),
+        // A task with nothing left to do is still a task.
+        activity({ activityId: "DONE_TASK", start: "2026-05-01T08:00:00", finish: "2026-05-01T08:00:00", activityType: "TT_Task" }),
+      ];
+      expect(applyFilters(activities, { milestonesOnly: true }).map((a) => a.activityId)).toEqual([
+        "START_MILE",
+        "FINISH_MILE",
+      ]);
+    });
   });
 
   describe("overdueOf", () => {

@@ -46,19 +46,19 @@ def test_a_move_does_not_touch_the_programme_it_was_given():
     """The baseline has to survive, or every diff compares a thing to itself."""
     original = chain()
     before = schedule(original)
-    apply_edit(original, Edit("A", WED))
+    apply_edit(original, Edit("A", WED, constraint="CS_MSOA"))
     assert original.activities["A"].cstr_type is None
     assert schedule(original).activities == before.activities
 
 
 def test_a_drag_is_written_as_a_soft_start_constraint():
-    moved = apply_edit(chain(), Edit("A", WED)).programme
+    moved = apply_edit(chain(), Edit("A", WED, constraint="CS_MSOA")).programme
     assert moved.activities["A"].cstr_type == "CS_MSOA"
     assert moved.activities["A"].cstr_date == WED
 
 
 def test_dragging_the_finish_writes_a_finish_constraint():
-    moved = apply_edit(chain(), Edit("A", WED_PM, anchor="finish")).programme
+    moved = apply_edit(chain(), Edit("A", WED_PM, anchor="finish", constraint="CS_MEOA")).programme
     assert moved.activities["A"].cstr_type == "CS_MEOA"
 
 
@@ -70,7 +70,7 @@ def test_a_hard_constraint_can_be_asked_for():
 
 def test_replacing_an_existing_constraint_is_reported_not_silent():
     prog = programme([activity("A", cstr_type="CS_MSOA", cstr_date=TUE)])
-    result = apply_edit(prog, Edit("A", THU))
+    result = apply_edit(prog, Edit("A", THU, constraint="CS_MSOA"))
     assert result.replaced_anything
     assert [(r.task_code, r.constraint, r.date) for r in result.replaced] == [
         ("A", "CS_MSOA", TUE)
@@ -80,19 +80,19 @@ def test_replacing_an_existing_constraint_is_reported_not_silent():
 def test_a_date_dropped_on_a_weekend_lands_on_the_next_working_morning():
     """A user picks a day; a constraint needs an instant work can happen in."""
     saturday = datetime(2027, 1, 9, 0, 0)
-    moved = apply_edit(chain(), Edit("A", saturday)).programme
+    moved = apply_edit(chain(), Edit("A", saturday, constraint="CS_MSOA")).programme
     assert moved.activities["A"].cstr_date == datetime(2027, 1, 11, 8, 0)
 
 
 def test_a_date_dropped_on_a_working_day_lands_at_the_start_of_it():
     midnight = datetime(2027, 1, 6, 0, 0)
-    moved = apply_edit(chain(), Edit("A", midnight)).programme
+    moved = apply_edit(chain(), Edit("A", midnight, constraint="CS_MSOA")).programme
     assert moved.activities["A"].cstr_date == WED
 
 
 def test_a_finish_drag_lands_on_the_last_working_instant_instead():
     saturday = datetime(2027, 1, 9, 0, 0)
-    move = Edit("A", saturday, anchor="finish")
+    move = Edit("A", saturday, anchor="finish", constraint="CS_MEOA")
     moved = apply_edit(chain(), move).programme
     assert moved.activities["A"].cstr_date == datetime(2027, 1, 8, 16, 0)
 
@@ -105,14 +105,14 @@ def test_an_exact_datetime_can_be_demanded():
     drag means, so a caller that is not dragging turns it off.
     """
     noon_on_a_sunday = datetime(2027, 1, 10, 12, 0)
-    move = Edit("A", noon_on_a_sunday, snap_to_working_time=False)
+    move = Edit("A", noon_on_a_sunday, constraint="CS_MSOA", snap_to_working_time=False)
     moved = apply_edit(chain(), move).programme
     assert moved.activities["A"].cstr_date == noon_on_a_sunday
 
 
 def test_moving_an_activity_that_is_not_there_is_an_error():
     with pytest.raises(KeyError):
-        apply_edit(chain(), Edit("NOPE", WED))
+        apply_edit(chain(), Edit("NOPE", WED, constraint="CS_MSOA"))
 
 
 def test_an_unrecognised_anchor_is_an_error():
@@ -126,7 +126,7 @@ def test_an_unrecognised_anchor_is_an_error():
 def test_delaying_a_critical_activity_slips_the_completion_date():
     prog = chain()
     before = schedule(prog)
-    after = schedule(apply_edit(prog, Edit("A", WED)).programme)
+    after = schedule(apply_edit(prog, Edit("A", WED, constraint="CS_MSOA")).programme)
     d = diff_schedules(before, after, prog)
 
     assert d.completion_before == WED_PM
@@ -140,7 +140,7 @@ def test_delaying_within_float_does_not_move_the_completion_date():
     """The check a planner would run first: slack absorbs the delay."""
     prog = fork()
     before = schedule(prog)
-    after = schedule(apply_edit(prog, Edit("A", WED)).programme)
+    after = schedule(apply_edit(prog, Edit("A", WED, constraint="CS_MSOA")).programme)
     d = diff_schedules(before, after, prog)
 
     assert before.by_code("A").total_float == 16.0
@@ -152,7 +152,7 @@ def test_float_erosion_is_reported_even_when_nothing_moves():
     """A is pushed two days into its two days of float: no slip, no slack left."""
     prog = fork()
     before = schedule(prog)
-    after = schedule(apply_edit(prog, Edit("A", WED)).programme)
+    after = schedule(apply_edit(prog, Edit("A", WED, constraint="CS_MSOA")).programme)
     d = diff_schedules(before, after, prog)
 
     eroded = d.float_eroded
@@ -168,7 +168,7 @@ def test_a_move_can_hand_float_back():
         [activity("A", cstr_type="CS_MSOA", cstr_date=WED), activity("B", duration=24.0)],
     )
     before = schedule(prog)
-    after = schedule(apply_edit(prog, Edit("A", MON)).programme)
+    after = schedule(apply_edit(prog, Edit("A", MON, constraint="CS_MSOA")).programme)
     d = diff_schedules(before, after, prog)
 
     change = next(c for c in d.changes if c.task_code == "A")
@@ -210,7 +210,7 @@ def test_a_mandatory_date_drives_the_whole_feeding_chain_negative():
 def test_the_diff_lists_only_what_changed():
     prog = fork()
     before = schedule(prog)
-    after = schedule(apply_edit(prog, Edit("A", WED)).programme)
+    after = schedule(apply_edit(prog, Edit("A", WED, constraint="CS_MSOA")).programme)
     d = diff_schedules(before, after, prog)
 
     assert [c.task_code for c in d.changes] == ["A"]
@@ -222,7 +222,7 @@ def test_a_move_that_changes_nothing_produces_an_empty_diff():
     """Dragging an activity to where it already sits is a no-op."""
     prog = chain()
     before = schedule(prog)
-    after = schedule(apply_edit(prog, Edit("A", MON)).programme)
+    after = schedule(apply_edit(prog, Edit("A", MON, constraint="CS_MSOA")).programme)
     d = diff_schedules(before, after, prog)
 
     assert d.changes == ()
@@ -237,7 +237,7 @@ def test_moves_apply_together_in_one_pass():
     """Not one reschedule each: a change event is a set, not a sequence."""
     prog = chain()
     before = schedule(prog)
-    moved = apply_edits(prog, [Edit("A", WED), Edit("C", THU)]).programme
+    moved = apply_edits(prog, [Edit("A", WED, constraint="CS_MSOA"), Edit("C", THU, constraint="CS_MSOA")]).programme
     after = schedule(moved)
 
     assert moved.activities["A"].cstr_type == "CS_MSOA"
@@ -253,14 +253,14 @@ def test_each_displaced_constraint_is_named():
             activity("B", cstr_type="CS_MEOA", cstr_date=WED_PM),
         ]
     )
-    result = apply_edits(prog, [Edit("A", THU), Edit("B", THU)])
+    result = apply_edits(prog, [Edit("A", THU, constraint="CS_MSOA"), Edit("B", THU, constraint="CS_MSOA")])
     assert [r.task_code for r in result.replaced] == ["A", "B"]
     assert [r.constraint for r in result.replaced] == ["CS_MSOA", "CS_MEOA"]
 
 
 def test_moving_one_activity_twice_is_refused():
     with pytest.raises(ValueError, match="edited twice"):
-        apply_edits(chain(), [Edit("A", WED), Edit("A", THU)])
+        apply_edits(chain(), [Edit("A", WED, constraint="CS_MSOA"), Edit("A", THU, constraint="CS_MSOA")])
 
 
 def test_an_empty_change_set_leaves_the_programme_alone():
@@ -274,7 +274,7 @@ def test_an_unknown_activity_is_caught_before_anything_is_applied():
     """Nothing is half-applied: the whole set is checked first."""
     prog = chain()
     with pytest.raises(KeyError):
-        apply_edits(prog, [Edit("A", WED), Edit("NOPE", THU)])
+        apply_edits(prog, [Edit("A", WED, constraint="CS_MSOA"), Edit("NOPE", THU, constraint="CS_MSOA")])
     assert prog.activities["A"].cstr_type is None
 
 
@@ -312,7 +312,7 @@ def test_lengthening_a_critical_activity_slips_the_completion_date():
 
 def test_an_activity_can_be_moved_and_reshortened_in_one_edit():
     prog = chain()
-    moved = apply_edit(prog, Edit("A", to=WED, duration_hours=24.0)).programme
+    moved = apply_edit(prog, Edit("A", to=WED, constraint="CS_MSOA", duration_hours=24.0)).programme
     out = schedule(moved)
 
     assert moved.activities["A"].cstr_type == "CS_MSOA"

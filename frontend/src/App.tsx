@@ -1,16 +1,35 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { ProgrammeView } from "./components/ProgrammeView";
+import { CriticalForcePanel } from "./components/CriticalForcePanel";
+import { CriticalForceView } from "./components/CriticalForceView";
 import { ChangeSetPanel } from "./components/ChangeSetPanel";
 import { DiffPanel } from "./components/DiffPanel";
 import { LimitationsPanel } from "./components/LimitationsPanel";
 import { LogicPanel } from "./components/LogicPanel";
 import { MovePanel } from "./components/MovePanel";
 import { ReportView } from "./components/ReportView";
-import { applyChanges, importBaseline, importProgramme, removeBaseline } from "./api";
+import {
+  applyChanges,
+  importBaseline,
+  importProgramme,
+  removeBaseline,
+  cancelCriticalForce,
+  runCriticalForce,
+} from "./api";
 import { addDays, formatDateTime, toInputDate } from "./format";
+import { constraintSide, dragConstraint, isDated, type ConstraintType } from "./constraints";
+import type { ConstraintChange } from "./components/ConstraintPicker";
 import { rescheduled } from "./rescheduled";
-import type { Baseline, Diff, Link, PendingEdit, PendingLink, Programme } from "./types";
+import type {
+  Baseline,
+  CriticalForce,
+  Diff,
+  Link,
+  PendingEdit,
+  PendingLink,
+  Programme,
+} from "./types";
 
 export default function App() {
   const [programme, setProgramme] = useState<Programme | null>(null);
@@ -35,6 +54,13 @@ export default function App() {
   // Once a change set has run, the diff carries the same comparison measured
   // against the rescheduled dates, and that is the one on screen.
   const [baseline, setBaseline] = useState<Baseline | null>(null);
+  // Critical force on the selected milestone: its report, while one is open.
+  const [force, setForce] = useState<CriticalForce | null>(null);
+  const [forcing, setForcing] = useState<{ done: number; total: number } | null>(null);
+  // The run in progress, if any. Each run holds its own handle, so one that
+  // has been stopped or replaced knows it is no longer the one being watched.
+  const forceRun = useRef<{ jobId: string | null } | null>(null);
+  const [forceError, setForceError] = useState<string | null>(null);
 
   /** What the programme looks like now: the baseline with the changes applied. */
   const current = useMemo(
@@ -64,6 +90,9 @@ export default function App() {
       setDiff(null);
       setRanAs(null);
       setBaseline(null);
+      onStopCriticalForce();
+      setForce(null);
+      setForceError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "That file could not be read.");
     } finally {
@@ -85,6 +114,49 @@ export default function App() {
     } finally {
       setBusy(false);
     }
+  }
+
+  async function onCriticalForce(milestoneId: string) {
+    if (!programme) return;
+    // This run's own handle. Stopping it, or starting another, swaps the ref
+    // to something else, and from then on this run leaves the panel alone.
+    const run: { jobId: string | null } = { jobId: null };
+    const current = () => forceRun.current === run;
+    forceRun.current = run;
+    setForcing({ done: 0, total: 0 });
+    setForceError(null);
+    try {
+      const result = await runCriticalForce(programme.id, milestoneId, {
+        onStart: (jobId) => {
+          run.jobId = jobId;
+          // Stopped while the server was still starting it.
+          if (!current()) cancelCriticalForce(jobId).catch(() => {});
+        },
+        onProgress: (done, total) => {
+          if (current()) setForcing({ done, total });
+        },
+        isStopped: () => !current(),
+      });
+      if (result && current()) setForce(result);
+    } catch (e) {
+      if (current()) {
+        setForceError(e instanceof Error ? e.message : "Critical force could not be run.");
+      }
+    } finally {
+      if (current()) {
+        forceRun.current = null;
+        setForcing(null);
+      }
+    }
+  }
+
+  function onStopCriticalForce() {
+    const run = forceRun.current;
+    forceRun.current = null;
+    setForcing(null);
+    // Best effort: if the server has already finished or forgotten it, there
+    // is nothing left to stop.
+    if (run?.jobId) cancelCriticalForce(run.jobId).catch(() => {});
   }
 
   async function onRemoveBaseline() {
@@ -157,7 +229,7 @@ export default function App() {
   function onApply(
     day: string | null,
     anchor: "start" | "finish",
-    hard: boolean,
+    constraint: ConstraintType | null,
     durationHours: number | null,
   ) {
     if (!baselineSelected) return;
@@ -167,7 +239,7 @@ export default function App() {
       task_name: baselineSelected.task_name,
       to: day,
       anchor,
-      hard,
+      constraint,
       from:
         anchor === "start"
           ? baselineSelected.early_start
@@ -199,6 +271,14 @@ export default function App() {
 
     const existing = edits.find((e) => e.task_id === taskId);
     const anchor = existing?.anchor ?? "start";
+    // A drag is a date, and a date only sticks with a constraint holding it,
+    // so a bar dragged with none gets on-or-after at the end being dragged.
+    // One already chosen is kept - including none, which the panel set on
+    // purpose - except as late as possible, which has no date to drag.
+    const constraint =
+      existing && existing.constraint !== "CS_ALAP"
+        ? existing.constraint
+        : dragConstraint(anchor);
     const standing =
       existing?.to ??
       toInputDate(anchor === "start" ? baseline.early_start : baseline.early_finish);
@@ -214,7 +294,7 @@ export default function App() {
           task_name: baseline.task_name,
           to: addDays(standing, days),
           anchor,
-          hard: existing?.hard ?? false,
+          constraint,
           from:
             anchor === "start" ? baseline.early_start : baseline.early_finish,
           durationHours: existing?.durationHours ?? null,
@@ -222,6 +302,46 @@ export default function App() {
           hoursPerDay: baseline.hours_per_day,
         },
       ],
+      links,
+    );
+  }
+
+  /**
+   * A change's constraint, or its date, adjusted in the change list.
+   *
+   * Keeps whatever else the change does - its duration in particular. A new
+   * dated constraint takes its date from what is already proposed at that
+   * end, then from the constraint the activity has, then from where the
+   * activity sits now. A change left doing nothing at all is dropped.
+   */
+  function changeConstraint(taskId: string, change: ConstraintChange) {
+    if (!programme) return;
+    const baseline = programme.activities.find((a) => a.task_id === taskId);
+    const existing = edits.find((e) => e.task_id === taskId);
+    if (!baseline || !existing) return;
+
+    const own = baseline.constraint as ConstraintType | null;
+    const constraint = "constraint" in change ? change.constraint : existing.constraint;
+    const anchor = constraintSide(constraint) ?? existing.anchor;
+    const now = anchor === "start" ? baseline.early_start : baseline.early_finish;
+
+    let to: string | null;
+    if ("day" in change) to = change.day;
+    else if (constraint === null) to = existing.to;
+    else if (!isDated(constraint)) to = null;
+    else
+      to =
+        (existing.anchor === anchor ? existing.to : null) ??
+        (constraintSide(own) === anchor ? toInputDate(baseline.constraint_date) || null : null) ??
+        (toInputDate(now) || null);
+
+    const next: PendingEdit = { ...existing, constraint, anchor, to, from: now };
+    const doesSomething = next.to !== null || next.constraint !== null || next.durationHours !== null;
+    // In place, so the list does not reorder under the user's pointer.
+    propose(
+      doesSomething
+        ? edits.map((e) => (e.task_id === taskId ? next : e))
+        : edits.filter((e) => e.task_id !== taskId),
       links,
     );
   }
@@ -249,6 +369,14 @@ export default function App() {
 
   const undoLink = (link: PendingLink) =>
     propose(edits, links.filter((l) => keyOf(l) !== keyOf(link)));
+
+  if (force && programme) {
+    return (
+      <div className="app">
+        <CriticalForceView programme={programme} result={force} onClose={() => setForce(null)} />
+      </div>
+    );
+  }
 
   // Never report a set that has not been scheduled: the figures would be
   // the answer to a different question than the changes listed beside them.
@@ -384,6 +512,10 @@ export default function App() {
               onRemove={remove}
               onRemoveLink={undoLink}
               onClear={() => propose([], [])}
+              onConstraintChange={changeConstraint}
+              hasOwnConstraint={(taskId) =>
+                !!programme.activities.find((a) => a.task_id === taskId)?.constraint
+              }
             />
 
             {baselineSelected ? (
@@ -416,6 +548,18 @@ export default function App() {
               />
             )}
 
+            {baselineSelected &&
+              MILESTONES.includes(baselineSelected.task_type) &&
+              baselineSelected.status !== "TK_Complete" && (
+                <CriticalForcePanel
+                  milestone={baselineSelected}
+                  running={forcing}
+                  error={forceError}
+                  onRun={() => onCriticalForce(baselineSelected.task_id)}
+                  onCancel={onStopCriticalForce}
+                />
+              )}
+
             {diff && (
               <DiffPanel
                 diff={diff}
@@ -430,6 +574,9 @@ export default function App() {
     </div>
   );
 }
+
+/** Critical force is asked of a milestone: the point a PM wants brought in. */
+const MILESTONES = ["TT_FinMile", "TT_Mile"];
 
 /** Days with P6's sign: negative is behind the baseline. */
 function signedDays(days: number): string {

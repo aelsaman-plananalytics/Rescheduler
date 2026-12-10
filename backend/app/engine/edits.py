@@ -4,12 +4,23 @@ An edit never touches the programme it is given. The baseline schedule has to
 stay available to diff against, and an in-place change would quietly make the
 "before" side of every comparison the same object as the "after" side.
 
-An edit can move an activity, change how long it takes, or both. Moving it is
-expressed the way a planner would express it in P6 itself - as a constraint on
-that activity. `CS_MSOA` (start on or after) is the default because it bends
-around the logic rather than breaking it. A hard `CS_MANDSTART` is a legitimate
-thing to want and is one argument away, but it overrides logic and can drive
-the programme negative, so it is not what an unqualified drag should mean.
+An edit can move an activity, change how long it takes, or both - and it
+behaves the way the same change would in P6.
+
+**A date only sticks if a constraint holds it.** In P6, typing a new start on
+an activity that has not started and pressing F9 puts it straight back where
+its logic and the data date allow: an unconstrained activity is always
+scheduled as early as it can be. So a move with no constraint changes nothing
+in the programme. It is still recorded, as `PulledBack`, so the report can say
+where the activity went and why rather than silently ignore what was asked.
+
+To make a date hold, the edit names a constraint - any of P6's primary ones.
+The soft ones bend around the logic; the hard ones (`CS_MANDSTART`,
+`CS_MANDFIN`) override it and can drive float negative. As late as possible
+takes no date at all. Setting a constraint replaces the activity's existing
+primary constraint, and that is reported (`Replaced`), never dropped silently.
+`CS_NONE` takes the primary constraint off, and the reschedule then puts the
+activity wherever its logic and the data date allow.
 
 Several edits apply together, in one pass. Applying them one at a time and
 rescheduling between each would be a different question - and the wrong one,
@@ -26,28 +37,50 @@ from app.engine.calendars import WorkCalendar, build_work_calendars
 from app.parsing.model import Activity, Programme, Relationship
 
 __all__ = [
+    "CONSTRAINTS",
+    "CONSTRAINT_LABELS",
+    "REMOVE",
     "Edit",
     "EditResult",
     "LinkEdit",
+    "PulledBack",
     "Replaced",
     "apply_edit",
     "apply_edits",
 ]
 
-_START_CONSTRAINT = "CS_MSOA"
-_FINISH_CONSTRAINT = "CS_MEOA"
 _LINK_TYPES = ("PR_FS", "PR_SS", "PR_FF", "PR_SF")
-_START_CONSTRAINTS = ("CS_MSOA", "CS_MSO", "CS_MANDSTART")
-_FINISH_CONSTRAINTS = ("CS_MEOA", "CS_MEO", "CS_MANDFIN")
+# P6's primary constraints, by the end of the activity their date is about.
+_START_CONSTRAINTS = ("CS_MSO", "CS_MSOA", "CS_MSOB", "CS_MANDSTART")
+_FINISH_CONSTRAINTS = ("CS_MEO", "CS_MEOA", "CS_MEOB", "CS_MANDFIN")
+ALAP = "CS_ALAP"
+CONSTRAINTS = _START_CONSTRAINTS + _FINISH_CONSTRAINTS + (ALAP,)
+# Not a P6 constraint: what an edit says to take the existing one off.
+REMOVE = "CS_NONE"
+# What P6 calls each one on screen.
+CONSTRAINT_LABELS = {
+    "CS_MSO": "Start On",
+    "CS_MSOA": "Start On or After",
+    "CS_MSOB": "Start On or Before",
+    "CS_MANDSTART": "Mandatory Start",
+    "CS_MEO": "Finish On",
+    "CS_MEOA": "Finish On or After",
+    "CS_MEOB": "Finish On or Before",
+    "CS_MANDFIN": "Mandatory Finish",
+    ALAP: "As Late As Possible",
+}
 
 
 @dataclass(frozen=True)
 class Edit:
     """One proposed change to one activity.
 
-    `to` drags it to a date; `duration_hours` changes how much work is left.
-    Either may be given on its own, or both together - shortening an activity
-    and pulling it forward is one change to the programme, not two.
+    `to` is the date asked for and `constraint` what holds it there;
+    `duration_hours` changes how much work is left. A date with no constraint
+    is pulled back, as P6 would (see the module docstring). As late as
+    possible is a constraint with no date. Any of these may be combined with
+    a new duration - shortening an activity and pulling it forward is one
+    change to the programme, not two.
     """
 
     task_id: str
@@ -66,10 +99,8 @@ class Edit:
         return self.duration_hours is not None
 
     @property
-    def constraint_type(self) -> str:
-        if self.constraint:
-            return self.constraint
-        return _START_CONSTRAINT if self.anchor == "start" else _FINISH_CONSTRAINT
+    def constrains(self) -> bool:
+        return self.constraint is not None
 
 
 @dataclass(frozen=True)
@@ -104,7 +135,18 @@ class Replaced:
     task_id: str
     task_code: str
     constraint: str
-    date: datetime
+    # None for as late as possible, which has no date.
+    date: datetime | None
+
+
+@dataclass(frozen=True)
+class PulledBack:
+    """A date asked for with no constraint to hold it, so not applied."""
+
+    task_id: str
+    task_code: str
+    anchor: str
+    asked: datetime
 
 
 @dataclass(frozen=True)
@@ -115,6 +157,7 @@ class EditResult:
     edits: tuple[Edit, ...]
     links: tuple[LinkEdit, ...] = ()
     replaced: tuple[Replaced, ...] = ()
+    pulled_back: tuple[PulledBack, ...] = ()
 
     @property
     def replaced_anything(self) -> bool:
@@ -148,13 +191,14 @@ def apply_edits(programme: Programme, edits=(), links=()) -> EditResult:
     calendars = build_work_calendars(programme.calendars)
     activities = dict(programme.activities)
     replaced: list[Replaced] = []
+    pulled_back: list[PulledBack] = []
 
     for edit in edits:
         target: Activity = activities[edit.task_id]
         fields: dict = {}
 
-        if edit.moves:
-            if target.cstr_type and target.cstr_date:
+        if edit.constrains:
+            if target.cstr_type:
                 replaced.append(
                     Replaced(
                         task_id=target.task_id,
@@ -163,8 +207,29 @@ def apply_edits(programme: Programme, edits=(), links=()) -> EditResult:
                         date=target.cstr_date,
                     )
                 )
-            fields["cstr_type"] = edit.constraint_type
-            fields["cstr_date"] = _constraint_date(programme, calendars, target, edit)
+            if edit.constraint == REMOVE:
+                fields["cstr_type"] = None
+                fields["cstr_date"] = None
+            else:
+                fields["cstr_type"] = edit.constraint
+                fields["cstr_date"] = (
+                    None
+                    if edit.constraint == ALAP
+                    else _constraint_date(programme, calendars, target, edit)
+                )
+        elif edit.moves:
+            # Nothing holds the date, so the programme is left as it is and
+            # the pass puts the activity where logic and the data date say.
+            pulled_back.append(
+                PulledBack(
+                    task_id=target.task_id,
+                    task_code=target.task_code,
+                    anchor=edit.anchor,
+                    # As a working instant, the way a constraint would have
+                    # held it, so the report shows a time work could happen.
+                    asked=_constraint_date(programme, calendars, target, edit),
+                )
+            )
 
         if edit.redurations:
             fields["remain_drtn_hr_cnt"] = edit.duration_hours
@@ -185,6 +250,7 @@ def apply_edits(programme: Programme, edits=(), links=()) -> EditResult:
         edits=edits,
         links=links,
         replaced=tuple(replaced),
+        pulled_back=tuple(pulled_back),
     )
 
 
@@ -256,10 +322,11 @@ def _check(programme: Programme, edits) -> None:
     for edit in edits:
         if edit.task_id not in programme.activities:
             raise KeyError(f"no activity {edit.task_id!r} in this programme")
-        if not edit.moves and not edit.redurations:
+        code = programme.activities[edit.task_id].task_code
+        if not edit.moves and not edit.redurations and not edit.constrains:
             raise ValueError(
-                f"the edit to {programme.activities[edit.task_id].task_code} "
-                "changes nothing: it needs a date, a duration, or both"
+                f"the edit to {code} changes nothing: it needs a date, a "
+                "constraint, a duration, or a combination"
             )
         if edit.anchor not in ("start", "finish"):
             raise ValueError(f"anchor must be 'start' or 'finish', not {edit.anchor!r}")
@@ -268,13 +335,33 @@ def _check(programme: Programme, edits) -> None:
                 raise ValueError("a duration must be a number of hours")
             if edit.duration_hours < 0:
                 raise ValueError("a duration cannot be negative")
-        if edit.constraint is not None:
-            allowed = _START_CONSTRAINTS if edit.anchor == "start" else _FINISH_CONSTRAINTS
-            if edit.constraint not in allowed:
+        if edit.constraint == REMOVE:
+            if edit.moves:
                 raise ValueError(
-                    f"{edit.constraint!r} is not a {edit.anchor} constraint a "
-                    f"move can set; use one of {', '.join(allowed)}"
+                    f"taking the constraint off {code} takes no date - the "
+                    "reschedule decides where it goes"
                 )
+        elif edit.constraint is not None:
+            if edit.constraint not in CONSTRAINTS:
+                raise ValueError(
+                    f"{edit.constraint!r} is not a P6 constraint; use one of "
+                    f"{', '.join(CONSTRAINTS)}"
+                )
+            if edit.constraint == ALAP:
+                if edit.moves:
+                    raise ValueError(
+                        f"as late as possible takes no date - {code} goes as "
+                        "late as its successors allow"
+                    )
+            else:
+                if not edit.moves:
+                    raise ValueError(f"a {edit.constraint} constraint on {code} needs a date")
+                allowed = _START_CONSTRAINTS if edit.anchor == "start" else _FINISH_CONSTRAINTS
+                if edit.constraint not in allowed:
+                    raise ValueError(
+                        f"{edit.constraint!r} is not a {edit.anchor} constraint; "
+                        f"use one of {', '.join(allowed)}"
+                    )
         if edit.task_id in seen:
             # Two edits for one activity is not a change set, it is a mistake.
             # Silently keeping the last would hide which one was dropped.

@@ -236,7 +236,7 @@ describe("a change asked for but not yet run", () => {
     task_name: "An activity",
     to: "2027-01-18",
     anchor: "start" as const,
-    hard: false,
+    constraint: "CS_MSOA" as const,
     from: "2027-01-04T08:00:00",
     durationHours: null,
     fromDurationHours: 40,

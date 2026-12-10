@@ -10,12 +10,28 @@ export interface DateDomain {
   maxMs: number;
 }
 
+/**
+ * A schedule date as a moment on one clock.
+ *
+ * P6's dates carry no time zone - "2027-06-01T08:00:00" is eight o'clock on
+ * the programme's own wall clock - and a bare date like "2027-06-01" is a
+ * day. JavaScript reads the first as local time and the second as UTC, so in
+ * British Summer Time every bar sat an hour away from the ruler drawn under
+ * it. Reading both as UTC keeps them on the same clock in every season and
+ * every time zone; nothing here is about real-world instants.
+ */
+export function instantMs(iso: string): number {
+  const zoned = /[zZ]$|[+-]\d\d:?\d\d$/.test(iso);
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(iso);
+  return new Date(zoned || dateOnly ? iso : `${iso}Z`).getTime();
+}
+
 export function computeDateDomain(dates: Array<string | null | undefined>): DateDomain | null {
   let minMs: number | null = null;
   let maxMs: number | null = null;
   for (const d of dates) {
     if (!d) continue;
-    const ms = new Date(d).getTime();
+    const ms = instantMs(d);
     if (Number.isNaN(ms)) continue;
     if (minMs === null || ms < minMs) minMs = ms;
     if (maxMs === null || ms > maxMs) maxMs = ms;
@@ -26,7 +42,7 @@ export function computeDateDomain(dates: Array<string | null | undefined>): Date
 
 export function dateToX(dateIso: string | null | undefined, domain: DateDomain, pixelWidth: number): number | null {
   if (!dateIso) return null;
-  const ms = new Date(dateIso).getTime();
+  const ms = instantMs(dateIso);
   if (Number.isNaN(ms)) return null;
 
   const span = Math.max(1, domain.maxMs - domain.minMs);

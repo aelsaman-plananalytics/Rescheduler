@@ -32,13 +32,13 @@ def test_a_plain_programme_has_nothing_to_report():
     assert check_support(programme([activity("A"), activity("B")], [link("A", "B")])) == []
 
 
-def test_the_real_programme_is_entirely_within_what_was_proved(programme_a_xer):
-    """Programme A is what the engine was validated against, to the hour.
+def test_the_demo_programme_is_entirely_within_what_was_proved(demo_xer):
+    """It is built from features the engine has matched P6 on, and only those.
 
     If this ever reports something, either the checker has become too eager or
-    the engine has stopped covering the one programme it is known to match.
+    the demo has grown a feature nobody has checked against P6.
     """
-    assert check_support(parse_programme(programme_a_xer)) == []
+    assert check_support(parse_programme(demo_xer)) == []
 
 
 # -- things that will be wrong ----------------------------------------

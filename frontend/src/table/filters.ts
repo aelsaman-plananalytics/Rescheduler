@@ -15,6 +15,7 @@
 
 import { isCritical, isIncomplete, statusOf } from "../activityStatus";
 import type { Activity } from "../grouping/types";
+import { instantMs } from "./dateScale";
 
 export interface FilterConfig {
   /** Matches Activity ID or name, case-insensitive substring. */
@@ -68,8 +69,8 @@ function matchesSearch(activity: Activity, search: string): boolean {
 
 function isFinishingWithinWeeks(activity: Activity, referenceDate: string, weeks: number): boolean {
   if (!activity.finish) return false;
-  const finishMs = new Date(activity.finish).getTime();
-  const refMs = new Date(referenceDate).getTime();
+  const finishMs = instantMs(activity.finish);
+  const refMs = instantMs(referenceDate);
   const horizonMs = refMs + weeks * 7 * 24 * 60 * 60 * 1000;
   return finishMs >= refMs && finishMs <= horizonMs;
 }
@@ -80,7 +81,7 @@ function isFinishingWithinWeeks(activity: Activity, referenceDate: string, weeks
 function isOverdue(activity: Activity, referenceDate: string): boolean {
   if (!activity.finish) return false;
   if (!isIncomplete(activity)) return false;
-  return new Date(activity.finish).getTime() < new Date(referenceDate).getTime();
+  return instantMs(activity.finish) < instantMs(referenceDate);
 }
 
 function isTotalFloatUnder(activity: Activity, days: number): boolean {
@@ -99,13 +100,25 @@ function isWithinRange(date: string | null | undefined, from?: string, to?: stri
   return true;
 }
 
+/** P6's activity types that are milestones. */
+const MILESTONE_TYPES = new Set(["TT_Mile", "TT_FinMile"]);
+
+/**
+ * A milestone the way P6 means it: by activity type.
+ *
+ * The type is what P6 filters on, so it decides whenever there is one. That
+ * matters both ways: a task that happens to have no duration left is not a
+ * milestone, and a milestone is one even while a constraint holds it at a
+ * start and finish that differ by a shift boundary. The type arrives as P6's
+ * own code (TT_Mile, TT_FinMile) from this app and as a word ("Start
+ * Milestone") from the viewer this came from, so both are read.
+ *
+ * Only an activity with no type at all falls back to zero duration.
+ */
 function isMilestone(activity: Activity): boolean {
-  // Same dual test the Gantt renderer uses: zero duration is the real
-  // signal, checked alongside the type label rather than trusting either
-  // alone (a mislabelled or untyped zero-duration activity is still a
-  // milestone).
-  if (activity.start != null && activity.finish != null && activity.start === activity.finish) return true;
-  return !!activity.activityType && activity.activityType.includes("Milestone");
+  const type = activity.activityType;
+  if (type) return MILESTONE_TYPES.has(type) || type.includes("Milestone");
+  return activity.start != null && activity.finish != null && activity.start === activity.finish;
 }
 
 function matchesCodes(activity: Activity, codes: Record<string, string[]>): boolean {

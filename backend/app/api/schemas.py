@@ -10,7 +10,10 @@ from datetime import datetime
 from pydantic import BaseModel
 
 from app.engine.baseline import Comparison, Variance
+from app.api.jobs import Job
+from app.engine.critical_force import CriticalForce, Force
 from app.engine.diff import ActivityChange, ScheduleDiff
+from app.engine.edits import CONSTRAINT_LABELS, PulledBack
 from app.engine.limitations import Limitation, check_support
 from app.engine.scheduler import Schedule
 from app.parsing.model import Activity, Programme
@@ -195,8 +198,10 @@ class ProgrammeOut(BaseModel):
 class EditIn(BaseModel):
     """One proposed change, as the UI reports it.
 
-    `to` moves the activity and `duration_hours` changes how much work is left.
-    Either may stand alone; both together is one change, not two.
+    `to` is the date asked for and `constraint` the P6 constraint that holds
+    it there - with no constraint the date is pulled back, as P6 would.
+    `duration_hours` changes how much work is left. Any of them may stand
+    alone, and together they are one change, not several.
     """
 
     task_id: str
@@ -273,6 +278,80 @@ class BaselineOut(BaseModel):
             wbs=[VarianceOut.build(v) for v in comparison.wbs],
         )
 
+class ForceOut(BaseModel):
+    """One predecessor of the milestone, and what zeroing it did."""
+
+    task_id: str
+    task_code: str
+    task_name: str
+    remaining_hours: float | None
+    critical: bool
+    driving: bool
+    pull_hours: float | None
+    finish_after: datetime | None
+    held_by: list[str]
+    held_by_constraint: bool
+    skipped: str | None
+    # Why one that brought the milestone in by nothing did not: constraint,
+    # shared_root, uncuttable_root, separate_chains or data_date.
+    case: str | None
+    meets_at: list[str]
+
+    @classmethod
+    def build(cls, f: Force) -> "ForceOut":
+        return cls(**f.__dict__)
+
+class CriticalForceOut(BaseModel):
+    """Which of a milestone's predecessors can bring it in, and by how much."""
+
+    milestone_id: str
+    milestone_code: str
+    milestone_name: str
+    finish: datetime | None
+    held_by: list[str]
+    held_by_constraint: bool
+    forces: list[ForceOut]
+    # Upstream of the milestone but on no driving path, so not tested.
+    off_path: int
+
+    @classmethod
+    def build(cls, result: CriticalForce) -> "CriticalForceOut":
+        return cls(
+            milestone_id=result.milestone_id,
+            milestone_code=result.milestone_code,
+            milestone_name=result.milestone_name,
+            finish=result.finish,
+            held_by=result.held_by,
+            held_by_constraint=result.held_by_constraint,
+            forces=[ForceOut.build(f) for f in result.forces],
+            off_path=result.off_path,
+        )
+
+class CriticalForceJobOut(BaseModel):
+    """A critical force run in the background, and how far it has got."""
+
+    id: str
+    milestone_id: str
+    # running, done, failed or cancelled.
+    status: str
+    done: int
+    total: int
+    result: CriticalForceOut | None
+    error: str | None
+
+    @classmethod
+    def build(cls, job: Job) -> "CriticalForceJobOut":
+        return cls(
+            id=job.id,
+            milestone_id=job.milestone_id,
+            status=job.status,
+            done=job.done,
+            total=job.total,
+            result=CriticalForceOut.build(job.result) if job.result else None,
+            error=job.error,
+        )
+
+
 class ChangeOut(BaseModel):
     task_id: str
     task_code: str
@@ -311,6 +390,35 @@ class ChangeOut(BaseModel):
         )
 
 
+class PulledBackOut(BaseModel):
+    """A date asked for with no constraint, and where P6 puts the activity instead."""
+
+    task_id: str
+    task_code: str
+    anchor: str
+    asked: datetime
+    # Where the reschedule put that end of the activity.
+    scheduled: datetime | None
+    # What sets the date it went to: Activity IDs, or empty for the data date.
+    held_by: list[str]
+
+    @classmethod
+    def build(cls, p: PulledBack, programme: Programme, after: Schedule) -> "PulledBackOut":
+        out = after[p.task_id]
+        return cls(
+            task_id=p.task_id,
+            task_code=p.task_code,
+            anchor=p.anchor,
+            asked=p.asked,
+            scheduled=out.early_start if p.anchor == "start" else out.early_finish,
+            held_by=sorted(
+                programme.activities[t].task_code
+                for t in after.driving.get(p.task_id, ())
+                if t in programme.activities
+            ),
+        )
+
+
 class DiffOut(BaseModel):
     """The answer to "what did that do?"."""
 
@@ -324,6 +432,8 @@ class DiffOut(BaseModel):
     changes: list[ChangeOut]
     newly_critical: list[str]
     newly_negative: list[str]
+    # Dates asked for with nothing to hold them, so P6 put them back.
+    pulled_back: list[PulledBackOut] = []
     # The rescheduled programme against the P6 baseline, when one is loaded.
     baseline: BaselineOut | None = None    
 
@@ -333,7 +443,8 @@ class DiffOut(BaseModel):
         diff: ScheduleDiff,
         programme: Programme,
         replaced,
-        baseline: Comparison | None = None,    
+        baseline: Comparison | None = None,
+        pulled_back: list[PulledBackOut] | None = None,    
     ) -> "DiffOut":
         def name(task_id: str) -> str:
             activity = programme.activities.get(task_id)
@@ -345,7 +456,8 @@ class DiffOut(BaseModel):
             slip_hours=diff.completion_slip_hours,
             slip_days=diff.completion_slip_days,
             replaced_constraints=[
-                f"{r.task_code}: {r.constraint} {r.date:%Y-%m-%d %H:%M}"
+                f"{r.task_code}: {CONSTRAINT_LABELS.get(r.constraint, r.constraint)}"
+                + (f" {r.date:%Y-%m-%d %H:%M}" if r.date else "")
                 for r in replaced
             ],
             moved_count=len(diff.moved),
@@ -353,6 +465,7 @@ class DiffOut(BaseModel):
             changes=[ChangeOut.build(c, name(c.task_id)) for c in diff.changes],
             newly_critical=[c.task_code for c in diff.newly_critical],
             newly_negative=[c.task_code for c in diff.newly_negative],
+            pulled_back=pulled_back or [],
             baseline=BaselineOut.build(baseline) if baseline else None,            
         )
 

@@ -79,7 +79,7 @@ def change(client, programme_id, *edits):
 
 
 def move(task_id, to="2030-01-07T08:00:00", **extra):
-    return {"task_id": task_id, "to": to, **extra}
+    return {"task_id": task_id, "to": to, "constraint": "CS_MSOA", **extra}
 
 
 def reduration(task_id, hours):
@@ -162,9 +162,9 @@ def test_an_unrecognised_anchor_is_rejected(client, minimal_xer):
     assert response.status_code == 400
 
 
-def test_a_displaced_constraint_is_reported_for_each_activity(client, programme_a_xer):
-    """29 Programme A activities already carry one; none may vanish silently."""
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
+def test_a_displaced_constraint_is_reported_for_each_activity(client, demo_xer):
+    """29 demo activities already carry one; none may vanish silently."""
+    body = upload(client, demo_xer, "demo.xer").json()
     constrained = [a for a in body["activities"] if a["constraint"]][:2]
     assert len(constrained) == 2
 
@@ -192,30 +192,32 @@ def test_only_a_bounded_number_of_programmes_are_held(client, minimal_xer):
     assert client.get(f"/api/programmes/{ids[-1]}").status_code == 200
 
 
-# -- the real programme ------------------------------------------------
+# -- a programme the size of a real one --------------------------------
 
 
-def test_the_real_programme_imports_and_moves(client, programme_a_xer):
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
-    assert body["activity_count"] == 432
-    assert body["relationship_count"] == 569
-    assert body["completion"] == "2027-11-19T16:00:00"
-    assert body["critical_count"] == 2
+def test_the_demo_programme_imports_and_moves(client, demo_xer):
+    body = upload(client, demo_xer, "demo.xer").json()
+    assert body["activity_count"] == 346
+    assert body["relationship_count"] == 518
+    assert body["completion"] == "2029-10-23T08:00:00"
+    assert body["critical_count"] == 68
 
-    # Derived, not named: the code is a real client identifier and this
-    # repository is public. What the test needs is the activity the
-    # completion date hangs on.
+    # The last activity, on the critical path: a week's delay to it is a
+    # week's delay to the programme.
+    successors = {l["pred_task_id"] for l in body["links"]}
     driving = next(
         a
         for a in body["activities"]
-        if a["is_critical"] and a["early_finish"] == body["completion"]
+        if a["is_critical"]
+        and a["early_finish"] == body["completion"]
+        and a["task_id"] not in successors
     )
     diff = change(
-        client, body["id"], move(driving["task_id"], "2027-11-22T08:00:00")
+        client, body["id"], move(driving["task_id"], "2029-10-30T08:00:00")
     ).json()
     assert diff["slip_hours"] == 40.0
     assert diff["slip_days"] == 5.0
-    assert diff["completion_after"] == "2027-11-26T16:00:00"
+    assert diff["completion_after"] == "2029-10-30T08:00:00"
     assert [c["task_code"] for c in diff["changes"] if c["moved"]] == [
         driving["task_code"]
     ]
@@ -238,8 +240,8 @@ def test_a_clean_programme_reports_no_limitations(client, minimal_xer):
     assert body["critical_by"] == "total float"
 
 
-def test_the_real_programme_reports_nothing(client, programme_a_xer):
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
+def test_the_demo_programme_reports_nothing(client, demo_xer):
+    body = upload(client, demo_xer, "demo.xer").json()
     assert body["limitations"] == []
 
 
@@ -272,7 +274,7 @@ def test_an_activity_can_be_moved_and_reshortened_at_once(client, minimal_xer):
     response = change(
         client,
         body["id"],
-        {"task_id": target["task_id"], "to": "2030-02-04T08:00:00", "duration_hours": 8.0},
+        {"task_id": target["task_id"], "to": "2030-02-04T08:00:00", "constraint": "CS_MSOA", "duration_hours": 8.0},
     )
     assert response.status_code == 200
     row = next(
@@ -315,14 +317,14 @@ def logic(client, programme_id, *links, edits=()):
     )
 
 
-def test_the_programme_comes_back_with_its_logic(client, programme_a_xer):
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
-    assert len(body["links"]) == body["relationship_count"] == 569
+def test_the_programme_comes_back_with_its_logic(client, demo_xer):
+    body = upload(client, demo_xer, "demo.xer").json()
+    assert len(body["links"]) == body["relationship_count"] == 518
     assert {"pred_task_id", "task_id", "pred_type", "lag_hr_cnt"} <= body["links"][0].keys()
 
 
-def test_cutting_a_link_reschedules(client, programme_a_xer):
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
+def test_cutting_a_link_reschedules(client, demo_xer):
+    body = upload(client, demo_xer, "demo.xer").json()
     driving = next(l for l in body["links"] if l["pred_type"] == "PR_FS")
 
     response = logic(client, body["id"], {**driving, "action": "remove"})
@@ -349,8 +351,8 @@ def test_adding_a_loop_is_refused_and_the_loop_is_named(client, minimal_xer):
     assert "circular logic" in response.json()["detail"]
 
 
-def test_a_link_that_is_already_there_is_refused(client, programme_a_xer):
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
+def test_a_link_that_is_already_there_is_refused(client, demo_xer):
+    body = upload(client, demo_xer, "demo.xer").json()
     existing = body["links"][0]
     response = logic(client, body["id"], {**existing, "action": "add"})
     assert response.status_code == 422
@@ -367,8 +369,8 @@ def test_an_activity_cannot_be_linked_to_itself(client, minimal_xer):
     assert "cannot depend" in response.json()["detail"]
 
 
-def test_logic_and_activity_changes_go_in_one_request(client, programme_a_xer):
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
+def test_logic_and_activity_changes_go_in_one_request(client, demo_xer):
+    body = upload(client, demo_xer, "demo.xer").json()
     driving = next(l for l in body["links"] if l["pred_type"] == "PR_FS")
     target = next(a for a in body["activities"] if a["status"] == "TK_NotStart")
 
@@ -431,15 +433,15 @@ def test_an_export_with_circular_logic_is_refused_and_the_loop_named(
     assert "circular logic" in response.json()["detail"]
 
 
-def test_the_programme_comes_back_with_its_wbs(client, programme_a_xer):
+def test_the_programme_comes_back_with_its_wbs(client, demo_xer):
     """The planner's way of navigating a programme, so the filter needs it."""
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
+    body = upload(client, demo_xer, "demo.xer").json()
 
     # The whole tree, not only the branches that hold activities: grouping
     # needs the parents an activity hangs beneath.
-    assert len(body["wbs"]) == 73
-    assert sum(1 for w in body["wbs"] if w["activity_count"]) == 46
-    assert sum(w["activity_count"] for w in body["wbs"]) == 432
+    assert len(body["wbs"]) == 36
+    assert sum(1 for w in body["wbs"] if w["activity_count"]) == 36
+    assert sum(w["activity_count"] for w in body["wbs"]) == 346
     assert any(w["parent_wbs_id"] for w in body["wbs"])
     assert sum(1 for w in body["wbs"] if w["parent_wbs_id"] is None) == 1
     assert all(w["path"] for w in body["wbs"])
@@ -447,8 +449,8 @@ def test_the_programme_comes_back_with_its_wbs(client, programme_a_xer):
     assert all(a["wbs_id"] for a in body["activities"])
 
 
-def test_a_wbs_path_names_its_whole_branch(client, programme_a_xer):
-    body = upload(client, programme_a_xer, "programme-a.xer").json()
+def test_a_wbs_path_names_its_whole_branch(client, demo_xer):
+    body = upload(client, demo_xer, "demo.xer").json()
     deepest = max(body["wbs"], key=lambda w: w["path"].count(" / "))
     assert deepest["path"].endswith(deepest["name"])
     assert " / " in deepest["path"]
@@ -484,4 +486,4 @@ def test_each_activity_carries_its_percent_complete(client, minimal_xer):
     pct = {a["task_code"]: a["percent_complete"] for a in body["activities"]}
     assert pct["SYN-100"] == 100  # complete
     assert pct["SYN-110"] == 50  # duration type, 40 of 80 hours left
-    assert pct["SYN-120"] == 0  # not started
+    assert pct["SYN-120"] == 0  # not started
