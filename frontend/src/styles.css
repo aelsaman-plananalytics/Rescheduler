@@ -64,9 +64,66 @@ main {
   flex: 1 1 0;
   min-height: 560px;
   grid-template-rows: minmax(0, 1fr);
+  /* The side column is as wide as the user has dragged it. */
+  grid-template-columns: minmax(0, 1fr) 8px var(--side-width, 380px);
+  column-gap: 6px;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 380px;
   gap: 14px;
+}
+
+main.side-folded {
+  grid-template-columns: minmax(0, 1fr) 14px;
+}
+
+/* The handle between the programme and the side column. */
+.side-splitter {
+  position: relative;
+  cursor: col-resize;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.side-splitter::before {
+  content: "";
+  width: 2px;
+  height: 40px;
+  border-radius: 1px;
+  background: var(--line);
+}
+
+.side-splitter:hover::before,
+.side-splitter:focus-visible::before,
+body.resizing-side .side-splitter::before {
+  background: var(--accent, #3b82f6);
+  height: 100%;
+}
+
+.side-splitter-toggle {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 18px;
+  height: 28px;
+  padding: 0;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 1;
+  background: var(--panel);
+  color: var(--muted);
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.side[hidden] {
+  display: none;
+}
+
+body.resizing-side {
+  cursor: col-resize;
+  user-select: none;
 }
 
 main > * {
@@ -75,10 +132,20 @@ main > * {
 }
 
 @media (max-width: 1100px) {
-  main {
+  main,
+  main.side-folded {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto;
     flex: 0 0 auto;
+  }
+
+  /* Stacked, there is nothing beside the programme to resize. */
+  .side-splitter {
+    display: none;
+  }
+
+  main .side[hidden] {
+    display: flex;
   }
 
   /* Stacked: the programme takes a screen of its own and the side column

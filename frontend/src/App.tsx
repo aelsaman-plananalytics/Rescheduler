@@ -2,6 +2,8 @@ import { useMemo, useRef, useState } from "react";
 
 import { ProgrammeView } from "./components/ProgrammeView";
 import { ActivityPanel } from "./components/ActivityPanel";
+import { SideSplitter } from "./components/SideSplitter";
+import { DEFAULT_SIDE_PX, loadSide, saveSide } from "./sideWidth";
 import { CriticalForcePanel } from "./components/CriticalForcePanel";
 import { CriticalForceView } from "./components/CriticalForceView";
 import { ChangeSetPanel } from "./components/ChangeSetPanel";
@@ -41,8 +43,16 @@ export default function App() {
   // The side column, scrolled back to its top when an activity is opened so
   // its details are what comes into view - not wherever the column was left.
   const sideRef = useRef<HTMLDivElement>(null);
+  // Its width, dragged by the user and remembered; 0 is folded away.
+  const [sideWidth, setSideWidth] = useState(loadSide);
+  function resizeSide(px: number) {
+    setSideWidth(px);
+    saveSide(px);
+  }
   function openActivity(taskId: string) {
     setSelectedId(taskId);
+    // Opening an activity is a request to see it, so a folded column opens.
+    if (sideWidth === 0) resizeSide(DEFAULT_SIDE_PX);
     sideRef.current?.scrollTo?.({ top: 0 });
   }
   // Everything being proposed. The server takes the whole set each time and
@@ -501,7 +511,10 @@ export default function App() {
       {programme && <LimitationsPanel limitations={programme.limitations} />}
 
       {programme && (
-        <main>
+        <main
+          className={sideWidth === 0 ? "side-folded" : undefined}
+          style={{ "--side-width": `${sideWidth}px` } as React.CSSProperties}
+        >
           <ProgrammeView
             programme={programme}
             rows={current}
@@ -512,7 +525,8 @@ export default function App() {
             onSelect={openActivity}
             onPush={push}
           />
-          <div className="side" ref={sideRef}>
+          <SideSplitter width={sideWidth} onChange={resizeSide} />
+          <div className="side" ref={sideRef} hidden={sideWidth === 0}>
             {/* What was clicked comes first: a click on an activity, in the
                 table or the chart, is a request to see it. */}
             {baselineSelected && (
