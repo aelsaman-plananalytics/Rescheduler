@@ -163,9 +163,19 @@ export function ProgrammeView({
       window.addEventListener("resize", onResize);
       return () => window.removeEventListener("resize", onResize);
     }
-    const measure = () => setGridHeight(Math.max(MIN_GRID_PX, Math.floor(box.clientHeight)));
+    // The table draws a strip of its own above the grid, so what it is given
+    // is the box less that strip - read off the table rather than assumed.
+    const measure = () => {
+      const table = box.firstElementChild as HTMLElement | null;
+      setGridHeight((current) => {
+        const strip = table ? Math.max(0, table.offsetHeight - current) : 0;
+        const next = Math.max(MIN_GRID_PX, Math.floor(box.clientHeight - strip));
+        return Math.abs(next - current) < 1 ? current : next;
+      });
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(box);
+    if (box.firstElementChild) observer.observe(box.firstElementChild);
     measure();
     return () => observer.disconnect();
   }, []);
