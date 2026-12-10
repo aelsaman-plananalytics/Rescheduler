@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addDays, floatTone, formatDays, formatSlip, toInputDate } from "./format";
+import { addDays, floatTone, formatDays, formatSlip, toInputDate, formatFloat, wholeDays } from "./format";
 
 /**
  * These convert P6's working hours into what a planner reads. They are the
@@ -85,5 +85,21 @@ describe("addDays", () => {
 
   it("stands still for nothing", () => {
     expect(addDays("2027-06-01", 0)).toBe("2027-06-01");
+  });
+});
+
+describe("float in whole days, as P6 shows it", () => {
+  it("rounds an hour over a whole day away", () => {
+    expect(formatFloat(449, 8)).toBe("56d");
+    expect(formatFloat(129, 8)).toBe("16d");
+  });
+
+  it("keeps negative float negative", () => {
+    expect(formatFloat(-144, 8)).toBe("-18d");
+  });
+
+  it("never prints minus zero", () => {
+    expect(formatFloat(-1, 8)).toBe("0d");
+    expect(wholeDays(-0.2)).toBe(0);
   });
 });

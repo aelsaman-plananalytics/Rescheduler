@@ -333,3 +333,11 @@ describe("printLayout - print follows the on-screen columns", () => {
     expect(Object.keys(layout.columnPct)).toEqual(["start"]);
   });
 });
+
+describe("the Float column", () => {
+  it("shows whole days, as P6 does", () => {
+    const column = SCHEDULE_COLUMNS.find((c) => c.id === "float")!;
+    expect(column.value(activityRow({ totalFloat: 56.125 }))).toBe("56d");
+    expect(column.value(activityRow({ totalFloat: 5 }))).toBe("5d");
+  });
+});

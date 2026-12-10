@@ -1,5 +1,5 @@
 import { constraintLabel } from "../constraints";
-import { formatDateTime, formatDays, formatVariance } from "../format";
+import { formatDateTime, formatDays, formatFloat, formatVariance } from "../format";
 import type { Activity, BaselineVariance, WbsNode } from "../types";
 import { STATUS_LABELS, TASK_TYPE_LABELS } from "../types";
 
@@ -67,7 +67,7 @@ export function ActivityPanel({
         <Row label="Remaining duration" value={formatDays(imported.remaining_hours, perDay)} mono />
         <Row label="Start" value={formatDateTime(now.early_start)} mono />
         <Row label="Finish" value={formatDateTime(now.early_finish)} mono />
-        <Row label="Total float" value={formatDays(now.total_float, perDay)} mono />
+        <Row label="Total float" value={formatFloat(now.total_float, perDay)} mono />
         <Row label="Critical" value={now.is_critical ? "Yes" : "No"} />
         <Row
           label="Constraint"
@@ -93,7 +93,7 @@ export function ActivityPanel({
           <dl className="details">
             <Row label="Start" value={formatDateTime(imported.early_start)} mono />
             <Row label="Finish" value={formatDateTime(imported.early_finish)} mono />
-            <Row label="Total float" value={formatDays(imported.total_float, perDay)} mono />
+            <Row label="Total float" value={formatFloat(imported.total_float, perDay)} mono />
           </dl>
         </>
       )}

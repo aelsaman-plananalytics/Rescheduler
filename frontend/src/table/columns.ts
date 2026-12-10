@@ -14,6 +14,7 @@
  * single formatted answer is the whole contract.
  */
 
+import { wholeDays } from "../format";
 import { formatDate } from "../dates";
 import type { FlatRow } from "./flattenTree";
 
@@ -45,6 +46,11 @@ function activityOnly(read: (row: Extract<FlatRow, { kind: "activity" }>) => str
 
 function days(value: number | null | undefined): string {
   return value == null ? "" : `${value}d`;
+}
+
+/** Float in whole days, as P6 shows it - see wholeDays in format.ts. */
+function floatDays(value: number | null | undefined): string {
+  return value == null ? "" : `${wholeDays(value)}d`;
 }
 
 /**
@@ -165,7 +171,7 @@ export const SCHEDULE_COLUMNS: ScheduleColumn[] = [
     widthPx: 80,
     printWidthPct: 5,
     alignRight: true,
-    value: activityOnly((row) => days(row.activity.totalFloat)),
+    value: activityOnly((row) => floatDays(row.activity.totalFloat)),
   },
   {
     id: "percentComplete",

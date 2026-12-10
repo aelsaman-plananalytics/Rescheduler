@@ -37,6 +37,25 @@ export function formatDays(hours: number | null, hoursPerDay: number): string {
   return `${rounded > 0 ? "" : ""}${rounded}d`;
 }
 
+/**
+ * Days rounded to whole ones, the way P6 shows float.
+ *
+ * Float is worked out in working hours and is often a few hours off a whole
+ * day - 449 hours is 56 days and an hour. P6 shows that as 56, and showing
+ * 56.125 beside it made a matching figure look wrong. The hours are still
+ * what every calculation uses; this is display only.
+ */
+export function wholeDays(days: number): number {
+  const rounded = Math.round(days);
+  return rounded === 0 ? 0 : rounded; // never "-0"
+}
+
+/** Float in whole days, from hours on the activity's own calendar. */
+export function formatFloat(hours: number | null, hoursPerDay: number): string {
+  if (hours === null || hours === undefined) return "-";
+  return `${wholeDays(hours / (hoursPerDay || 8))}d`;
+}
+
 /** A variance in days with P6's sign: negative is behind the baseline. */
 export function formatVariance(hours: number | null, hoursPerDay: number): string {
   if (hours === null || hours === undefined) return "-";
