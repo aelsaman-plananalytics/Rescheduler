@@ -95,6 +95,16 @@ export default function App() {
   /** The comparison that matches the dates on screen, if a baseline is loaded. */
   const comparison = baseline ? (diff?.baseline ?? baseline) : null;
   const pending = edits.find((e) => e.task_id === selectedId);
+  // What critical force can be asked of: every milestone not yet reached,
+  // offered in the header so the feature can be found without first knowing
+  // to click a milestone.
+  const openMilestones = useMemo(
+    () =>
+      (programme?.activities ?? [])
+        .filter((a) => MILESTONES.includes(a.task_type) && a.status !== "TK_Complete")
+        .sort((a, b) => a.task_code.localeCompare(b.task_code, undefined, { numeric: true })),
+    [programme],
+  );
 
   async function onFile(file: File) {
     setBusy(true);
@@ -454,6 +464,29 @@ export default function App() {
           </p>
         )}
         <div className="import">
+          {programme && openMilestones.length > 0 && (
+            <select
+              className="force-pick"
+              aria-label="Critical force"
+              value=""
+              disabled={busy || forcing !== null}
+              onChange={(e) => {
+                const id = e.target.value;
+                if (!id) return;
+                openActivity(id);
+                onCriticalForce(id);
+              }}
+            >
+              <option value="">
+                {forcing ? `Critical force: ${forcing.done} of ${forcing.total}` : "Critical force..."}
+              </option>
+              {openMilestones.map((m) => (
+                <option key={m.task_id} value={m.task_id}>
+                  {m.task_code} {m.task_name}
+                </option>
+              ))}
+            </select>
+          )}
           <label>
             <input
               type="file"
@@ -541,6 +574,21 @@ export default function App() {
               />
             )}
 
+            {/* Straight under the milestone it is asked of - further down, it
+                sat below the change and logic panels, off the bottom of the
+                column, where nobody found it. */}
+            {baselineSelected &&
+              MILESTONES.includes(baselineSelected.task_type) &&
+              baselineSelected.status !== "TK_Complete" && (
+                <CriticalForcePanel
+                  milestone={baselineSelected}
+                  running={forcing}
+                  error={forceError}
+                  onRun={() => onCriticalForce(baselineSelected.task_id)}
+                  onCancel={onStopCriticalForce}
+                />
+              )}
+
             {/* The change set leads the rest of the column. It holds Reschedule, which is
                 what a drag has just made necessary - below two other panels it
                 was off the bottom of the screen at the moment it was wanted. */}
@@ -591,17 +639,6 @@ export default function App() {
               />
             )}
 
-            {baselineSelected &&
-              MILESTONES.includes(baselineSelected.task_type) &&
-              baselineSelected.status !== "TK_Complete" && (
-                <CriticalForcePanel
-                  milestone={baselineSelected}
-                  running={forcing}
-                  error={forceError}
-                  onRun={() => onCriticalForce(baselineSelected.task_id)}
-                  onCancel={onStopCriticalForce}
-                />
-              )}
 
             {diff && (
               <DiffPanel
