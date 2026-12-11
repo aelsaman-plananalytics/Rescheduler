@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  DEFAULT_MIN_GANTT_PANE,
+  GANTT_SNAP_PX,
   MIN_GANTT_PANE,
   MIN_TABLE_PANE,
   clampTablePaneWidth,
@@ -43,7 +45,7 @@ describe("the width the table opens at", () => {
     // both panes being squeezed towards their floors.
     const table = defaultTablePaneWidth(955, 500, SPLITTER);
     expect(table).toBe(294);
-    expect(chart(500, table)).toBe(MIN_GANTT_PANE);
+    expect(chart(500, table)).toBe(DEFAULT_MIN_GANTT_PANE);
   });
 
   it("holds the table at its own minimum when even that will not fit", () => {
@@ -51,11 +53,11 @@ describe("the width the table opens at", () => {
     expect(table).toBe(MIN_TABLE_PANE);
   });
 
-  it("never leaves the chart below its minimum", () => {
+  it("never starts the chart below its default minimum", () => {
     for (const container of [300, 700, 1178, 1920, 3000]) {
       const table = defaultTablePaneWidth(2000, container, SPLITTER);
       expect(chart(container, table)).toBeGreaterThanOrEqual(
-        Math.min(MIN_GANTT_PANE, container - MIN_TABLE_PANE - SPLITTER),
+        Math.min(DEFAULT_MIN_GANTT_PANE, container - MIN_TABLE_PANE - SPLITTER),
       );
     }
   });
@@ -80,5 +82,16 @@ describe("the width the user dragged to", () => {
     // it was pulled past 60%.
     expect(clampTablePaneWidth(1000, 1600, SPLITTER)).toBe(1000);
     expect(defaultTablePaneWidth(1000, 1600, SPLITTER)).toBe(954);
+  });
+
+  it("lets a dragged table cover the chart completely", () => {
+    expect(MIN_GANTT_PANE).toBe(0);
+    expect(clampTablePaneWidth(5000, 1178, SPLITTER)).toBe(1178 - SPLITTER);
+  });
+
+  it("snaps the chart shut when dragged nearly closed, so no sliver is left", () => {
+    const most = 1178 - SPLITTER;
+    expect(clampTablePaneWidth(most - GANTT_SNAP_PX + 1, 1178, SPLITTER)).toBe(most);
+    expect(clampTablePaneWidth(most - GANTT_SNAP_PX - 1, 1178, SPLITTER)).toBe(most - GANTT_SNAP_PX - 1);
   });
 });

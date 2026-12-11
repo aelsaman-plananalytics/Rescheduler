@@ -75,6 +75,12 @@ import {
 // same package.
 
 const LABEL_COL_WIDTH = 280;
+/** The label column's name in the Columns menu. It cannot be hidden, but it
+ * can be unfrozen like any other. */
+const LABEL_NAME = "Activity / Group";
+/** Frozen until the user says otherwise: what identifies a row. */
+const DEFAULT_FROZEN = ["Activity ID", LABEL_NAME];
+
 /** Room the table must have beside the frozen identity columns before they
  * are frozen at all - enough to show at least one data column. */
 const MIN_UNPINNED_ROOM = 120;
@@ -775,6 +781,14 @@ export function ScheduleTable({
   const [columnOrder, setColumnOrder] = useState<string[] | null>(null);
 
   /**
+   * Columns frozen at the left, by name - ticked per column in the Columns
+   * menu, like freezing panes in Excel. The Activity ID and name start frozen
+   * because they identify the row, but on a narrow screen a planner may
+   * rather keep Start and Finish in view and let the name scroll (Finley).
+   */
+  const [frozen, setFrozen] = useState<Set<string>>(() => new Set(DEFAULT_FROZEN));
+
+  /**
    * Bumped to force a brand-new grid instance, discarding AG Grid's internal
    * column state (widths, order, pinning) along with it.
    *
@@ -790,6 +804,7 @@ export function ScheduleTable({
   function resetColumns() {
     setColumnOrder(null);
     setHiddenColumns(new Set());
+    setFrozen(new Set(DEFAULT_FROZEN));
     setTablePaneWidth(null);
     setColumnResetNonce((n) => n + 1);
   }
@@ -1196,12 +1211,19 @@ export function ScheduleTable({
    * for it and at least one data column beside it, and otherwise the whole
    * table scrolls sideways as one - in the same order either way.
    */
-  const identityWidth =
-    (selectionEnabled ? 40 : 0) +
-    (leadingColumn ? ((leadingColumn.def.width ?? leadingColumn.def.initialWidth ?? 120) as number) : 0) +
-    LABEL_COL_WIDTH;
-  const pinIdentity = effectiveTablePaneWidth >= identityWidth + MIN_UNPINNED_ROOM;
-  const identityPin = pinIdentity ? ("left" as const) : null;
+  const frozenVisible = orderedOptionalColumns.filter((c) => frozen.has(c.name));
+  const anyFrozen = frozenVisible.length > 0 || frozen.has(LABEL_NAME);
+  const frozenWidth =
+    (selectionEnabled && anyFrozen ? 40 : 0) +
+    frozenVisible.reduce((sum, c) => sum + c.width, 0) +
+    (frozen.has(LABEL_NAME) ? LABEL_COL_WIDTH : 0);
+  const roomToFreeze = effectiveTablePaneWidth >= frozenWidth + MIN_UNPINNED_ROOM;
+  const pinFor = (name: string) => (roomToFreeze && frozen.has(name) ? ("left" as const) : null);
+  // The tick column goes with the frozen block: ticking rows while the
+  // boxes scroll out of view would be ticking blind.
+  const selectPin = roomToFreeze && anyFrozen ? ("left" as const) : null;
+  const labelPin = pinFor(LABEL_NAME);
+  const leadingPin = leadingColumn ? pinFor(leadingColumn.name) : null;
 
   const columnDefs = useMemo<ColDef<FlatRow>[]>(
     () => [
@@ -1212,7 +1234,7 @@ export function ScheduleTable({
               // Locked leftmost and not resizable: it is a fixed-size control
               // column, not data, and dragging it into the middle of the date
               // columns would be meaningless.
-              pinned: identityPin,
+              pinned: selectPin,
               lockPosition: "left",
               suppressMovable: true,
               resizable: false,
@@ -1240,7 +1262,7 @@ export function ScheduleTable({
         ? [
             {
               ...leadingColumn.def,
-              pinned: identityPin,
+              pinned: leadingPin,
               lockPinned: true,
               lockPosition: "left",
               suppressMovable: true,
@@ -1249,8 +1271,8 @@ export function ScheduleTable({
         : []),
       {
         colId: "label",
-        headerName: "Activity / Group",
-        pinned: identityPin,
+        headerName: LABEL_NAME,
+        pinned: labelPin,
         // Locked leftmost and immovable: it carries the indent, the
         // expand/collapse caret and the row's identity. A row whose name sits
         // in the third column, or scrolled out of view, is unreadable - the
@@ -1262,13 +1284,16 @@ export function ScheduleTable({
         cellRenderer: makeLabelCell(colours, hiddenColumns.has("Activity ID")),
         onCellClicked: (e) => toggle(e.data as FlatRow),
       },
-      ...trailingColumns.map((c) => c.def),
+      // A frozen data column joins the frozen block at the left, in its
+      // order among the data columns; lockPinned so a header drag cannot
+      // freeze or unfreeze it behind the menu's back.
+      ...trailingColumns.map((c) => ({ ...c.def, pinned: pinFor(c.name), lockPinned: true }) as ColDef<FlatRow>),
     ],
     // Deliberately short now: the chart's geometry is no longer any of this
     // grid's business, so ticks, widths and the domain have all left this list.
     // `rows` remains only for the header checkbox's all/none state, and the
     // handlers are identity-stable by design (latestRef).
-    [orderedOptionalColumns, colours, hiddenColumns, selection, selectionEnabled, rows, groups, selectActivity, selectGroup, selectAllVisible, identityPin, leadingColumn]
+    [orderedOptionalColumns, colours, hiddenColumns, selection, selectionEnabled, rows, groups, selectActivity, selectGroup, selectAllVisible, selectPin, labelPin, leadingPin, frozen, roomToFreeze, trailingColumns, leadingColumn]
   );
 
   // A slot that has not mounted yet is null; the controls wait for it
@@ -1360,7 +1385,7 @@ export function ScheduleTable({
                   top: "calc(100% + 6px)",
                   right: 0,
                   zIndex: 20,
-                  width: 200,
+                  width: 250,
                   background: "var(--gv-surface)",
                   border: "1px solid var(--gv-border)",
                   borderRadius: "var(--gv-radius-md)",
@@ -1368,29 +1393,53 @@ export function ScheduleTable({
                   padding: 8,
                 }}
               >
-                <div style={{ fontSize: 11, color: "var(--gv-text-secondary)", padding: "4px 8px 8px" }}>
-                  Show columns
+                <div className="cols-head">
+                  <span>Column</span>
+                  <span>Show</span>
+                  <span title="Keep in view while the table scrolls sideways">Freeze</span>
                 </div>
-                {OPTIONAL_COLUMNS.map((column) => (
-                  <label
-                    key={column.name}
-                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", fontSize: 13, color: "var(--gv-text-primary)" }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={!hiddenColumns.has(column.name)}
-                      onChange={() =>
-                        setHiddenColumns((prev) => {
-                          const next = new Set(prev);
-                          if (next.has(column.name)) next.delete(column.name);
-                          else next.add(column.name);
-                          return next;
-                        })
-                      }
-                    />
-                    {column.name}
-                  </label>
-                ))}
+                {[{ name: LABEL_NAME, fixed: true }, ...OPTIONAL_COLUMNS.map((c) => ({ name: c.name, fixed: false }))].map(
+                  ({ name, fixed }) => (
+                    <div key={name} className="cols-row">
+                      <span>{name}</span>
+                      <input
+                        type="checkbox"
+                        aria-label={`Show ${name}`}
+                        checked={fixed || !hiddenColumns.has(name)}
+                        disabled={fixed}
+                        title={fixed ? "Always shown: it carries the outline" : undefined}
+                        onChange={() =>
+                          setHiddenColumns((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(name)) next.delete(name);
+                            else next.add(name);
+                            return next;
+                          })
+                        }
+                      />
+                      <input
+                        type="checkbox"
+                        aria-label={`Freeze ${name}`}
+                        checked={frozen.has(name)}
+                        disabled={!fixed && hiddenColumns.has(name)}
+                        onChange={() =>
+                          setFrozen((prev) => {
+                            const next = new Set(prev);
+                            if (next.has(name)) next.delete(name);
+                            else next.add(name);
+                            return next;
+                          })
+                        }
+                      />
+                    </div>
+                  ),
+                )}
+                {anyFrozen && !roomToFreeze && (
+                  <p className="cols-note">
+                    The frozen columns are wider than the table, so nothing is frozen until the table is widened or fewer
+                    are ticked.
+                  </p>
+                )}
                 {/* Widths and order live inside AG Grid, so there is nothing in
                     this component to put back - remounting the grid is the only
                     honest reset. Offered because a dragged column layout was

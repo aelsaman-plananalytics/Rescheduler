@@ -52,8 +52,8 @@
   flex-direction: column;
   overflow-x: hidden;
   overflow-y: auto;
-  padding: 14px;
-  gap: 12px;
+  padding: 10px 14px;
+  gap: 8px;
 }
 
 main {
@@ -162,11 +162,14 @@ body {
   color: var(--ink);
 }
 
+/* One line at laptop widths: the facts wrap inside their own box rather
+   than pushing the buttons onto a second line, because every pixel of
+   height here is a row of programme less. */
 .top {
   display: flex;
   align-items: center;
   gap: 16px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   padding-bottom: 12px;
   border-bottom: 1px solid var(--line);
 }
@@ -178,15 +181,18 @@ body {
 }
 
 .summary {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
-  gap: 16px;
+  gap: 2px 14px;
   flex-wrap: wrap;
   align-items: baseline;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 
 .import {
   margin-left: auto;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -198,14 +204,14 @@ body {
 
 /* Critical force from the header: pick a milestone and it runs. */
 .import .force-pick {
-  max-width: 260px;
-  padding: 6px 8px;
-  font-size: 0.85rem;
+  max-width: 200px;
+  padding: 5px 6px;
+  font-size: 0.8rem;
 }
 
 .import span {
   display: inline-block;
-  padding: 7px 14px;
+  padding: 6px 12px;
   border-radius: 6px;
   background: var(--accent);
   color: #fff;
@@ -576,7 +582,7 @@ button.link {
 /* What the tool cannot tell you about this programme. Prominent by design:
    a wrong schedule looks exactly like a right one. */
 .limitations {
-  margin-top: 14px;
+  margin-top: 0;
   border: 1px solid var(--line);
   border-left: 3px solid var(--muted);
   border-radius: 6px;
@@ -1696,8 +1702,8 @@ body {
   background: var(--gv-surface);
   border: 1px solid var(--line);
   border-radius: var(--gv-radius-md);
-  padding: 10px 14px;
-  margin-bottom: 14px;
+  padding: 8px 14px;
+  margin-bottom: 0;
 }
 
 .panel {
@@ -2018,4 +2024,40 @@ button {
   text-align: right;
   font-size: 11px;
   color: var(--gv-text-secondary);
+}
+
+/* Columns menu: one row per column, a Show and a Freeze box each. */
+.cols-head,
+.cols-row {
+  display: grid;
+  grid-template-columns: 1fr 44px 48px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+}
+
+.cols-head {
+  font-size: 11px;
+  color: var(--gv-text-secondary);
+}
+
+.cols-head span:not(:first-child),
+.cols-row input {
+  justify-self: center;
+}
+
+.cols-row {
+  font-size: 13px;
+  color: var(--gv-text-primary);
+}
+
+.cols-row:hover {
+  background: var(--gv-page-bg);
+  border-radius: 4px;
+}
+
+.cols-note {
+  margin: 6px 8px 0;
+  font-size: 11px;
+  color: var(--gv-warning, #b54708);
 }

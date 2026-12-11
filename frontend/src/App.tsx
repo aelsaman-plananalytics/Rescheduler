@@ -45,6 +45,8 @@ export default function App() {
   const sideRef = useRef<HTMLDivElement>(null);
   // Its width, dragged by the user and remembered; 0 is folded away.
   const [sideWidth, setSideWidth] = useState(loadSide);
+  // Opened by hand with nothing in it yet (see shownSide).
+  const [sideAsked, setSideAsked] = useState(false);
   function resizeSide(px: number) {
     setSideWidth(px);
     saveSide(px);
@@ -214,6 +216,13 @@ export default function App() {
    * reader.
    */
   const changes = edits.length + links.length;
+  // The side column only takes room when it has something to show: an open
+  // activity, changes, or a critical force run. Before that it was 380px of
+  // "Pick an activity" beside a table squeezed to two columns (Finley). It
+  // keeps the width the user gave it for when it comes back, and opening it
+  // by hand keeps it open.
+  const sideNeeded = selectedId !== null || changes > 0 || forcing !== null || sideAsked;
+  const shownSide = sideNeeded ? sideWidth : 0;
   const changeNote =
     changes === 0
       ? null
@@ -545,8 +554,8 @@ export default function App() {
 
       {programme && (
         <main
-          className={sideWidth === 0 ? "side-folded" : undefined}
-          style={{ "--side-width": `${sideWidth}px` } as React.CSSProperties}
+          className={shownSide === 0 ? "side-folded" : undefined}
+          style={{ "--side-width": `${shownSide}px` } as React.CSSProperties}
         >
           <ProgrammeView
             programme={programme}
@@ -558,8 +567,14 @@ export default function App() {
             onSelect={openActivity}
             onPush={push}
           />
-          <SideSplitter width={sideWidth} onChange={resizeSide} />
-          <div className="side" ref={sideRef} hidden={sideWidth === 0}>
+          <SideSplitter
+            width={shownSide}
+            onChange={(px) => {
+              setSideAsked(px > 0);
+              resizeSide(px);
+            }}
+          />
+          <div className="side" ref={sideRef} hidden={shownSide === 0}>
             {/* What was clicked comes first: a click on an activity, in the
                 table or the chart, is a request to see it. */}
             {baselineSelected && (

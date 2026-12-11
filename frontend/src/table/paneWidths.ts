@@ -8,7 +8,11 @@
 
 /** Neither pane is useful below these, however the other one is dragged. */
 export const MIN_TABLE_PANE = 240;
-export const MIN_GANTT_PANE = 200;
+// The table may be dragged right over the Gantt, all the way: on a laptop a
+// planner reading columns would rather lose the chart for a moment than
+// scroll a two-column table sideways (Finley). Double-clicking the splitter
+// brings the chart back.
+export const MIN_GANTT_PANE = 0;
 
 /**
  * The share of the pane the chart starts with, at least.
@@ -27,6 +31,10 @@ export const MIN_GANTT_PANE = 200;
  * for.
  */
 export const PREFERRED_GANTT_SHARE = 0.4;
+/** A chart narrower than this, while dragging, closes completely. */
+export const GANTT_SNAP_PX = 80;
+/** What the default split keeps for the chart, whatever the screen. */
+export const DEFAULT_MIN_GANTT_PANE = 200;
 
 /**
  * The table's width before the splitter is touched.
@@ -42,9 +50,9 @@ export function defaultTablePaneWidth(
   // What the chart would like, and what it must have. The share is a wish and
   // the minimum is a rule, so the share never squeezes the table below its own
   // minimum on a narrow screen.
-  const wanted = Math.max(MIN_GANTT_PANE, containerWidth * PREFERRED_GANTT_SHARE);
+  const wanted = Math.max(DEFAULT_MIN_GANTT_PANE, containerWidth * PREFERRED_GANTT_SHARE);
   const spare = Math.max(MIN_TABLE_PANE, containerWidth - wanted - splitterWidth);
-  return clampTablePaneWidth(Math.min(columnsWidth, spare), containerWidth, splitterWidth);
+  return clampTablePaneWidth(Math.min(columnsWidth, spare), containerWidth, splitterWidth, false);
 }
 
 /**
@@ -55,7 +63,12 @@ export function clampTablePaneWidth(
   width: number,
   containerWidth: number,
   splitterWidth: number,
+  /** Off for the opening split, which is meant to leave the chart showing. */
+  snap = true,
 ): number {
   const most = Math.max(MIN_TABLE_PANE, containerWidth - MIN_GANTT_PANE - splitterWidth);
-  return Math.max(MIN_TABLE_PANE, Math.min(width, most));
+  const clamped = Math.max(MIN_TABLE_PANE, Math.min(width, most));
+  // Dragged nearly to the edge means "hide the chart": a sliver of Gantt a
+  // few dozen pixels wide shows nothing readable, so it snaps shut.
+  return snap && most - clamped < GANTT_SNAP_PX ? most : clamped;
 }

@@ -1154,3 +1154,12 @@ Saved views (P6 layouts, in effect) and the discipline view suggestions came acr
 A view holds grouping, sort, filters and zoom, as in the Gantt Viewer - not the change set, colours or columns. Opening one leaves out anything this programme does not have: a grouping dimension it lacks would put every activity under "(none)", and a WBS id it lacks would filter to nothing. With a view open, the menu marks it once the arrangement on screen no longer matches.
 
 Activity codes are now read for this, and as a result can be grouped by and filtered on. The scheduler does not read them. The EGL3-4 export carries no code tables and no discipline words in its WBS names, so it correctly offers no discipline views.
+
+## 96. More of the programme on a laptop screen
+
+Finley could see two columns of the table at a time. At 1366×768 the table had 529px of an 892px panel, under 282px of header, gaps and toolbar, beside a 380px side column that said only "Pick an activity". Four changes:
+
+- **The side column folds itself away until it has something to show:** an open activity, changes, or a critical force run. It comes back at the width the user last gave it, and opening it by hand keeps it open. The table at 1366 goes from 529px to 762px, and the panel from 892px to 1280px.
+- **The header is one line.** The facts wrap inside their own box instead of pushing the buttons onto a second line, and the empty margins between header, banner and panel are gone. The grid starts 83px higher.
+- **The Gantt can be hidden completely by dragging the splitter to the right edge** (`MIN_GANTT_PANE` is now 0). Within 80px of the edge it snaps shut, because a sliver of chart that narrow shows nothing readable. The splitter stays at the edge to drag it back, and double-clicking it restores the default split. A file still opens with at least 200px of chart.
+- **Any column can be frozen**, from a Freeze box beside Show in the Columns menu, and the Activity ID and name can be unfrozen. They start frozen as before. The rule from the column-reordering fix still holds: if the frozen columns would not leave room for one more beside them, nothing is frozen and the menu says why, rather than AG Grid unfreezing columns one at a time in its own order.
