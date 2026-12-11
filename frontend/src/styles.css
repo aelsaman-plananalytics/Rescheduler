@@ -1646,6 +1646,23 @@ tr.is-changed td.mono:first-child,
   color: #ffffff;
 }
 
+.view-controls .tb-select-wrap {
+  position: relative;
+}
+
+.view-controls .tb-paint {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  padding: 6px 8px;
+  border: 1px solid #fedf89;
+  border-radius: 8px;
+  background: #fffaeb;
+  box-shadow: 0 4px 16px rgba(16, 24, 40, 0.12);
+  white-space: nowrap;
+}
+
 .view-controls .tb-paint .gv-button {
   height: 24px;
   padding: 0 8px;

@@ -75,6 +75,9 @@ import {
 // same package.
 
 const LABEL_COL_WIDTH = 280;
+/** Room the table must have beside the frozen identity columns before they
+ * are frozen at all - enough to show at least one data column. */
+const MIN_UNPINNED_ROOM = 120;
 // Shared by the grid itself and by the relationship-line overlay, which has
 // to compute a row's y position arithmetically (from its index) rather than
 // by measuring the DOM - at 20,000 activities most rows a line touches are
@@ -1180,6 +1183,26 @@ export function ScheduleTable({
   // free - no custom scroll-sync code, the same reasoning as decision 16's
   // choice to put the Gantt bars in this grid at all rather than a second
   // synced pane.
+  /**
+   * Whether the identity block (tick, Activity ID, Activity / Group) is
+   * frozen at the left of the table.
+   *
+   * Decided here, from the pane's width, and never by AG Grid. When the
+   * pinned columns are wider than the grid, AG Grid unpins some of them on
+   * its own, one at a time and in its own order: on a narrow pane the label
+   * jumped in front of the Activity ID, the tick column landed between them,
+   * and while the splitter moved the columns drew on top of each other
+   * (Finley's "glitchy"). So the block is frozen only while the pane has room
+   * for it and at least one data column beside it, and otherwise the whole
+   * table scrolls sideways as one - in the same order either way.
+   */
+  const identityWidth =
+    (selectionEnabled ? 40 : 0) +
+    (leadingColumn ? ((leadingColumn.def.width ?? leadingColumn.def.initialWidth ?? 120) as number) : 0) +
+    LABEL_COL_WIDTH;
+  const pinIdentity = effectiveTablePaneWidth >= identityWidth + MIN_UNPINNED_ROOM;
+  const identityPin = pinIdentity ? ("left" as const) : null;
+
   const columnDefs = useMemo<ColDef<FlatRow>[]>(
     () => [
       ...(selectionEnabled
@@ -1189,7 +1212,7 @@ export function ScheduleTable({
               // Locked leftmost and not resizable: it is a fixed-size control
               // column, not data, and dragging it into the middle of the date
               // columns would be meaningless.
-              pinned: "left",
+              pinned: identityPin,
               lockPosition: "left",
               suppressMovable: true,
               resizable: false,
@@ -1217,7 +1240,8 @@ export function ScheduleTable({
         ? [
             {
               ...leadingColumn.def,
-              pinned: "left",
+              pinned: identityPin,
+              lockPinned: true,
               lockPosition: "left",
               suppressMovable: true,
             } as ColDef<FlatRow>,
@@ -1226,7 +1250,7 @@ export function ScheduleTable({
       {
         colId: "label",
         headerName: "Activity / Group",
-        pinned: "left",
+        pinned: identityPin,
         // Locked leftmost and immovable: it carries the indent, the
         // expand/collapse caret and the row's identity. A row whose name sits
         // in the third column, or scrolled out of view, is unreadable - the
@@ -1244,7 +1268,7 @@ export function ScheduleTable({
     // grid's business, so ticks, widths and the domain have all left this list.
     // `rows` remains only for the header checkbox's all/none state, and the
     // handlers are identity-stable by design (latestRef).
-    [orderedOptionalColumns, colours, hiddenColumns, selection, selectionEnabled, rows, groups, selectActivity, selectGroup, selectAllVisible]
+    [orderedOptionalColumns, colours, hiddenColumns, selection, selectionEnabled, rows, groups, selectActivity, selectGroup, selectAllVisible, identityPin, leadingColumn]
   );
 
   // A slot that has not mounted yet is null; the controls wait for it
@@ -1568,6 +1592,9 @@ export function ScheduleTable({
                 .filter((id) => id !== "label" && id !== "select");
               setColumnOrder(ids);
             }}
+            // Pinning is decided by `pinIdentity` above; AG Grid must never
+            // unpin columns of its own accord (see there).
+            processUnpinnedColumns={() => []}
             rowBuffer={20}
             headerHeight={HEADER_HEIGHT}
             rowHeight={ROW_HEIGHT}

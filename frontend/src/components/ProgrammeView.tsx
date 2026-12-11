@@ -326,6 +326,10 @@ export function ProgrammeView({
 
         <div className="tb-group tb-outline" role="group" aria-label="Outline" ref={setOutlineSlot} />
 
+        {/* The paint colours open under Select rather than in the row, so
+            starting a selection does not rewrap the toolbar and push the
+            table down under the user's pointer. */}
+        <div className="tb-select-wrap">
         <button
           className="gv-button gv-button-secondary tb-select"
           aria-pressed={selecting}
@@ -343,7 +347,7 @@ export function ProgrammeView({
         </button>
 
         {selecting && (
-          <div className="field tb-paint" style={{ gap: 4 }}>
+          <div className="field tb-paint" role="group" aria-label="Paint selected activities">
             <span>Paint</span>
             <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
               {COLOUR_PALETTE.map((entry) => (
@@ -375,6 +379,7 @@ export function ProgrammeView({
             </div>
           </div>
         )}
+        </div>
 
         <span className="tb-spacer" aria-hidden="true" />
 
