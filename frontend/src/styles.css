@@ -1524,61 +1524,137 @@ tr.is-changed td.mono:first-child,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin-bottom: 6px;
 }
 
-/* One compact row: the toolbar sits above every screen of the table, so its
-   controls are kept small. Only the controls on the bar itself shrink - the
-   popovers they open (filters, sort, columns) keep their normal size. */
-.view-controls .tb-slot {
-  display: contents;
+/* The toolbar is one row of groups. Each group holds the controls that do
+   one kind of thing and has its own colour, so a control is found by its
+   group first:
+     blue   - which rows show, and in what order (filters, sort, group by)
+     grey   - how far the outline is folded (expand, collapse, level, logic)
+     amber  - select and paint
+     violet - how the table and Gantt look (columns, timescale)
+     green  - what leaves the app (export, print, preview)
+   A group never breaks across two lines; when the panel is narrow, whole
+   groups wrap. The popovers the buttons open keep their normal size. */
+.view-controls .tb-group {
+  --tb-bg: #f2f4f7;
+  --tb-line: #e4e7ec;
+  --tb-ink: #344054;
+  --tb-hover: #ffffff;
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 2px;
+  border: 1px solid var(--tb-line);
+  border-radius: 8px;
+  background: var(--tb-bg);
 }
 
-.view-controls > .gv-button,
-.view-controls > * > .gv-button,
-.view-controls .tb-slot > .gv-button,
-.view-controls .tb-slot > * > .gv-button,
-.view-controls .tb-paint .gv-button {
-  height: 26px;
-  padding: 0 9px;
+.view-controls .tb-data {
+  --tb-bg: #eff6ff;
+  --tb-line: #bfdbfe;
+  --tb-ink: #1d4ed8;
+}
+
+.view-controls .tb-view {
+  --tb-bg: #f5f3ff;
+  --tb-line: #ddd6fe;
+  --tb-ink: #6d28d9;
+}
+
+.view-controls .tb-output {
+  --tb-bg: #ecfdf3;
+  --tb-line: #abefc6;
+  --tb-ink: #067647;
+}
+
+.view-controls .tb-group .gv-button,
+.view-controls .tb-group .gv-select {
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tb-ink);
   font-size: 12px;
-  max-width: 260px;
+  font-weight: 500;
+  max-width: 200px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.view-controls > * > .gv-select,
-.view-controls .tb-slot > .gv-select,
-.view-controls > .gv-select {
-  height: 26px;
-  padding: 0 6px;
-  font-size: 12px;
+.view-controls .tb-group .gv-select {
+  padding: 0 0 0 4px;
+  cursor: pointer;
 }
 
-.view-controls .gv-button.tb-icon {
-  width: 26px;
+.view-controls .tb-group .gv-button:hover:not(:disabled),
+.view-controls .tb-group .gv-select:hover {
+  background: var(--tb-hover);
+  border-color: var(--tb-line);
+}
+
+.view-controls .tb-group .gv-button.tb-icon {
+  width: 24px;
   padding: 0;
   font-size: 15px;
   line-height: 1;
   text-overflow: clip;
 }
 
-.view-controls .tb-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--gv-border);
+/* An on/off control in a group: filled with the group's colour when on. */
+.view-controls .tb-group .gv-button.tb-toggle[aria-pressed="true"] {
+  background: var(--tb-ink);
+  border-color: var(--tb-ink);
+  color: #ffffff;
+}
+
+/* What the toolbar buttons open is not part of the toolbar: restore the
+   normal control size and look inside the popovers. */
+.view-controls .tb-group div[style*="absolute"] .gv-button,
+.view-controls .tb-group div[style*="absolute"] .gv-select {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--gv-border);
+  background: var(--gv-surface);
+  color: var(--gv-text-primary);
+  font-size: 13px;
+  font-weight: 400;
+  max-width: none;
+}
+
+/* Select stands alone: it changes what a click on the table does. */
+.view-controls .tb-select {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 8px;
+  border-color: #fedf89;
+  background: #fffaeb;
+  color: #b54708;
+}
+
+.view-controls .tb-select[aria-pressed="true"] {
+  background: #fdb022;
+  border-color: #f79009;
+  color: #ffffff;
+}
+
+.view-controls .tb-paint .gv-button {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
 }
 
 .view-controls .tb-spacer {
   flex: 1 1 0;
 }
-
-/* Output and view controls collect at the right end of the row, whichever
-   component draws them. */
-.view-controls .tb-spacer { order: 1; }
-.view-controls .tb-end { order: 2; }
 
 .view-controls .field {
   display: flex;

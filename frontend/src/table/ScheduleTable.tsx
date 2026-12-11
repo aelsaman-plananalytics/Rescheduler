@@ -177,6 +177,12 @@ function pinnedWidthOf(hiddenColumns: Set<string>): number {
   );
 }
 
+export interface ToolbarSlots {
+  outline: HTMLElement | null;
+  columns: HTMLElement | null;
+  export: HTMLElement | null;
+}
+
 interface ScheduleTableProps {
   groups: GroupNode[];
   activities: Activity[];
@@ -232,10 +238,11 @@ interface ScheduleTableProps {
    */
   printPreview?: boolean;
   onExitPrintPreview?: () => void;
-  /** Where to draw the expand/collapse, export and columns controls. Given,
-   * they join the toolbar above the table as one row instead of a second
-   * strip of their own; absent, they sit above the grid as before. */
-  toolbarSlot?: HTMLElement | null;
+  /** Where to draw the table's own controls. Given, each set joins its
+   * group in the toolbar above the table - the outline controls, the Columns
+   * menu, and Export next to Print - instead of a second strip of their own.
+   * Absent, they all sit above the grid as before. */
+  toolbarSlots?: ToolbarSlots;
   /** Whether a baseline comparison is loaded. Only decides the *initial*
    * visibility of the baseline columns - they stay in the Columns menu
    * either way, because a column that disappears entirely is one nobody can
@@ -678,7 +685,7 @@ export function ScheduleTable({
   printFooter,
   printPreview = false,
   onExitPrintPreview,
-  toolbarSlot = null,
+  toolbarSlots,
   showBaselineColumns = false,
   exportTitle = null,
   heightPx = GRID_HEIGHT,
@@ -1240,134 +1247,144 @@ export function ScheduleTable({
     [orderedOptionalColumns, colours, hiddenColumns, selection, selectionEnabled, rows, groups, selectActivity, selectGroup, selectAllVisible]
   );
 
-  const controls = (
-      <div
-        className={toolbarSlot ? "gv-no-print tb-slot" : "gv-no-print"}
-        style={toolbarSlot ? undefined : { display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}
-      >
-        <button
-          className="gv-button gv-button-secondary tb-icon"
-          title="Expand all"
-          aria-label="Expand all"
-          onClick={() => setCollapsedIds(new Set())}
-        >
-          +
-        </button>
-        <button
-          className="gv-button gv-button-secondary tb-icon"
-          title="Collapse all"
-          aria-label="Collapse all"
-          onClick={() => setCollapsedIds(new Set(groups.filter((g) => g.childIds.length > 0).map((g) => g.id)))}
-        >
-          −
-        </button>
-        {/* Only levels the current grouping actually has - a fixed 1/2/3
-            would offer meaningless options when grouping by a single flat
-            code type, and stop short on a deep real WBS. */}
-        {levels.length > 1 && (
-          <select
-            className="gv-select"
-            title="Expand to level"
-            aria-label="Expand to level"
-            value=""
-            onChange={(e) => {
-              if (e.target.value) setCollapsedIds(collapsedIdsForLevel(groups, Number(e.target.value)));
-            }}
+  // A slot that has not mounted yet is null; the controls wait for it
+  // rather than flashing in the old strip for a frame.
+  const slots = toolbarSlots ?? null;
+  const outlineControls = (
+    <>
+          <button
+            className="gv-button gv-button-secondary tb-icon"
+            title="Expand all"
+            aria-label="Expand all"
+            onClick={() => setCollapsedIds(new Set())}
           >
-            <option value="">Level…</option>
-            {levels.map((level) => (
-              <option key={level} value={level}>
-                Level {level}
-              </option>
-            ))}
-          </select>
-        )}
-        <label className="tb-check" title="Show logic lines" style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--gv-text-secondary)", whiteSpace: "nowrap" }}>
-          <input type="checkbox" checked={showLogic} onChange={(e) => setShowLogic(e.target.checked)} />
-          Logic
-        </label>
-
-        {/* Exports the arrangement, not the file: the user's visible columns
-            in their order, and whatever the filters have left. Collapsed
-            groups are deliberately expanded first - collapsing is a way of
-            reading a long list on screen, and a spreadsheet that silently
-            omitted the rows underneath a folded group would be wrong in a
-            way nobody would notice until they totalled a column. */}
-        <button
-          className="gv-button gv-button-secondary tb-end"
-          style={toolbarSlot ? undefined : { marginLeft: "auto" }}
-          title="Download the visible columns and rows as a spreadsheet"
-          onClick={() => {
-            const exportable = flattenTree(groups, activities, new Set(), sortActivities, sortGroups);
-            const csv = buildCsv(exportable, {
-              columns: orderedOptionalColumns.map((c) => c.column),
-            });
-            downloadCsv(exportFilename(exportTitle), csv);
-          }}
-        >
-          Export
-        </button>
-
-        <div ref={columnsRef} className="tb-end" style={{ position: "relative" }}>
-          <button className="gv-button gv-button-secondary" onClick={() => setColumnsOpen((o) => !o)}>
-            Columns{hiddenColumns.size > 0 ? ` (${OPTIONAL_COLUMNS.length - hiddenColumns.size}/${OPTIONAL_COLUMNS.length})` : ""}
+            +
           </button>
-          {columnsOpen && (
-            <div
-              style={{
-                position: "absolute",
-                top: "calc(100% + 6px)",
-                right: 0,
-                zIndex: 20,
-                width: 200,
-                background: "var(--gv-surface)",
-                border: "1px solid var(--gv-border)",
-                borderRadius: "var(--gv-radius-md)",
-                boxShadow: "0 4px 16px rgba(16, 24, 40, 0.12)",
-                padding: 8,
+          <button
+            className="gv-button gv-button-secondary tb-icon"
+            title="Collapse all"
+            aria-label="Collapse all"
+            onClick={() => setCollapsedIds(new Set(groups.filter((g) => g.childIds.length > 0).map((g) => g.id)))}
+          >
+            −
+          </button>
+          {/* Only levels the current grouping actually has - a fixed 1/2/3
+              would offer meaningless options when grouping by a single flat
+              code type, and stop short on a deep real WBS. */}
+          {levels.length > 1 && (
+            <select
+              className="gv-select"
+              title="Expand to level"
+              aria-label="Expand to level"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) setCollapsedIds(collapsedIdsForLevel(groups, Number(e.target.value)));
               }}
             >
-              <div style={{ fontSize: 11, color: "var(--gv-text-secondary)", padding: "4px 8px 8px" }}>
-                Show columns
-              </div>
-              {OPTIONAL_COLUMNS.map((column) => (
-                <label
-                  key={column.name}
-                  style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", fontSize: 13, color: "var(--gv-text-primary)" }}
-                >
-                  <input
-                    type="checkbox"
-                    checked={!hiddenColumns.has(column.name)}
-                    onChange={() =>
-                      setHiddenColumns((prev) => {
-                        const next = new Set(prev);
-                        if (next.has(column.name)) next.delete(column.name);
-                        else next.add(column.name);
-                        return next;
-                      })
-                    }
-                  />
-                  {column.name}
-                </label>
+              <option value="">Level…</option>
+              {levels.map((level) => (
+                <option key={level} value={level}>
+                  Level {level}
+                </option>
               ))}
-              {/* Widths and order live inside AG Grid, so there is nothing in
-                  this component to put back - remounting the grid is the only
-                  honest reset. Offered because a dragged column layout was
-                  otherwise unrecoverable without clearing browser storage. */}
-              <button
-                className="gv-button gv-button-secondary"
-                style={{ width: "100%", marginTop: 8 }}
-                onClick={() => {
-                  resetColumns();
-                  setColumnsOpen(false);
+            </select>
+          )}
+          <button
+            className="gv-button gv-button-secondary tb-toggle"
+            aria-pressed={showLogic}
+            title="Show logic lines on the Gantt"
+            onClick={() => setShowLogic((on) => !on)}
+          >
+            Logic
+          </button>
+    </>
+  );
+  const exportControl = (
+    <>
+          {/* Exports the arrangement, not the file: the user's visible columns
+              in their order, and whatever the filters have left. Collapsed
+              groups are deliberately expanded first - collapsing is a way of
+              reading a long list on screen, and a spreadsheet that silently
+              omitted the rows underneath a folded group would be wrong in a
+              way nobody would notice until they totalled a column. */}
+          <button
+            className="gv-button gv-button-secondary"
+            style={slots ? undefined : { marginLeft: "auto" }}
+            title="Download the visible columns and rows as a spreadsheet"
+            onClick={() => {
+              const exportable = flattenTree(groups, activities, new Set(), sortActivities, sortGroups);
+              const csv = buildCsv(exportable, {
+                columns: orderedOptionalColumns.map((c) => c.column),
+              });
+              downloadCsv(exportFilename(exportTitle), csv);
+            }}
+          >
+            Export
+          </button>
+    </>
+  );
+  const columnsControl = (
+    <>
+          <div ref={columnsRef} style={{ position: "relative" }}>
+            <button className="gv-button gv-button-secondary" onClick={() => setColumnsOpen((o) => !o)}>
+              Columns{hiddenColumns.size > 0 ? ` ${OPTIONAL_COLUMNS.length - hiddenColumns.size}/${OPTIONAL_COLUMNS.length}` : ""}
+            </button>
+            {columnsOpen && (
+              <div
+                style={{
+                  position: "absolute",
+                  top: "calc(100% + 6px)",
+                  right: 0,
+                  zIndex: 20,
+                  width: 200,
+                  background: "var(--gv-surface)",
+                  border: "1px solid var(--gv-border)",
+                  borderRadius: "var(--gv-radius-md)",
+                  boxShadow: "0 4px 16px rgba(16, 24, 40, 0.12)",
+                  padding: 8,
                 }}
               >
-                Reset columns
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+                <div style={{ fontSize: 11, color: "var(--gv-text-secondary)", padding: "4px 8px 8px" }}>
+                  Show columns
+                </div>
+                {OPTIONAL_COLUMNS.map((column) => (
+                  <label
+                    key={column.name}
+                    style={{ display: "flex", alignItems: "center", gap: 8, padding: "5px 8px", fontSize: 13, color: "var(--gv-text-primary)" }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={!hiddenColumns.has(column.name)}
+                      onChange={() =>
+                        setHiddenColumns((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(column.name)) next.delete(column.name);
+                          else next.add(column.name);
+                          return next;
+                        })
+                      }
+                    />
+                    {column.name}
+                  </label>
+                ))}
+                {/* Widths and order live inside AG Grid, so there is nothing in
+                    this component to put back - remounting the grid is the only
+                    honest reset. Offered because a dragged column layout was
+                    otherwise unrecoverable without clearing browser storage. */}
+                <button
+                  className="gv-button gv-button-secondary"
+                  style={{ width: "100%", marginTop: 8 }}
+                  onClick={() => {
+                    resetColumns();
+                    setColumnsOpen(false);
+                  }}
+                >
+                  Reset columns
+                </button>
+              </div>
+            )}
+          </div>
+    </>
   );
 
   return (
@@ -1377,7 +1394,19 @@ export function ScheduleTable({
           keeps filters/sort/zoom at App level (they're inputs to what this
           renders); collapse state is not an input, it's this component's
           own UI state. */}
-      {toolbarSlot ? createPortal(controls, toolbarSlot) : controls}
+      {slots ? (
+        <>
+          {slots.outline && createPortal(outlineControls, slots.outline)}
+          {slots.columns && createPortal(columnsControl, slots.columns)}
+          {slots.export && createPortal(exportControl, slots.export)}
+        </>
+      ) : (
+        <div className="gv-no-print" style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+          {outlineControls}
+          {exportControl}
+          {columnsControl}
+        </div>
+      )}
       {/* A schedule with no dates on any activity is a real, valid P6 export -
           an unscheduled programme carrying durations and logic that has never
           been CPM-run (seen on real files). There is genuinely no Gantt to

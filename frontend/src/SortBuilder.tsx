@@ -52,8 +52,15 @@ export function SortBuilder({ keys, onChange }: SortBuilderProps) {
 
   return (
     <div ref={containerRef} style={{ position: "relative" }}>
-      <button className="gv-button gv-button-secondary" onClick={() => setOpen((o) => !o)}>
-        Sort: {summary}
+      {/* With no sort of its own the table keeps the grouping order, which
+          is what anyone expects - so the button says just "Sort" and keeps
+          the toolbar short. A sort the user chose is always spelled out. */}
+      <button
+        className="gv-button gv-button-secondary"
+        title={`Sort: ${summary}`}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {keys.length === 0 ? "Sort" : `Sort: ${summary}`}
       </button>
       {open && (
         <div

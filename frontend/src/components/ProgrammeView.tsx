@@ -157,7 +157,9 @@ export function ProgrammeView({
   const gridBox = useRef<HTMLDivElement>(null);
   // The table's own controls (expand/collapse, export, columns) are drawn
   // into this slot so the whole toolbar is one row rather than two.
-  const [toolbarSlot, setToolbarSlot] = useState<HTMLDivElement | null>(null);
+  const [outlineSlot, setOutlineSlot] = useState<HTMLDivElement | null>(null);
+  const [columnsSlot, setColumnsSlot] = useState<HTMLDivElement | null>(null);
+  const [exportSlot, setExportSlot] = useState<HTMLDivElement | null>(null);
   const [gridHeight, setGridHeight] = useState(available);
   useEffect(() => {
     const box = gridBox.current;
@@ -296,7 +298,12 @@ export function ProgrammeView({
         </span>
       </header>
 
+      {/* Grouped by what each control does, and each group has its own
+          colour: what rows show (blue), how the outline is folded (grey),
+          how the table and Gantt look (violet), and what leaves the app
+          (green). A planner finds a control by its group first. */}
       <div className="view-controls">
+        <div className="tb-group tb-data" role="group" aria-label="Rows">
         <FilterPanel
           filters={filters}
           activeCount={activeCount}
@@ -315,13 +322,12 @@ export function ProgrammeView({
           selected={groupBy}
           onChange={setGroupBy}
         />
+        </div>
 
-        <span className="tb-sep" aria-hidden="true" />
-        <div ref={setToolbarSlot} style={{ display: "contents" }} />
-        <span className="tb-sep" aria-hidden="true" />
+        <div className="tb-group tb-outline" role="group" aria-label="Outline" ref={setOutlineSlot} />
 
         <button
-          className="gv-button gv-button-secondary"
+          className="gv-button gv-button-secondary tb-select"
           aria-pressed={selecting}
           onClick={() => {
             setSelecting((on) => {
@@ -372,29 +378,33 @@ export function ProgrammeView({
 
         <span className="tb-spacer" aria-hidden="true" />
 
-        <label className="field tb-end" title="Timescale zoom">
-          <select className="gv-select" aria-label="Zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}>
-            {Object.keys(ZOOM_LEVELS).map((id) => (
-              <option key={id} value={id}>
-                {id}
-              </option>
-            ))}
-          </select>
-        </label>
-        <button className="gv-button gv-button-secondary tb-end" onClick={() => window.print()}>
-          Print
-        </button>
-        <button
-          className="gv-button gv-button-secondary tb-end"
-          onClick={() => setPrintPreview(true)}
-        >
-          Preview
-        </button>
+        <div className="tb-group tb-view" role="group" aria-label="View">
+          <div ref={setColumnsSlot} style={{ display: "contents" }} />
+          <label className="field" title="Timescale zoom">
+            <select className="gv-select" aria-label="Zoom" value={zoom} onChange={(e) => setZoom(e.target.value)}>
+              {Object.keys(ZOOM_LEVELS).map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <div className="tb-group tb-output" role="group" aria-label="Output">
+          <div ref={setExportSlot} style={{ display: "contents" }} />
+          <button className="gv-button gv-button-secondary" onClick={() => window.print()}>
+            Print
+          </button>
+          <button className="gv-button gv-button-secondary" onClick={() => setPrintPreview(true)}>
+            Preview
+          </button>
+        </div>
       </div>
 
       <div className="grid-box" ref={gridBox}>
       <ScheduleTable
-        toolbarSlot={toolbarSlot}
+        toolbarSlots={{ outline: outlineSlot, columns: columnsSlot, export: exportSlot }}
         // Remounted when a baseline loads or goes, so its columns appear
         // without being dug out of the Columns menu.
         key={baseline ? `baseline:${baseline.name}` : "no-baseline"}
