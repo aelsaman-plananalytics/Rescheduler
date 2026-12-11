@@ -1142,3 +1142,15 @@ A real export of 533 unfinished activities, five calendars and four level-of-eff
 ## 94. The critical force report is written in Simplified Technical English
 
 The report goes to people outside the planning team, and not all of them read English as a first language. Its text now follows ASD-STE100: short sentences, one statement in each, active voice, simple tenses, no phrasal verbs ("brings in", "takes over"), and one word for one meaning. "Pull" is now "Days earlier"; "then held by" is "New driver"; every cause in the tables is a full sentence. The reasons the server gives for an untested activity follow the same rules. New text in the report must keep to them - the rule is written at the top of `CriticalForceView.tsx`.
+
+## 95. Views are ported from the Gantt Viewer, kept in the browser per project
+
+Saved views (P6 layouts, in effect) and the discipline view suggestions came across from the Gantt Viewer: `views/disciplines.ts` and `views/viewSummary.ts` unchanged with their tests, the reader for activity codes (`parsing/activity_codes.py`) with nested values, and the View menu in the Programme heading. Three differences from the Gantt Viewer:
+
+- **Stored in the browser, not on a server.** The Gantt Viewer shares views with everyone on a project through its database. Rescheduler has no accounts and keeps nothing between visits, so views go in `localStorage`. Only `views/savedViews.ts` would change to move them to a server.
+- **Kept against P6's Project ID** (`proj_short_name`, sent as `project_code`), not the file. Every update of one project has the same ID, so a view made on one update is there for the next. A view names WBS ids and code values, which mean nothing on another project. The file name is the fallback when the ID is blank.
+- **A menu, not a panel.** The Gantt Viewer's panel also held colouring, which needed it open while rows were clicked. Rescheduler colours from the Select button, so the views fit in a menu in the heading and the full toolbar is left alone.
+
+A view holds grouping, sort, filters and zoom, as in the Gantt Viewer - not the change set, colours or columns. Opening one leaves out anything this programme does not have: a grouping dimension it lacks would put every activity under "(none)", and a WBS id it lacks would filter to nothing. With a view open, the menu marks it once the arrangement on screen no longer matches.
+
+Activity codes are now read for this, and as a result can be grouped by and filtered on. The scheduler does not read them. The EGL3-4 export carries no code tables and no discipline words in its WBS names, so it correctly offers no discipline views.

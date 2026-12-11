@@ -69,6 +69,11 @@ class Activity:
 
     p6: P6Result = field(default_factory=P6Result)
 
+    # Activity codes, for grouping and filtering only - the scheduler never
+    # reads them (activity_codes.py).
+    codes: dict[str, str] = field(default_factory=dict)
+    code_paths: dict[str, list[str]] = field(default_factory=dict)
+
     @property
     def is_complete(self) -> bool:
         return self.status_code == "TK_Complete"
@@ -141,6 +146,9 @@ class Project:
     plan_end_date: datetime | None
     critical_path_type: str | None
     critical_drtn_hr_cnt: float | None
+    # P6's Project ID ("EGL3-4"). The same in every update of one project,
+    # so it is what saved views are kept against.
+    short_name: str | None = None
 
     @property
     def must_finish_by(self) -> datetime | None:

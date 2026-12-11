@@ -12,6 +12,7 @@ from .model import (
     ScheduleOptions,
     WbsNode,
 )
+from .activity_codes import read_activity_codes
 from .xer_tables import XerTable, parse_xer_tables
 
 
@@ -31,6 +32,10 @@ def parse_programme(content: bytes | str) -> Programme:
         activities=_activities(tables),
     )
     programme.relationships = _relationships(tables, set(programme.activities))
+    codes, paths = read_activity_codes(tables)
+    for task_id, activity in programme.activities.items():
+        activity.codes = codes.get(task_id, {})
+        activity.code_paths = paths.get(task_id, {})
     return programme
 
 
@@ -50,6 +55,7 @@ def _project(tables: dict[str, XerTable]) -> Project:
     row = rows[0]
     return Project(
         proj_id=text(row, "proj_id"),
+        short_name=optional_text(row, "proj_short_name"),
         data_date=dt(row.get("last_recalc_date")),
         clndr_id=optional_text(row, "clndr_id"),
         scd_end_date=dt(row.get("scd_end_date")),

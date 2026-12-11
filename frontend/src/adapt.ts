@@ -170,6 +170,9 @@ export function toActivities(
   );
   const { predecessors, successors } = relationshipsOf(programme.links, byId);
   const proposals = new Map(unrun.filter((e) => e.to).map((e) => [e.task_id, e]));
+  // Codes are a property of the activity, not of a schedule run, so they are
+  // read from the imported programme whatever row list is being shown.
+  const imported = new Map(programme.activities.map((a) => [a.task_id, a]));
 
   return rows.map((r) => {
     const change = changes.get(r.task_id);
@@ -198,6 +201,8 @@ export function toActivities(
       originalDuration: days(r.original_hours ?? null, perDay),
       percentComplete: r.percent_complete ?? null,
       status: STATUS[r.status] ?? "Unknown",
+      codes: imported.get(r.task_id)?.codes ?? r.codes ?? {},
+      codePaths: imported.get(r.task_id)?.code_paths ?? r.code_paths ?? {},
       predecessors: predecessors.get(r.task_id) ?? [],
       successors: successors.get(r.task_id) ?? [],
       bars,

@@ -15,6 +15,10 @@ export interface Activity {
   percent_complete?: number | null;
   /** The activity's own calendar: days typed in convert on this, not the project's. */
   hours_per_day: number;
+  /** Activity codes: type to assigned value. Empty when the file has none. */
+  codes?: Record<string, string>;
+  /** Root-to-leaf value chain, only for code values that nest. */
+  code_paths?: Record<string, string[]>;
   early_start: string | null;
   early_finish: string | null;
   total_float: number | null;
@@ -72,6 +76,9 @@ export interface PendingLink extends Link {
 export interface Programme {
   id: string;
   name: string;
+  /** P6's Project ID - the same in every update of one project. Saved views
+   * are kept against it. */
+  project_code?: string | null;
   data_date: string | null;
   completion: string | null;
   hours_per_day: number;

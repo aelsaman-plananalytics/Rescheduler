@@ -42,6 +42,10 @@ class ActivityOut(BaseModel):
     constraint_date: datetime | None
     constraint2: str | None = None
     constraint_date2: datetime | None = None
+    # Activity codes: type name to the assigned value, and - only where the
+    # values nest - the root-to-leaf chain (parsing/activity_codes.py).
+    codes: dict[str, str] = {}
+    code_paths: dict[str, list[str]] = {}
 
     @classmethod
     def build(
@@ -72,6 +76,8 @@ class ActivityOut(BaseModel):
             constraint_date=activity.cstr_date,
             constraint2=activity.cstr_type2,
             constraint_date2=activity.cstr_date2,
+            codes=activity.codes,
+            code_paths=activity.code_paths,
         )
 
 def _percent_complete(activity: Activity) -> float | None:
@@ -148,6 +154,9 @@ class ProgrammeOut(BaseModel):
 
     id: str
     name: str
+    # P6's Project ID, the same in every update of one project. Saved views
+    # are kept against it, so they carry over to the next update.
+    project_code: str | None = None
     data_date: datetime | None
     completion: datetime | None
     hours_per_day: float
@@ -171,6 +180,7 @@ class ProgrammeOut(BaseModel):
         return cls(
             id=programme_id,
             name=name,
+            project_code=programme.project.short_name,
             data_date=programme.data_date,
             completion=schedule.project_finish,
             hours_per_day=(calendar.day_hr_cnt if calendar and calendar.day_hr_cnt else 8.0),

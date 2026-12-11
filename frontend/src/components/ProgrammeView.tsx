@@ -20,6 +20,10 @@ import { ScheduleTable } from "../table/ScheduleTable";
 import { EMPTY_SELECTION, type Selection } from "../table/selection";
 import { buildComparator, buildGroupComparator, type SortKey } from "../table/sortKeys";
 import { ZOOM_LEVELS } from "../table/zoomLevels";
+import { SORT_FIELDS } from "../table/sortKeys";
+import { detectDisciplines, disciplineViewName, type DetectedDiscipline } from "../views/disciplines";
+import { deleteView, loadViews, sameConfig, saveView, type SavedView, type ViewConfig } from "../views/savedViews";
+import { ViewsMenu } from "./ViewsMenu";
 import type { Activity as Row, Baseline, Diff, PendingEdit, Programme } from "../types";
 
 interface Props {
@@ -69,6 +73,9 @@ const NO_FILTERS: FilterPanelState = {
   codes: {},
   activityIds: [],
 };
+
+/** What the programme opens with, and what the menu's Default puts back. */
+const DEFAULT_VIEW: ViewConfig = { groupBy: ["WBS"], sort: [], filters: NO_FILTERS, zoom: "Months" };
 
 /**
  * Selecting a branch has to mean the branch and everything under it.
@@ -132,7 +139,17 @@ export function ProgrammeView({
   const [filters, setFilters] = useState<FilterPanelState>(NO_FILTERS);
   const [sort, setSort] = useState<SortKey[]>([]);
   const [groupBy, setGroupBy] = useState<string[]>(["WBS"]);
-  const [zoom, setZoom] = useState("Months");
+  const [zoom, setZoom] = useState(DEFAULT_VIEW.zoom);
+
+  // Saved views, kept against P6's Project ID so the next update of the same
+  // project opens with them (views/savedViews.ts).
+  const projectKey = programme.project_code || programme.name;
+  const [views, setViews] = useState<SavedView[]>(() => loadViews(projectKey));
+  const [activeView, setActiveView] = useState<string | null>(null);
+  useEffect(() => {
+    setViews(loadViews(projectKey));
+    setActiveView(null);
+  }, [projectKey]);
   const [printPreview, setPrintPreview] = useState(false);
 
   // Colour is an annotation on particular activities, so it is loaded from
@@ -229,11 +246,76 @@ export function ProgrammeView({
       };
     }
     if (filters.wbsIds.length > 0) c.wbsIds = withDescendants(filters.wbsIds, wbsNodes);
+    const codes = Object.fromEntries(Object.entries(filters.codes).filter(([, v]) => v.length > 0));
+    if (Object.keys(codes).length > 0) c.codes = codes;
     return c;
   }, [filters, referenceDate, wbsNodes]);
 
   const shown = useMemo(() => applyFilters(all, config), [all, config]);
-  const dimensions = useMemo(() => usefulBuiltInDimensions(all), [all]);
+  // The file's own activity code types, then the derived dimensions. A
+  // planner reaches for their own code structure before "group by status".
+  // Plenty of files carry no codes at all, so the derived ones stay.
+  const codeTypeNames = useMemo(() => {
+    const names = new Set<string>();
+    for (const a of all) for (const k of Object.keys(a.codes ?? {})) names.add(k);
+    return [...names].sort();
+  }, [all]);
+  const codeOptions = useMemo(() => {
+    const byType: Record<string, Set<string>> = {};
+    for (const a of all) {
+      for (const [type, value] of Object.entries(a.codes ?? {})) (byType[type] ??= new Set()).add(value);
+    }
+    return Object.fromEntries(Object.entries(byType).map(([t, v]) => [t, [...v].sort()]));
+  }, [all]);
+  const dimensions = useMemo(
+    () => [...codeTypeNames, ...usefulBuiltInDimensions(all).filter((d) => !codeTypeNames.includes(d))],
+    [all, codeTypeNames],
+  );
+  const current: ViewConfig = { groupBy, sort, filters, zoom };
+  const activeConfig = activeView === null ? DEFAULT_VIEW : (views.find((v) => v.name === activeView) ?? null);
+  const viewModified = activeConfig !== null && !sameConfig(current, activeConfig, NO_FILTERS);
+
+  /**
+   * Puts a view on screen. Anything the view names that this programme does
+   * not have is left out rather than applied: a dimension this file lacks
+   * would put every activity under "(none)", and a WBS id it lacks would
+   * filter to nothing.
+   */
+  function applyView(view: ViewConfig, name: string | null) {
+    const dims = new Set(["WBS", ...dimensions]);
+    const grouping = view.groupBy.filter((d) => dims.has(d));
+    setGroupBy(grouping.length > 0 ? grouping : ["WBS"]);
+    setSort(view.sort.filter((k) => SORT_FIELDS.includes(k.field)));
+    const known = new Set(wbsNodes.map((n) => n.id));
+    const next = { ...NO_FILTERS, ...view.filters };
+    setFilters({ ...next, wbsIds: next.wbsIds.filter((id) => known.has(id)) });
+    setZoom(view.zoom in ZOOM_LEVELS ? view.zoom : DEFAULT_VIEW.zoom);
+    setActiveView(name);
+  }
+
+  function saveCurrentView(name: string) {
+    setViews((list) => saveView(projectKey, list, { name, ...current, filters: { ...filters } }));
+    setActiveView(name);
+  }
+
+  /** Each chosen discipline becomes a view that filters to it, grouped by WBS
+   * so the structure inside the discipline is what shows. */
+  function createDisciplineViews(chosen: DetectedDiscipline[]) {
+    setViews((list) =>
+      chosen.reduce(
+        (acc, d) =>
+          saveView(projectKey, acc, {
+            name: disciplineViewName(d),
+            groupBy: ["WBS"],
+            sort: [{ field: "Start date", direction: "asc" }],
+            filters: { ...NO_FILTERS, codes: d.filters.codes, wbsIds: d.filters.wbsIds },
+            zoom: "Months",
+          }),
+        list,
+      ),
+    );
+  }
+
   const groups = useMemo(
     () => buildGroupTree(shown, wbsNodes, groupBy, BUILT_IN_DIMENSION_NAMES),
     [shown, wbsNodes, groupBy],
@@ -292,7 +374,24 @@ export function ProgrammeView({
   return (
     <section className="panel activities">
       <header className="panel-head">
-        <h2>Programme</h2>
+        <div className="panel-title">
+          <h2>Programme</h2>
+          <ViewsMenu
+            views={views}
+            activeName={activeView}
+            modified={viewModified}
+            projectLabel={programme.project_code ? `project ${programme.project_code}` : programme.name}
+            onApplyDefault={() => applyView(DEFAULT_VIEW, null)}
+            onApply={(view) => applyView(view, view.name)}
+            onSave={saveCurrentView}
+            onDelete={(name) => {
+              setViews((list) => deleteView(projectKey, list, name));
+              if (activeView === name) setActiveView(null);
+            }}
+            detectDisciplines={() => detectDisciplines(all, wbsNodes)}
+            onCreateDisciplineViews={createDisciplineViews}
+          />
+        </div>
         <span className="muted">
           {shown.length} of {all.length}
         </span>
@@ -308,7 +407,7 @@ export function ProgrammeView({
           filters={filters}
           activeCount={activeCount}
           wbsOptions={wbsOptions(wbsNodes)}
-          codeOptions={{}}
+          codeOptions={codeOptions}
           onChange={setFilters}
           onClear={() => setFilters({ ...NO_FILTERS, status: "" })}
         />
